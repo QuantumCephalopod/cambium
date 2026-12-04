@@ -1,10 +1,10 @@
 """Crawlerbait owns projection acceptance and its explicit full-source witness."""
-from pathlib import Path
-from types import SimpleNamespace
-import json
 from collections import defaultdict
 from datetime import datetime
 from math import floor, inf
+from pathlib import Path
+from types import SimpleNamespace
+import json
 
 
 def _local_module(body, member):
@@ -39,13 +39,16 @@ def _time(value):
         return inf
 
 
+def _walk_address(value):
+    return isinstance(value, str) and bool(value) and all(gene in 'wxzy' for gene in value)
+
+
 def opening_projection(data, body, common):
     encounters = data['encounters']
     groups = defaultdict(list)
     times = [_time(e.get('t')) for e in encounters]
     for i, e in enumerate(encounters):
-        address = e.get('bait_address') or ''
-        if times[i] < inf and address and not set(address).difference('wxzy'):
+        if times[i] < inf and _walk_address(e.get('bait_address')):
             groups[e.get('crawler')].append(i)
     t0 = min((times[i] for group in groups.values() for i in group), default=inf)
     cutoff = t0 + OPENING_SECONDS if t0 < inf else _time(data.get('raw_capture_start') or data.get('updated_at'))
@@ -66,10 +69,10 @@ def opening_projection(data, body, common):
     needed = {encounters[i].get('path') for i in keep}
     by_time = defaultdict(list)
     earliest = {}
-    routes = data['routes']
+    routes = [r for r in data['routes'] if _walk_address(r.get('address'))]
     births = {}
     for r in routes:
-        birth = -inf if r.get('legacy_404_observations', 0) > 0 else _time(r.get('first_seen'))
+        birth = -inf if r.get('legacy_404_observations', 0) > 0 else (_time(r.get('first_seen')) or inf)
         births[r['path']] = birth
         by_time[birth].append(r)
         a = r['address']
@@ -103,7 +106,8 @@ def opening_projection(data, body, common):
         'opening': {'throughSeconds': OPENING_SECONDS, 'totals': totals},
         'routes': [fields(r, ('path', 'address', 'href', 'first_seen', 'legacy_404_observations'))
                    for r in routes if r['path'] in wanted],
-        'crawlers': [fields(c, ('id', 'kind', 'genome', 'events'))
+        'crawlers': [{**fields(c, ('id', 'kind', 'genome')),
+                      'events': c.get('events') or len(groups.get(c['id'], ()))}
                      for c in data['crawlers'] if c['id'] in ids],
         'encounters': [fields(encounters[i], ('t', 'path', 'bait_address', 'crawler', 'method', 'status'))
                        for i in sorted(keep)],
