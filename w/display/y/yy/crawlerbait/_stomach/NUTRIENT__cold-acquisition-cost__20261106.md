@@ -5,9 +5,11 @@ owner: crawlerbait
 source_intake: https://github.com/QuantumCephalopod/cambium/blob/5be32202af99f0146a7f882bf3bafa3c40d45b89/_stomach/NUTRIENT__visitor-runtime-performance-audit__20261106.md
 source_revision: d84196fe4486ee1db5b84687ce3416409ee98984
 
-## Current remainder — 2026-12-04
+## Current remainder — free replay clock, 2026-12-04
 
-The ordinary first visit now prepares a playable opening directly, and simulation and lens buffers allocate as geometry is emitted. First-entry evidence belongs to `_root/crawlerbait-first-usable-reef-witness-20261204.json`. Keep the following portion open: the first seek or playback beyond that opening still needs the entire public archive and its indexes. Opening size also depends on traffic density and on the remaining length of walks already admitted. Measure and bound the work of arbitrary historical address/time queries and preparation as the source grows, while preserving temporal address and optical equivalence. Track the largest individual preparation steps on that path. The earlier audit below documents the original pressure.
+The complete replay clock is available on first entry. The entry index covers public places, Beings, encounter times, place references and the address and walk indexes for the whole publication. Materializing current walks and resolving occupied historical branches is demand-driven. A selected Bait's capture evidence crosses the membrane on opening its provenance. Current source equality, working sets and cold browser measurements are recorded in `_root/crawlerbait-free-clock-witness-20261204.json`.
+
+A growing archive still increases first-entry bytes and eager index work. The currently visible moving material also depends on active walks across the reef, including interactions across address boundaries. Preserve their positions, encounters, ordering and the constituent focus of a shared address as the spatial acquisition scope becomes narrower. Measure cold entry and deep contact against growth in unrelated addresses. The first-visit target remains a finite lens of the focus, its four meso addresses and their sixteen micro addresses at a shared instant. Reacquire the encounter in `_waste/NUTRIENT__spatial-coverage-free-clock__20261204.md` and `_waste/NUTRIENT__micro-address-as-contact__20261204.md`.
 
 ## Original audit — 2026-11-06
 
