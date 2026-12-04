@@ -28,13 +28,12 @@
       "RITUALS/organism/RITUAL.md",
       "y/build.py",
       "y/test-site-build.py",
-      "y/test-first-entry.py",
-      "y/test-display-optics-browser.py"
+      "y/test-first-entry.py"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "The publication builder can carry an owner-derived opening and its canonical full feed under the same generated asset namespace. The actual production artifact was built and checked as a whole."
+    "outcome": "The existing generic builder includes source-owned, independently retrievable detail alongside the opening in one immutable generation. Normal browser entry and full-range replay were checked against this artifact."
   },
-  "observed_at_utc": "2026-12-04T21:48:48.020561Z",
+  "observed_at_utc": "2026-12-04T22:22:54.638923Z",
   "owner": "cambium",
   "phenotype": {
     "w": {
@@ -50,7 +49,7 @@
       "noun": "orientation"
     }
   },
-  "reflected_home_event": "cambium-first-usable-reef-return-20261204",
+  "reflected_home_event": "cambium-address-detail-publication-return-20261204",
   "rituals": [
     {
       "path": "RITUALS/catabolism/RITUAL.md",
@@ -58,17 +57,17 @@
     },
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "a5ec2c5c7591c3d637ca83fefad88ddc0b2804d4ac72c00fa874f7a78ac346a1"
+      "sha256": "14abacd40c339e60316914f1bd6a2bbf3c9712941863cd948614c7defb9d511c"
     }
   ],
   "shell": {
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 52
+    "waste_direct_count": 53
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "e491befe44523f4119a6de6511638ad90c4dfdaa"
+    "source_revision": "6b6207ce313d5bdbc672460883654b09af3ad4fa"
   }
 }
