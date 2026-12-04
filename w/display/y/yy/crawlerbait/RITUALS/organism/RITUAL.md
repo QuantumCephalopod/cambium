@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.22"
+version: "5.23"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -298,7 +298,7 @@ The existing selected Being/narrative offer lends actual target-only goo geometr
 
 ## Text-fitted reading ellipse — 2026-10-26
 
-Being/type/narrative contact fits actual Pretext lines into ellipse chords, selecting the smallest tested frame that contains the complete short text; longer source text retains complete page continuation within the safe carrier. Cache measured layout per wording/font/carrier generation and invalidate with font readiness. Both the offered axes and painted page consume that layout. The same shared body lock remains authoritative. Retain foreground Canvas storage and bound target-only Goo/Ink/copy raster work to the actual drop region at each target scale; simulation geometry/time remain unchanged.
+A settled Being, type or narrative contact uses the system monospace at Display’s root type rank. Pretext measures and Canvas paints with that same font. The world keeps its ordinary type and the overview narrative keeps its editorial face. The contact fits actual Pretext lines into ellipse chords, selecting the smallest tested frame that contains the complete short text; longer source text retains complete page continuation within the safe carrier. Cache measured layout per wording/font/carrier generation and invalidate with font readiness. Both the offered axes and painted page consume that layout. The same shared body lock remains authoritative. Retain foreground Canvas storage and bound target-only Goo/Ink/copy raster work to the actual drop region at each target scale; simulation geometry/time remain unchanged.
 
 ## Shared Goo material return — 2026-10-27
 

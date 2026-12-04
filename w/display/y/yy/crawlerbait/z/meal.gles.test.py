@@ -10,4 +10,4 @@ for w,h in [(390,844),(1280,800)]:
  pixels=images[0][0];diversity=len({pixels[i:i+4]for i in range(0,len(pixels),4)});assert diversity>100
  assert int(d['dataset']['inkPixels'])==math.floor(w*.75+.5)*math.floor(h*.75+.5)
  results.append({'carrier':[w,h],'linked_programs':n,'pixel_values':diversity,'pretext':d['audits'],'lens':d['lens'],'field':d['dataset']})
-print(json.dumps({'status':'PASS','cases':results,'scope':'Actual public history, pinned Pretext and real SpriteSheet font with software GLES goo/ink pixels. Synthetic contact places one actual Being in the safe frame; browser interaction and physical GPU FPS are separate.'}))
+print(json.dumps({'status':'PASS','cases':results,'scope':'Actual public history, pinned Pretext and SpriteSheet field / monospace lens with software GLES goo/ink pixels. Synthetic contact places one actual Being in the safe frame; browser interaction and physical GPU FPS are separate.'}))

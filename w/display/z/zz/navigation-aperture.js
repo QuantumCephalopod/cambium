@@ -6,7 +6,7 @@ const pocket=document.getElementById('mini-pocket');
 if(!mini||!trigger||!pocket) throw new Error('global navigation aperture surface missing');
 const legal=document.getElementById('legal-links');
 const core=document.getElementById('mini-core'),map=document.getElementById('navTwin');
-const instrument=document.getElementById('mini-instrument'),verticalRail=document.getElementById('axis-y');
+const verticalRail=document.getElementById('axis-y'),statusLine=document.getElementById('mini-state');
 const helpButton=document.getElementById('mini-help-toggle'),helpBar=document.getElementById('mini-help-bar'),guide=document.getElementById('mini-guide');
 const hints=Object.fromEntries(['map','mapKeys','axis','keys'].map(key=>[key,document.getElementById('mini-hint-'+key)]));
 const mapHelp=document.getElementById('mini-map-help'),axisHelp=document.getElementById('mini-axis-help');
@@ -51,47 +51,24 @@ function measure(){
   const coreStyle=globalThis.getComputedStyle?.(core);
   const gap=Number.parseFloat(coreStyle?.rowGap)||0;
   const guideHeight=guide&&!guide.hidden?(guide.offsetHeight||0)+gap:0;
-  const chrome=Math.max(0,core.scrollHeight-map.offsetHeight-guideHeight);
+  // Measure the normal-flow rows directly. Rounding scrollHeight minus the
+  // guide's extent leaked a changed pixel budget into the underlying map.
+  const textRows=[statusLine,helpBar].map(el=>el?.getBoundingClientRect?.().height||0).filter(h=>h>0);
+  const chrome=bounded&&textRows.length
+    ? (parseFloat(coreStyle.paddingTop)||0)+(parseFloat(coreStyle.paddingBottom)||0)+textRows.reduce((sum,h)=>sum+h+gap,0)
+    : Math.max(0,core.scrollHeight-map.offsetHeight-guideHeight);
   const measured=String(Math.round(chrome*64)/64);
   if(mini.dataset.mapChrome!==measured){
     mini.dataset.mapChrome=measured;
     if(typeof globalThis.dispatchEvent==='function'&&typeof globalThis.CustomEvent==='function')globalThis.dispatchEvent(new CustomEvent('sss:navigator-measure'));
   }
-  // A stable scrollbar gutter keeps disclosure from squeezing the instrument.
-  // Its actual width is excluded by clientWidth; leave the measured padding
-  // and the existing rail/gap room before choosing a square map extent.
-  const padding=(Number.parseFloat(coreStyle?.paddingLeft)||.5*rem)+(Number.parseFloat(coreStyle?.paddingRight)||.5*rem);
-  const instrumentStyle=instrument?globalThis.getComputedStyle?.(instrument):null;
-  const railWidth=verticalRail?.getBoundingClientRect?.()?.width??1.75*rem;
-  const columnGap=Number.parseFloat(instrumentStyle?.columnGap);
-  const sideRoom=railWidth+(Number.isFinite(columnGap)?columnGap:.25*rem);
-  const mapWidth=Math.max(0,(core.clientWidth??field?.width??0)-padding-sideRoom);
-  let mapCap=Math.floor(Math.max(0,Math.min(available-chrome,mapWidth))),railCut=0,hintCut=0;
-  if(bounded&&trigger.getBoundingClientRect&&map.getBoundingClientRect){
-    const b=trigger.getBoundingClientRect(),r=map.getBoundingClientRect(),axis=document.getElementById('axis-x'),a=axis?.getBoundingClientRect?.();
-    // Help can scroll the core without changing the instrument's layout.
-    // Fit against its unscrolled position so disclosure cannot resize it.
-    const sx=core.scrollLeft||0,sy=core.scrollTop||0,m={left:r.left+sx,right:r.right+sx,top:r.top+sy,width:r.width};
-    const rowGap=Number.parseFloat(instrumentStyle?.rowGap)||0;
-    // The instrument is centered. Predict its uncapped right edge so this
-    // measured fit remains stable after a previous fit changed its size.
-    const naturalRight=m.right+(mapCap-m.width)/2;
-    if(b.width>0&&b.height>0&&b.right>m.left&&naturalRight>b.left&&b.bottom>m.top&&b.top<m.top+mapCap){
-      const horizontal=mapCap-2*(naturalRight-b.left),vertical=b.top-m.top;
-      mapCap=Math.floor(Math.max(0,Math.min(mapCap,Math.max(horizontal,vertical))));
-    }
-    const mapRight=m.right+(mapCap-m.width)/2,railTop=m.top+mapCap+rowGap;
-    if(a&&b.width>0&&b.height>0&&b.right>m.left&&b.top<railTop+a.height&&b.bottom>railTop){
-      railCut=Math.max(0,mapRight-b.left);
-    }
-    const h=helpBar?.getBoundingClientRect?.();
-    if(h&&h.width>0&&h.height>0&&b.width>0&&b.height>0&&b.right>h.left+sx&&b.top<h.bottom+sy&&b.bottom>h.top+sy){
-      hintCut=Math.max(0,h.right+sx-b.left);
-    }
-  }
-  px('--compass-axis-x-cut',railCut);
-  px('--compass-hint-cut',hintCut);
-  px('--compass-map-cap',bounded?mapCap:Math.max(24,available-chrome));
+  // The axes overlay the map. Only actual text and padding consume room;
+  // the toggle and help each have a separate membrane address.
+  const padLeft=Number.parseFloat(coreStyle?.paddingLeft) || 0;
+  const padRight=Number.parseFloat(coreStyle?.paddingRight) || 0;
+  const width=Math.max(0,(core.clientWidth??field?.width??0)-padLeft-padRight);
+  const height=Math.max(0,available-chrome);
+  px('--compass-map-cap',bounded?Math.floor(Math.min(width,height)):height);
   px('--compass-core-height',core.offsetHeight);
   core.dataset.scroll=String(core.scrollHeight>core.clientHeight+1);
 }

@@ -393,32 +393,12 @@ function ascentLanguage(){
   ascent.setAttribute('aria-label',label);ascent.setAttribute('title',label);
   if(ascentLabel)ascentLabel.textContent=de?'ZURÜCK':'BACK';
 }
-/* The whole bounded gap is return tissue. Existing native controls in that
- * gap keep their own contact; bare field contact is intercepted before the
- * field's own pointer handler. Keyboard activation remains the real button. */
+// The addressed slot locates Back. Only its visibly inset button owns contact.
 function isAscentPoint(x,y){
-  if(!ascentSlot?.getBoundingClientRect)return false;
-  const r=ascentSlot.getBoundingClientRect();return x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom;
+  if(!ascent?.getBoundingClientRect)return false;
+  const r=ascent.getBoundingClientRect();
+  return x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom;
 }
-function ascentFieldContact(e){
-  return isAscentPoint(e.clientX,e.clientY)&&Boolean(e.target?.closest?.('[data-interlocutor]'))&&
-    !e.target?.closest?.('button,a,input,select,textarea,label,[role="button"],[role="slider"],[contenteditable="true"]');
-}
-let ascentPointer=null;
-addEventListener('pointermove',e=>{
-  if(ascent)ascent.dataset.pointer=String(ascentFieldContact(e));
-  if(ascentPointer?.pointerId===e.pointerId&&Math.hypot(e.clientX-ascentPointer.x,e.clientY-ascentPointer.y)>3)ascentPointer.moved=true;
-},true);
-addEventListener('pointerdown',e=>{
-  if(e.button!==0||!ascentFieldContact(e))return;
-  ascentPointer={pointerId:e.pointerId,owner:e.target.closest('[data-interlocutor]').dataset.interlocutor,x:e.clientX,y:e.clientY,moved:false};e.preventDefault();e.stopImmediatePropagation();
-},true);
-addEventListener('pointerup',e=>{
-  if(ascentPointer?.pointerId!==e.pointerId)return;const {owner,moved}=ascentPointer;ascentPointer=null;
-  if(!moved&&ascentFieldContact(e))ascendFromControl(activeIds.includes(owner)?owner:null);e.preventDefault();e.stopImmediatePropagation();
-},true);
-addEventListener('pointercancel',e=>{if(ascentPointer?.pointerId===e.pointerId)ascentPointer=null},true);
-addEventListener('blur',()=>{ascentPointer=null},true);
 addEventListener('sss:view',e=>{if(installingEncounter||e.detail.scopeId!==GLOBAL_SCOPE)return;render(e.detail.path||'')});
 addEventListener('sss:global-navigate',e=>{if(e.detail?.scopeId!==GLOBAL_SCOPE)return;navigateGlobal(e.detail.path??'',true,e.detail.origin||null)});
 /* Ascent past a site's own root continues through the membrane: the same

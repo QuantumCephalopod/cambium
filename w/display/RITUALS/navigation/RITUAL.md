@@ -3,7 +3,7 @@ name: navigation
 description: "Display-local navigation physiology: Population anatomy determines global site targets while Philosophy locally inspects the same recursive field."
 organism: display
 geometry: tetrahedral
-version: "3.33"
+version: "3.34"
 ---
 
 # NAVIGATION RITUAL — display local
@@ -218,7 +218,7 @@ The browser hash `#<scope>:<address>` (`overview` for the empty address) witness
 
 ## Structural ascent
 
-The walked path contains actual containing bodies and their local containers. Global navigator/hash jumps establish the destination's structural context from current body offers; they never append the previously visited sibling. A real body-entry gesture preserves the containing field's current local container, so leaving that membrane returns to that container and the next explicit return ascends one local rank. Return at the outer root is inert. The control occupies the original compass-pocket field, while the compass pocket occupies the original Back field. The legal links retain their previous field and the same addressed geometry rotates with the long-axis carrier. Existing site controls within that strip retain their own contact, while bare field contact returns. The keyboard-accessible control remains available while the compass is closed, and both it and double empty contacts use the existing local and membrane return operations rather than browser-visit history.
+The walked path contains actual containing bodies and their local containers. Global navigator/hash jumps establish the destination's structural context from current body offers; they never append the previously visited sibling. A real body-entry gesture preserves the containing field's current local container, so leaving that membrane returns to that container and the next explicit return ascends one local rank. Return at the outer root is inert. A compact native Back button sits in the original compass-pocket field. Its glass curves inward and the press remains visible on the flat rendering path. Only the button receives the single return action. Surrounding space stays available to the work. The keyboard-accessible control remains available with the compass closed. Double empty contacts and Back retain the existing local and membrane return operations.
 
 A raw Population address prefix is placement within a shared field; it does not by itself make one independently rooted site the interior parent of another. Current floating-body offers are owned by the overview host. Future hosting is admissible through the same actual containment relation, not a special-case identity rule. Browser back/forward independently restore visits: a stored body identity is reacquired at its current mount after relocation, and older visit-derived stacks are normalized to current containing-body offers. An address-only link still names the present occupant of that address. Receiving-renderer refusal preserves the current body and its structural path.
 
@@ -243,4 +243,4 @@ Usability return2026-10-28: the navigator map preserves its square projection. M
 
 Layout return2026-10-29: The compass consumes the current declared compass field without substituting its former rectangle. Its square map, actual chrome budget, persistent help and fixed extent remain invariant while the declaration grows.
 
-Inside the exchanged portrait pocket, two successive halvings divide the instrument width into four columns. The vertical rail uses one column up to its ordinary breadth. When that column constrains the rail, the enclosing pocket reduces the context inset and row gap by the same breadth shortfall. The map takes the square that fits alongside the rail and actual chrome. Back, legal, help and the trigger keep their addressed relations, and ordinary spacing returns when the full rail fits. Browser measurements witness the fit and contact.
+The square map fills the space left by its actual header, contextual hint and pocket padding. The two rotation controls lie on the left and lower edges of that same square in either orientation, with independent contact strips and a clear map centre. Help and trigger use their nested addresses in the return field beside the smaller Back well, leaving its former central surface available. Legal keeps its own address in the owner's compass frame. They retain contact when the pocket closes. Measurements of text and container dimensions resolve one map square without reserving separate rows or columns for the rails.

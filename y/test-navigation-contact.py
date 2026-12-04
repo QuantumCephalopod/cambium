@@ -57,8 +57,8 @@ def empty_point(page, identity, canvas_class):
 def slot_geometry(page, portrait):
     values = page.evaluate('''()=>{const s=SSSDisplayMembraneGrid.snapshot(),b=document.getElementById('display-ascent').getBoundingClientRect(),p=SSSUIGrid.orientBounds(SSSUIGrid.carrierField(s.inner,'pocket',s.orientation).bounds,s.orientation);return {top:s.top,compass:s.compass,slot:s.ascent,pocket:p,button:{left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}}}''')
     s, b, top, compass = values['slot'], values['button'], values['top'], values['compass']
-    for k in ('left', 'top', 'right', 'bottom'):
-        assert abs(s[k] - b[k]) < 1, (k, values)
+    assert b['width'] < s['width'] and b['height'] < s['height'],values
+    assert s['left'] <= b['left'] <= b['right'] <= s['right'] and s['top'] <= b['top'] <= b['bottom'] <= s['bottom'], values
     p=values['pocket']
     expected={'left':compass['left']+p['x']*compass['width'],'top':compass['top']+p['y']*compass['height'],'width':p['w']*compass['width'],'height':p['h']*compass['height']}
     for k,v in expected.items():assert abs(s[k]-v)<1,values
@@ -122,8 +122,8 @@ try:
         assert page.locator('.papers-sierpinski-stage').get_attribute('data-chamber-path') == 'w'
         page.mouse.dblclick(400,700,delay=70)
         page.wait_for_function('document.querySelector(".papers-sierpinski-stage")?.dataset.chamberPath==="overview"')
-        s=slot_geometry(page,False)['slot'];x=s['left']+s['width']*.3;y=s['top']+s['height']*.7
-        page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+20,y+20);page.mouse.up()
+        s=slot_geometry(page,False)['button'];x=s['left']+s['width']/2;y=s['top']+s['height']/2
+        page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+s['width'],y+s['height']);page.mouse.up()
         assert page.evaluate('SSSDisplayRuntime.state.activeAddress')=='w','a drag across the return field must not ascend'
         page.mouse.click(x,y)
         page.wait_for_function('SSSDisplayRuntime.state.activeAddress===""&&document.getElementById("tetra-fold").dataset.fold==="open"',timeout=180000)

@@ -63,9 +63,19 @@
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,cw*COLS,ch*ROWS,0,gl.RED,gl.UNSIGNED_BYTE,null);
     for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
     const slots=new Map();
-    function slot(chr){
-      let s=slots.get(chr);if(s!==undefined)return s;s=slots.size;if(s>=COLS*ROWS)return -1;slots.set(chr,s);
-      cx.clearRect(0,0,cw,ch);cx.font=EM+'px '+FACE;cx.textBaseline='top';cx.fillStyle='#fff';cx.fillText(chr,PAD,PAD);
+    let generation=0;
+    function slot(chr,reading){
+      const key=(reading?'read:':'art:')+chr,entry=slots.get(key);
+      if(entry){entry.used=generation;return entry.slot}
+      let s=slots.size;
+      if(s>=COLS*ROWS){
+        // Recycle only a glyph that has no instances in this draw.
+        const old=Array.from(slots).find(([,e])=>e.used!==generation);
+        if(!old)return -1;
+        s=old[1].slot;slots.delete(old[0]);
+      }
+      slots.set(key,{slot:s,used:generation});
+      cx.clearRect(0,0,cw,ch);cx.font=EM+'px '+(reading?'monospace':FACE);cx.textBaseline='top';cx.fillStyle='#fff';cx.fillText(chr,PAD,PAD);
       const a=cx.getImageData(0,0,cw,ch).data,N=cw*ch,gi=new Float64Array(N),go=new Float64Array(N);
       for(let p=0;p<N;p++){const inside=a[p*4+3]>=128;go[p]=inside?0:1e20;gi[p]=inside?1e20:0}
       edt2d(go,cw,ch);edt2d(gi,cw,ch);const out=new Uint8Array(N);
@@ -88,9 +98,9 @@
       if(W!==w||H!==h){gl.bindTexture(gl.TEXTURE_2D,field);
         if(half)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
         gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,field,0);W=w;H=h}
-      const n=letters.length;if(data.length<n*8)data=new Float32Array(Math.ceil(n*1.5)*8);let k=0;
+      const n=letters.length;if(data.length<n*8)data=new Float32Array(Math.ceil(n*1.5)*8);let k=0;generation++;
       for(const L of letters){
-        if(!L||L.ch===' '||!(L.weight>0))continue;const s=slot(L.ch);if(s<0)continue;
+        if(!L||L.ch===' '||!(L.weight>0))continue;const s=slot(L.ch,L.reading);if(s<0)continue;
         const size=L.size*dpr,sc=size/EM,press=pressAt(L.cx??L.x,L.cy??L.y,presses),fat=fatAfter(L.fat,press)*tissue*size;
         data[k++]=L.x*dpr;data[k++]=L.y*dpr;data[k++]=s;data[k++]=sc;
         data[k++]=L.angle||0;data[k++]=fat;data[k++]=size*(.035+.07*Math.min(1,fat/(size*.2+1e-6)));data[k++]=Math.min(1,L.weight)}

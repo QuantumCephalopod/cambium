@@ -45,7 +45,7 @@
   function paintStyle(cs){
     return {
       font:cs.font||`${cs.fontStyle||'normal'} ${cs.fontWeight||'400'} ${cs.fontSize||'12px'} ${cs.fontFamily||'sans-serif'}`,
-      size:px(cs.fontSize)||12,color:cs.color||'#fff',letterSpacing:cs.letterSpacing||'normal',wordSpacing:cs.wordSpacing||'normal',
+      weight:cs.fontWeight||'400',size:px(cs.fontSize)||12,color:cs.color||'#fff',letterSpacing:cs.letterSpacing||'normal',wordSpacing:cs.wordSpacing||'normal',
       direction:cs.direction||'ltr',kerning:cs.fontKerning||'auto',stretch:canvasStretch(cs.fontStretch),caps:cs.fontVariantCaps||'normal',
       transform:cs.textTransform||'none',shadow:cs.textShadow||'none',decoration:cs.textDecorationLine||'none',
       decorationColor:cs.textDecorationColor||cs.color||'#fff',thickness:cs.textDecorationThickness||'auto',underlineOffset:cs.textUnderlineOffset||'auto'
@@ -261,12 +261,16 @@
         const runs=collect(labelHost,doc,getStyle);
         if(!runs.length){reset();return false;}
         const density=Math.max(bufferWidth/c.width,bufferHeight/c.height);
-        for(const run of runs)run.key=cacheKey(run,density,fontEpoch);
+        const sharpRuns=foreground?.element ? runs.filter(run=>run.label===foreground.element).map(run=>({
+          ...run,paint:{...run.paint,font:`${run.paint.weight} ${run.paint.size}px monospace`,letterSpacing:'normal'}
+        })) : [];
+        const tilesNeeded=sharpRuns.length ? runs.concat(sharpRuns) : runs;
+        for(const run of tilesNeeded)run.key=cacheKey(run,density,fontEpoch);
         saved=state(gl);if(!gpu)gpu=resources(gl);
         gl.bindTexture(gl.TEXTURE_2D,gpu.texture);gl.bindSampler(0,null);
-        if(!atlas||runs.some(run=>!atlas.tiles.has(run.key))){
+        if(!atlas||tilesNeeded.some(run=>!atlas.tiles.has(run.key))){
           const tiles=new Map();
-          for(const run of runs)if(!tiles.has(run.key))tiles.set(run.key,makeTile(doc,run,density));
+          for(const run of tilesNeeded)if(!tiles.has(run.key))tiles.set(run.key,makeTile(doc,run,density));
           const size=pack([...tiles.values()],gpu.maxSize),image=doc.createElement('canvas');image.width=size.width;image.height=size.height;
           const ctx=image.getContext('2d');if(!ctx)throw new Error('Canvas2D label atlas unavailable');
           for(const tile of tiles.values())ctx.drawImage(tile.canvas,tile.x,tile.y);
@@ -286,7 +290,7 @@
         if(additionalTarget){const target=gl.getParameter(gl.FRAMEBUFFER_BINDING);
           try{gl.bindFramebuffer(gl.FRAMEBUFFER,additionalTarget);gl.drawArrays(gl.TRIANGLES,0,vertices.length/5)}
           finally{gl.bindFramebuffer(gl.FRAMEBUFFER,target)}}
-        if(foreground?.element){const chosen=runs.filter(run=>run.label===foreground.element);if(chosen.length){const target=gl.getParameter(gl.FRAMEBUFFER_BINDING);try{gl.bindFramebuffer(gl.FRAMEBUFFER,foreground.framebuffer);gl.bufferData(gl.ARRAY_BUFFER,quads(chosen,atlas,c),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,chosen.length*6)}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,target)}}}
+        if(sharpRuns.length){const target=gl.getParameter(gl.FRAMEBUFFER_BINDING);try{gl.bindFramebuffer(gl.FRAMEBUFFER,foreground.framebuffer);gl.bufferData(gl.ARRAY_BUFFER,quads(sharpRuns,atlas,c),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,sharpRuns.length*6)}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,target)}}
         if(gl.getError()!==gl.NO_ERROR)throw new Error('label GL drawing failed');
         if(!releaseStyle)releaseStyle=acquireStyle(doc);
         if(labelHost.getAttribute(ATTR)!=='gpu')labelHost.setAttribute(ATTR,'gpu');return true;

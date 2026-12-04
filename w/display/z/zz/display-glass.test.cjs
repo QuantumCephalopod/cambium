@@ -29,6 +29,10 @@ g=G.derive([
 assert.strictEqual(g.count,1);
 assert.strictEqual(g.data[2],111);
 
+const well=G.derive([{rect:{left:10,top:10,width:100,height:40},kind:'well'}],
+  {left:0,top:0,width:400,height:300},{width:400,height:300});
+assert.equal(well.mergeData[0],-1,'the independent Back well reverses optical polarity');
+
 /* identical rectangles collapse to one, whatever the order */
 g=G.derive([{rect:{left:10,top:10,width:100,height:40}},{rect:{left:10,top:10,width:100,height:40}}],{left:0,top:0,width:400,height:300},{width:400,height:300});
 assert.strictEqual(g.count,1);

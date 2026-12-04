@@ -1,7 +1,7 @@
 ---
 name: papers
 description: "Local ritual receptor for the public Papers site-holon: preserve its tetrahedral point-population body, source authorship/provenance, recursive inquiry lineage, readable holon metabolism, identity-owned shader/interaction and private-to-public feed boundary."
-version: "3.16"
+version: "3.17"
 ---
 
 # PAPERS SITE-HOLON RITUAL — local public inquiry body
@@ -181,7 +181,7 @@ Display's one invariant glass drop is Papers' instrument. Organisms' particle le
 
 Inside an open organism the words are tissue. Every letter of its faces, edges, vertices and metabolites, dust or woven, is a body with its own fat handed to Display's text-tissue engine: neighbours fuse into one mass, a face's dust becomes a web stretched over the face, a woven sentence is fat tissue, and the drop deflates whatever lies under it to bare letters where they stand. An opened vertex or metabolite sentence blooms inside the space the drop contains. Without a drop the letters are bare. The old ink path remains the fallback where the engine is absent.
 
-Papers speaks in Display's face: holon names, wisdom and woven text are set in SpriteSheet Mono and folded to its alphabet before Pretext lays them out.
+Papers sets its field names, wisdom and woven text in SpriteSheet Mono. When the shared droplet settles on a body or an authored part, Pretext measures the complete reading in the browser's monospace at the root type rank. The transparent foreground, the tissue glyphs and the fallback use that face within the same reading frame. Page continuation and the accessible text follow the same source identity.
 
 The drop also bounds computation: letters outside it are neither laid out nor moved. At runtime, the expensive text-tissue WebGL context is not initialized by an unopened overview; only an opened, readable selected organism admits tissue. Existing glyph fat/softness determines an allowance at the real droplet boundary before a letter becomes an instanced GPU body. A truly empty tissue canvas is omitted from the shared composite; previous tissue clears once when exiting. Failed context creation keeps the established local 2D ink fallback. The full source text remains unchanged.
 
