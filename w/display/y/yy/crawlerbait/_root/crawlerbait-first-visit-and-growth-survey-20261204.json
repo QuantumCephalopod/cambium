@@ -1,0 +1,196 @@
+{
+  "kind": "WITNESS",
+  "event_id": "crawlerbait-first-visit-and-growth-survey-20261204",
+  "organism": "crawlerbait",
+  "date_utc": "2026-12-04",
+  "deployed_bundle": "a1ab1bb7a91af608",
+  "inspected_main": "2894220797bb37a51e9deff60da299c74bc3c2fa",
+  "admitted_encounter": "dad63e9c1f28702f65ab754df08cea01eb11819c",
+  "method": "Public https://sss.saarland/ in fresh desktop Chromium contexts via the test network proxy, 1280×800, reduced motion and Canvas2D. No CPU/network throttling. Wall time to open fold and visible Crawlerbait narrative; other holons to open fold and active site, excluding full artwork/media decode. Document TTFB includes network, proxy and serving. Reload is a new document in the same context; reentry is after visiting Overview without document reload. Small sample; no visitor telemetry or hardware GPU profiling.",
+  "public_runs": {
+    "live": {
+      "cold": {
+        "wall_seconds": 13.956,
+        "active": [
+          "organism:crawlerbait"
+        ],
+        "worker_batches": 4555,
+        "worker_parse_ms": 118,
+        "main_handoff_ms": 1681,
+        "feed_request_since_navigation_ms": 9837,
+        "document_ttfb_ms": 8831
+      },
+      "reload": {
+        "wall_seconds": 4.437,
+        "active": [
+          "organism:crawlerbait"
+        ],
+        "worker_batches": 4555,
+        "worker_parse_ms": 98,
+        "main_handoff_ms": 1999,
+        "feed_request_since_navigation_ms": 188,
+        "document_ttfb_ms": 82
+      },
+      "reentry": {
+        "wall_seconds": 0.22,
+        "active": [
+          "organism:crawlerbait"
+        ]
+      }
+    },
+    "live2": {
+      "cold": {
+        "wall_seconds": 13.507,
+        "active": [
+          "organism:crawlerbait"
+        ],
+        "worker_batches": 4555,
+        "worker_parse_ms": 120,
+        "main_handoff_ms": 2097,
+        "feed_request_since_navigation_ms": 9068,
+        "document_ttfb_ms": 8623
+      },
+      "reload": {
+        "wall_seconds": 5.337,
+        "active": [
+          "organism:crawlerbait"
+        ],
+        "worker_batches": 4555,
+        "worker_parse_ms": 46,
+        "main_handoff_ms": 3302,
+        "feed_request_since_navigation_ms": 187,
+        "document_ttfb_ms": 94
+      },
+      "reentry": {
+        "wall_seconds": 0.228,
+        "active": [
+          "organism:crawlerbait"
+        ]
+      }
+    },
+    "livehome": {
+      "home": {
+        "wall_seconds": 6.695,
+        "active": [
+          "organism:philosophy"
+        ]
+      },
+      "cold": {
+        "wall_seconds": 3.539,
+        "active": [
+          "organism:crawlerbait"
+        ],
+        "worker_batches": 4555,
+        "worker_parse_ms": 100,
+        "main_handoff_ms": 1839,
+        "feed_request_since_navigation_ms": 6741,
+        "document_ttfb_ms": 6124
+      },
+      "reload": {
+        "wall_seconds": 3.776,
+        "active": [
+          "organism:crawlerbait"
+        ],
+        "worker_batches": 4555,
+        "worker_parse_ms": 84,
+        "main_handoff_ms": 1785,
+        "feed_request_since_navigation_ms": 194,
+        "document_ttfb_ms": 82
+      },
+      "reentry": {
+        "wall_seconds": 0.228,
+        "active": [
+          "organism:crawlerbait"
+        ]
+      }
+    },
+    "liveother": {
+      "home": {
+        "wall_seconds": 9.433,
+        "active": [
+          "organism:philosophy"
+        ]
+      },
+      "papers": {
+        "wall_seconds": 0.745,
+        "active": [
+          "organism:papers"
+        ]
+      },
+      "schattenseiten": {
+        "wall_seconds": 0.22,
+        "active": [
+          "organism:schattenseiten"
+        ]
+      },
+      "datenschutz": {
+        "wall_seconds": 0.354,
+        "active": [
+          "organism:datenschutz"
+        ]
+      },
+      "impressum": {
+        "wall_seconds": 0.321,
+        "active": [
+          "organism:impressum"
+        ]
+      }
+    }
+  },
+  "feed": {
+    "url": "https://sss.saarland/assets/a1ab1bb7a91af608/site-organism-crawlerbait-feed.json",
+    "sha256": "831e75abd82b50789c287089cb295b30cd1049ded3674e0b6e3d8e2d042b31bc",
+    "decoded_bytes": 42842271,
+    "separate_gzip_http_body_bytes": 6152934,
+    "cache_control": "max-age=600"
+  },
+  "growth": {
+    "capture_end_utc": "2026-12-04T07:50:34Z",
+    "basis": "Cumulative UTC date from current public projection; encounters by t, crawlers and routes by first_seen. These are replay observations and opaque Beings. The three historical repository snapshots are independently sized.",
+    "cumulative": {
+      "2026-09-30": {
+        "encounters": 14141,
+        "crawlers": 2283,
+        "routes": 2597
+      },
+      "2026-10-31": {
+        "encounters": 52743,
+        "crawlers": 5832,
+        "routes": 15422
+      },
+      "2026-11-30": {
+        "encounters": 100993,
+        "crawlers": 8686,
+        "routes": 21546
+      },
+      "2026-12-04": {
+        "encounters": 107181,
+        "crawlers": 9123,
+        "routes": 22677
+      }
+    },
+    "historical_projection": {
+      "2026-10-31": {
+        "commit": "f9fb6c2a2a4e477868afb1807a4bb3c8a49b9f70",
+        "path": "w/display/y/yw/crawlerbait/z/projection.json",
+        "source_bytes": 31648944
+      },
+      "2026-11-30": {
+        "commit": "aef480d1bbc702b657ad63947fe767da3a74a2e7",
+        "path": "w/display/y/yy/crawlerbait/z/projection.json",
+        "source_bytes": 56755412
+      },
+      "2026-12-04": {
+        "commit": "2894220797bb37a51e9deff60da299c74bc3c2fa",
+        "path": "w/display/y/yy/crawlerbait/z/projection.json",
+        "source_bytes": 60761203
+      }
+    }
+  },
+  "mechanisms": [
+    "Overview does not request the detailed Crawlerbait feed. Crawlerbait acquires the complete compact projection before preparing visits, route growth and Being timelines. Acknowledged worker batches reconstruct the source in the main thread.",
+    "Acquisition and prepared fields remain reusable within the current document. Reload repeats deserialization, handoff and preparation.",
+    "Display hashes all bundled asset names and bytes into one common directory. A feed update changes URLs for otherwise unchanged scripts and styles in subsequent publications."
+  ],
+  "candidate": "Derive the first visible reef and its time position at publication. Fetch finer cells and neighboring time intervals on demand. Preserve exact replay and spatial continuity; benchmark first interaction against the baseline."
+}
