@@ -19,3 +19,7 @@ header{position:fixed;z-index:12;top:0;left:0;right:0;display:flex;justify-conte
 /* Shared SpriteSheet reading support; derived ink uses the computed shadow. */
 :root{--display-shadow-color:rgba(0,0,0,0.09555555555555556);--display-text-shadow:0.06250000rem 0.09375000rem .65625rem var(--display-shadow-color),0.03504126rem 0.16004126rem .65625rem var(--display-shadow-color),-0.03125000rem 0.18750000rem .65625rem var(--display-shadow-color),-0.09754126rem 0.16004126rem .65625rem var(--display-shadow-color),-0.12500000rem 0.09375000rem .65625rem var(--display-shadow-color),-0.09754126rem 0.02745874rem .65625rem var(--display-shadow-color),-0.03125000rem 0.00000000rem .65625rem var(--display-shadow-color),0.03504126rem 0.02745874rem .65625rem var(--display-shadow-color),-0.03125000rem 0.09375000rem .65625rem var(--display-shadow-color)}
 :where(body,body *){text-shadow:var(--display-text-shadow)!important}
+
+/* A settled native reading keeps its author’s markup and hierarchy. GPU labels
+   supply their own sharp glyphs inside the optical mask. */
+:is([data-display-reading], [data-display-reading] *):not([data-display-label-ink="gpu"] *){font-family:monospace!important;letter-spacing:normal!important}

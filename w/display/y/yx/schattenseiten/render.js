@@ -256,6 +256,8 @@ const T={
 };
 Object.assign(T.en,{intro:'49 shadow images. Selected shadows become pictures that cast the next shadows.',overview:'whole work',about:'About the work',rows:'Rows and perspectives',choose:'Choose a shadow in this row',documentation:'Work and documentation',work:'Shadow',clusterView:'Source cluster',motion:'Movement',positive:'Source cluster · positive',negative:'Source cluster · negative',path:'Path through the work',workWords:'Words of the work',unwritten:'The remaining work text is to be handwritten by the artist.',seven:'Seven selected shadows belong to this perspective.',rowOne:'Seven shadows were selected on the walk to the Schwarzenbergturm on 11 November 2023.',rowTwo:'The first seven images return to an overhead projector. Three shuffles produce three perspectives, each with seven selected shadows.',rowThree:'The first four rows — 28 images — become the next set. Three further shuffles again yield three perspectives of seven shadows.',cluster:'This positive/negative pair documents the cluster from which this row’s seven shadows were selected.',motionCaption:'Recorded movement of this shadow',description:'gefallen, gefunden comprises 49 shadow images in three ranks. A set, one light and a chooser: seven shadows are selected, photographed and cropped. The images become the next set on an overhead projector. Three shuffles produce three new perspectives. The seven rows preserve that process: the forest walk, three perspectives of the first seven images, then three perspectives of the first 28. Choose a row, a shadow, its source cluster or its recorded movement.'});
 Object.assign(T.de,{intro:'49 Schattenbilder. Ausgewählte Schatten werden zu Bildern, die die nächsten Schatten werfen.',overview:'Gesamtwerk',about:'Über die Arbeit',rows:'Reihen und Perspektiven',choose:'Schatten dieser Reihe auswählen',documentation:'Werk und Dokumentation',work:'Schatten',clusterView:'Ausgangscluster',motion:'Bewegung',positive:'Ausgangscluster · Positiv',negative:'Ausgangscluster · Negativ',path:'Weg durch die Arbeit',workWords:'Worte der Arbeit',unwritten:'Der weitere Werktext soll vom Künstler handgeschrieben werden.',seven:'Sieben ausgewählte Schatten gehören zu dieser Perspektive.',rowOne:'Auf dem Spaziergang zum Schwarzenbergturm am 11. November 2023 wurden sieben Schatten ausgewählt.',rowTwo:'Die ersten sieben Bilder kommen auf einen Overheadprojektor. Drei Neuanordnungen ergeben drei Perspektiven mit jeweils sieben ausgewählten Schatten.',rowThree:'Die ersten vier Reihen — 28 Bilder — werden zum nächsten Set. Drei weitere Neuanordnungen ergeben erneut drei Perspektiven mit je sieben Schatten.',cluster:'Dieses Positiv/Negativ-Paar dokumentiert das Cluster, aus dem die sieben Schatten dieser Reihe ausgewählt wurden.',motionCaption:'Aufgezeichnete Bewegung dieses Schattens',description:'gefallen, gefunden umfasst 49 Schattenbilder in drei Rängen. Ein Set, ein Licht und eine wählende Person: Sieben Schatten werden ausgewählt, fotografiert und zugeschnitten. Die Bilder werden auf einem Overheadprojektor zum nächsten Set. Drei Neuanordnungen ergeben drei neue Perspektiven. Die sieben Reihen bewahren diesen Ablauf: der Waldspaziergang, drei Perspektiven der ersten sieben Bilder und drei Perspektiven der ersten 28. Wähle eine Reihe, einen Schatten, sein Ausgangscluster oder seine aufgezeichnete Bewegung.'});
+Object.assign(T.en,{browse:'Browse the shadows',begin:'Browse',previous:'Previous shadow',next:'Next shadow'});
+Object.assign(T.de,{browse:'Schatten durchblättern',begin:'Blättern',previous:'Voriger Schatten',next:'Nächster Schatten'});
 const lang=()=>globalThis.SSSWorldView?.language==='de'?'de':'en';
 const tx=v=>v&&typeof v==='object'?(v[lang()]??v.en??v.de??''):(v??'');
 const stat=(v,l)=>{const m=el('span','ss-hud-stat');m.append(el('b','',String(v)),el('small','',l));return m};
@@ -281,10 +283,66 @@ function selectRow(row){
  const first=P.works.find(w=>w.row===row);if(!first)return;
  selectedRank=first.rank;selectedRow=row;selected=null;VIEW='still';updateNavigation();
 }
-function selectWork(work){
+function selectWork(work,view='still',preserveScroll=false){
  if(!work)return;
- selected=work;selectedRank=work.rank;selectedRow=work.row;VIEW='still';updateNavigation();
+ selected=work;selectedRank=work.rank;selectedRow=work.row;VIEW=view;updateNavigation(preserveScroll);
 }
+function browseWork(step){
+ if(!selected)return false;
+ const index=P.works.indexOf(selected),work=P.works[index+step];
+ if(index<0||!work)return false;
+ const documentation={animation:work.animation,cluster:work.cluster_positive};
+ const keepMode=mediaUrl(documentation[VIEW]);
+ selectWork(work,keepMode?VIEW:'still',true);
+ return true;
+}
+function makePager(t){
+ const nav=el('nav','ss-pager'),position=el('span','ss-page-position');
+ nav.setAttribute('aria-label',t.browse);
+ position.setAttribute('aria-live','polite');
+ position.setAttribute('aria-atomic','true');
+ function stepButton(label,step){
+  const control=el('button','ss-page-step');
+  control.type='button';control.title=label;control.setAttribute('aria-label',label);
+  control.addEventListener('click',()=>browseWork(step));
+  return control;
+ }
+ const previous=stepButton(t.previous,-1),next=stepButton(t.next,1);
+ nav.append(previous,position,next);
+ return {nav,previous,position,next};
+}
+function syncPager({nav,previous,position,next}){
+ nav.hidden=!selected;
+ if(!selected)return;
+ const index=P.works.indexOf(selected),focused=document.activeElement;
+ previous.disabled=index<=0;next.disabled=index>=P.works.length-1;
+ const count=(index+1)+' / '+P.works.length;
+ if(position.textContent!==count)position.textContent=count;
+ if(focused===previous&&previous.disabled&&!next.disabled)next.focus();
+ if(focused===next&&next.disabled&&!previous.disabled)previous.focus();
+}
+function swipeMedia(media){
+ let start=null;
+ media.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch')return;
+  start=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+ });
+ media.addEventListener('pointercancel',()=>{start=null});
+ media.addEventListener('pointerup',event=>{
+  if(!start||event.pointerId!==start.id)return;
+  const dx=event.clientX-start.x,dy=event.clientY-start.y;
+  start=null;
+  if(Math.abs(dx)>media.clientWidth/4&&Math.abs(dx)>2*Math.abs(dy))browseWork(dx<0?1:-1);
+ });
+}
+addEventListener('keydown',event=>{
+ if(!selected||!LAST||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+ const {key,target}=event;
+ if(key!=='ArrowLeft'&&key!=='ArrowRight')return;
+ if(target!==document.body&&!LAST.host.contains(target))return;
+ if(target.isContentEditable||target.closest('input,textarea,select,[role="slider"]'))return;
+ if(browseWork(key==='ArrowLeft'?-1:1))event.preventDefault();
+});
 function returnSheet(){selected=null;selectedRow=null;selectedRank=null;VIEW='still';updateNavigation()}
 function escape(){
  if(!selectedRank)return false;
@@ -294,15 +352,15 @@ function escape(){
  else returnSheet();
  return true;
 }
-function updateNavigation(){
+function updateNavigation(preserveScroll=false){
  if(!LAST)return;
- const {content,breadcrumb,rail}=LAST,t=T[lang()];
+ const {content,breadcrumb,rail}=LAST,t=T[lang()],scrollTop=preserveScroll?rail.scrollTop:0;
  content.dataset.detail=String(!!selectedRank);
  breadcrumb.replaceChildren(button(t.overview,returnSheet,!selectedRank));
  if(selectedRank)breadcrumb.append(button(PATH_STAGES[lang()][selectedRank-1]||rankTitle(selectedRank),()=>selectRank(selectedRank),!selected&&!selectedRow));
  if(selectedRow&&multipleRows(selectedRank,selectedRow))breadcrumb.append(button(rowTitle(selectedRow),()=>selectRow(selectedRow),!selected));
  if(selected)breadcrumb.append(el('span','ss-current',selected.id));
- showWork();rail.scrollTop=0;fitPanel();
+ syncPager(LAST.pager);showWork();fitPanel();rail.scrollTop=scrollTop;
 }
 function imageFigure(src,label,cls=''){
  const url=mediaUrl(src);if(!url)return null;const figure=el('figure','ss-document '+cls),image=el('img');image.src=url;image.alt=label;image.decoding='async';figure.append(image,el('figcaption','',label));return figure;
@@ -349,12 +407,13 @@ function showWork(){
   const views=[['still',t.work],...(w.cluster_positive?[['cluster',t.clusterView]]:[]),...(w.animation?[['animation',t.motion]]:[])];
   for(const [mode,label] of views)tabs.append(button(label,()=>{VIEW=mode;updateNavigation()},VIEW===mode));
   b.append(tabs);
+  const media=el('div','ss-work-media');
   if(VIEW==='cluster'){
-   addClusterPair(b,w,t);
+   addClusterPair(media,w,t);
   }else{
-   const figure=imageFigure(VIEW==='animation'?w.animation:w.still,VIEW==='animation'?t.motionCaption:t.work+' '+w.id);if(figure)b.append(figure);
+   const figure=imageFigure(VIEW==='animation'?w.animation:w.still,VIEW==='animation'?t.motionCaption:t.work+' '+w.id);if(figure)media.append(figure);
   }
-  addChoices(b,rowWorks);
+  swipeMedia(media);b.append(media);addChoices(b,rowWorks);
  }
  panel.append(b);
 }
@@ -371,6 +430,13 @@ function render({host,content,projection,ui=null,safeArea=null}={}){
  const t=T[lang()],works=projection.works,ranks=projection.ranks||[],clusters=new Set(works.map(w=>w.cluster_positive).filter(Boolean)).size;
  const rail=el('div','ss-hud-rail'),top=el('div','ss-hud-top');top.append(el('h1','',tx(projection.title)||'Schattenseiten'),el('span','ss-hud-series','Schattenseiten'));
  for(const [v,l]of [[works.length,t.shadows],[ranks.length,t.ranks],[clusters,t.clusters]])top.append(stat(v,l));const header=el('div','ss-hud-header');header.append(top);
+ const pager=makePager(t);
+ if(works.length){
+  const browse=el('button','ss-action ss-browse',t.begin);browse.type='button';
+  browse.setAttribute('aria-label',t.browse);
+  browse.addEventListener('click',()=>{selectWork(works[0]);if(!pager.next.disabled)pager.next.focus()});
+  rail.append(browse);
+ }
  rail.append(el('p','ss-intro',t.intro));
  const about=el('details','ss-about');about.append(el('summary','',t.about),el('p','ss-description',t.description));rail.append(about);
  const navigation=el('nav','ss-rows');navigation.setAttribute('aria-label',t.path);
@@ -380,9 +446,9 @@ function render({host,content,projection,ui=null,safeArea=null}={}){
  }
  rail.append(navigation);
  const words=el('details','ss-author-words');words.append(el('summary','',t.workWords));for(const word of projection.words||[])words.append(el('p','ss-word'+(word?.placeholder?' ss-placeholder':''),word?.placeholder?t.unwritten:tx(word)));rail.append(words);
- const side=el('div','ss-hud-side');panel=el('div','ss-panel');side.append(panel);
+ const side=el('div','ss-hud-side');panel=el('div','ss-panel');side.append(pager.nav,panel);
  const bottom=el('div','ss-hud-bottom'),breadcrumb=el('nav','ss-breadcrumb');breadcrumb.setAttribute?.('aria-label',t.path);bottom.append(breadcrumb,button(t.flat,()=>globalThis.SSSWorldView?.easeTo?.(shader.view.rest,900),false,'ss-hud-flat'));
- rail.append(side);content.append(header,rail,bottom);LAST={host,content,projection,ui,safeArea,rail,side,bottom,breadcrumb};
+ rail.append(side);content.append(header,rail,bottom);LAST={host,content,projection,ui,safeArea,rail,side,bottom,breadcrumb,pager};
  if(ui){ui.bind(header,'header');ui.bind(rail,'description');ui.bind(bottom,'timeline')}
  updateNavigation();return true;
 }

@@ -94,7 +94,9 @@
       data[n*4+3]=r.height/2*sy;
       const a=read;
       if(a){readData[n*4]=(a.left+a.width/2-c.left)*sx;readData[n*4+1]=bh-(a.top+a.height/2-c.top)*sy;readData[n*4+2]=a.width/2*sx;readData[n*4+3]=a.height/2*sy;}
-      mergeData[n]=liquid&&entry.kind===(liquid.kind||'hud')&&entry.layer===(liquid.layer||'hud')?1:0;
+      // A well reverses both the rim normal and optical scale. Positive entries
+      // may merge with the mobile drop, zero is an independent convex slab.
+      mergeData[n]=entry.kind==='well'?-1:liquid&&entry.kind===(liquid.kind||'hud')&&entry.layer===(liquid.layer||'hud')?1:0;
       n++;
     }
     return Object.freeze({count:n,data,readData,mergeData,scale:sx,inset:out[0]?.inset??PARAMS.bevelMax});

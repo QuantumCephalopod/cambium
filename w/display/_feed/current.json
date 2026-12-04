@@ -26,19 +26,31 @@
   "home": {
     "changed_scope": [
       "RITUALS/navigation/RITUAL.md",
-      "RITUALS/site-holon/RITUAL.md",
+      "RITUALS/organism/RITUAL.md",
+      "w/ww/display-text-tissue.js",
+      "w/ww/display-text-tissue.test.cjs",
+      "w/wx/display-label-ink.js",
+      "w/wx/display-label-ink.test.cjs",
+      "w/wy/locus-shader.gles-capture.cjs",
+      "w/wy/locus-shader.gles.test.py",
       "w/wy/locus-shader.js",
-      "w/wy/locus-shader.test.cjs",
-      "_stomach/NUTRIENT__tetrahedron-screen-centroid__20261127.md",
-      "_waste/NUTRIENT__tetrahedron-screen-centroid__20261127.md",
-      "_stomach/NUTRIENT__owner-offered-field-contacts__20261127.md",
-      "_waste/NUTRIENT__owner-offered-field-contacts__20261127.md",
-      "_root/display-screen-centroid-and-owner-contacts-20261127.json"
+      "w/wz/membrane-grid.js",
+      "w/wz/membrane-grid.test.cjs",
+      "w/wz/root-view.css",
+      "w/wz/template.html",
+      "x/display-runtime-v2.js",
+      "z/zz/display-glass.js",
+      "z/zz/display-glass.test.cjs",
+      "z/zz/display-lens.js",
+      "z/zz/display-lens.test.cjs",
+      "z/zz/navigation-aperture.css",
+      "z/zz/navigation-aperture.js",
+      "z/zz/navigation-aperture.test.cjs"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "COMPLETED — Display centres the three-dimensional focus on the screen and accepts owner-offered photographic contacts at their actual projected extent. Each owner keeps its realized content and its declared UI rectangles."
+    "outcome": "The map fills its available square with rotation controls on its edges. Back acts at the compact concave well. A text contact with the reading lens can show classic monospace."
   },
-  "observed_at_utc": "2026-11-27T19:17:17.476870Z",
+  "observed_at_utc": "2026-12-04T19:43:46.436367Z",
   "owner": "display",
   "phenotype": {
     "w": {
@@ -78,15 +90,15 @@
       }
     }
   },
-  "reflected_home_event": "display-screen-centroid-and-owner-contacts-20261127",
+  "reflected_home_event": "display-compass-gallery-reading-return-20261204",
   "rituals": [
     {
       "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "6e223e7821411b7042bc8e4c4e8517ae98a1a3a1506b846da9cd1c5a6549b3fe"
+      "sha256": "7e4a5481260d481267ef27ed07338ac497993c4e58cb9625bf9e67325424c927"
     },
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "ca7dd26063d7274f59daca68851b95b9b3df5bdf13c7aacf8b661d5d76bdc9ed"
+      "sha256": "196cd54ada6392a78ace913f90039031fedd061745ebe705230f2016811089d5"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
@@ -96,13 +108,11 @@
   "shell": {
     "feed": "_feed/current.json",
     "root_history": "_root",
-    "stomach_direct": [
-      "NUTRIENT__tiny-square-compass-horizontal-rail__20261123.md"
-    ],
-    "waste_direct_count": 163
+    "stomach_direct": [],
+    "waste_direct_count": 165
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "2dddc0f00df0fbcfe5c24bf4b99cd926186fae61"
+    "source_revision": "70f46e81f2e12fca765f7f9532782fc51c9a16be"
   }
 }

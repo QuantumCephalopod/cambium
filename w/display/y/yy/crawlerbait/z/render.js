@@ -790,7 +790,7 @@ function freeRows(rows){return rows.flatMap(r=>{let spans=[[r.x,r.x+r.w]];for(co
 function paintWords(ctx,text,rows,color,ms=INK.ms,world=true){if(world)rows=freeRows(rows);ctx.font=typeFont(-1);ctx.fillStyle=color;ctx.textBaseline='top';const lines=textLines(text,ctx.font,rows,Math.floor(ms/8000));for(const r of lines)typeInk(ctx,r.text,r.x,r.y);return lines}
 // Fit source words to ellipse chords once per text/font/carrier generation.
 function lensLayout(text,narrative,maxWidth,maxHeight){
-  const font=typeFont(-1),lh=typePx(-1)*1.4,pad=typePx(-1)*.7,key=[text,font,maxWidth,maxHeight].join('|');
+  const font=`400 ${typePx(0)}px monospace`,lh=typePx(0)*1.4,pad=typePx(0)*.7,key=[text,font,maxWidth,maxHeight].join('|');
   if(INK.reading?.key===key)return INK.reading;
   let best=null,fallback=null;
   const minWidth=Math.min(maxWidth,typePx(-1)*4),maxRows=Math.max(1,Math.floor((maxHeight-2*pad)/lh));
@@ -805,7 +805,7 @@ function lensLayout(text,narrative,maxWidth,maxHeight){
       if(pages.length===1){if(!best||candidate.area<best.area)best=candidate;break;}
     }
   }
-  const layout=best||fallback;if(!layout)return null;INK.reading={...layout,key};return INK.reading;
+  const layout=best||fallback;if(!layout)return null;INK.reading={...layout,font,key};return INK.reading;
 }
 function lensFrame(point,narrative=false,text=''){
   if(!point)return null;const c=INK.canvas;if(!c||!INK.pretext)return null;const r=c.getBoundingClientRect(),pad=16,carrier=INK.ui?.carrier;
@@ -816,7 +816,7 @@ function lensFrame(point,narrative=false,text=''){
 function targetFrame(t){return t?.point?lensFrame(t.point,t.narrative,t.o?beingText(t.o):t.text):null}
 function paintLensWords(ctx,target,snap,rect,ms){
   const f=targetFrame(target);if(!f||Math.abs(snap.hx*2-f.width)>=2||Math.abs(snap.hy*2-f.height)>=2)return false;
-  const left=snap.x-snap.hx-rect.left,top=snap.y-snap.hy-rect.top;ctx.save();ctx.beginPath();ctx.ellipse(snap.x-rect.left,snap.y-rect.top,snap.hx,snap.hy,0,0,Math.PI*2);ctx.clip();ctx.font=typeFont(-1);ctx.fillStyle=target.o?KIND[target.o.facts.k].ink:target.color;ctx.textBaseline='top';
+  const left=snap.x-snap.hx-rect.left,top=snap.y-snap.hy-rect.top;ctx.save();ctx.beginPath();ctx.ellipse(snap.x-rect.left,snap.y-rect.top,snap.hx,snap.hy,0,0,Math.PI*2);ctx.clip();ctx.font=f.layout.font;ctx.fillStyle=target.o?KIND[target.o.facts.k].ink:target.color;ctx.textBaseline='top';
   const lines=f.layout.pages[Math.floor(ms/8000)%f.layout.pages.length];for(const r of lines)typeInk(ctx,r.text,left+r.x,top+r.y);ctx.restore();return true;
 }
 function beingText(o){const f=o.facts;return `${KIND[f.k].name}. ${word(KIND_DE[f.k],KIND[f.k].does)}. ${f.events} ${word('Begegnungen','encounters')}, ${f.baits} ${word('Orte','places')}, ${f.days} ${word('Tage im bisherigen Verlauf','days in this record so far')}.`}

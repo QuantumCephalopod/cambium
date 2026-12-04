@@ -78,7 +78,7 @@
       if(!fits(candidate))break;
       chosen=candidate;
       if(!Number.isSafeInteger(2**(candidate.length+1)))break;
-      candidate+='z';
+      candidate+=mode==='portrait'?'x':'z';
     }
     if(chosen===null)return base;
     if(!variant)return realize(base,{trigger:[chosen]});
@@ -124,7 +124,7 @@
       return projection(own,viewport);
     }
     // Exchange the two existing content fields. Legal keeps its original
-    // field; navigator controls follow the relocated pocket.
+    // field. Help and the trigger use their own cells around the compact Back.
     function rect(name){
       return name==='ascent'?authoredNested('pocket'):authoredRect(name);
     }
@@ -136,7 +136,7 @@
     function authoredNested(name){return projection(authoredRelative(name),authoredRect('compass'))}
     function nested(name){
       if(name==='pocket')return authoredRect('ascent');
-      if(name==='help'||name==='trigger')return projection(authoredRelative(name),authoredRect('ascent'));
+      if(name==='help'||name==='trigger')return projection(authoredRelative(name),rect('ascent'));
       return authoredNested(name);
     }
     function container(){
@@ -165,7 +165,7 @@
         if(compassInfo)outer=realize(outer,{compass:compassInfo.cells,ascent:ascentCells(compassInfo)});
         topKey=key;
       }
-      const c=authoredRect('ascent'),logicalCompass=rotated?{width:c.height,height:c.width}:c,
+      const c=rect('ascent'),logicalCompass=rotated?{width:c.height,height:c.width}:c,
         logicalTrigger=rotated&&t?{width:t.height,height:t.width}:t,
         inputKey=[mode(),c.width,c.height,num(t?.width),num(t?.height)].join('|');
       if(inputKey!==triggerKey){inner=triggerState(navBase,logicalCompass,logicalTrigger,mode());triggerKey=inputKey}
@@ -178,7 +178,7 @@
       const name=el?.getAttribute?.('data-display-ui-field');
       if(name==='top'||name==='ascent')return rect(name);
       if(name==='pocket'||name==='help'||name==='trigger'||name==='legal')return nested(name);
-      if(el?.dataset?.uiBounded==='true')return raw;
+      if(name==='return-well'||el?.dataset?.uiBounded==='true')return raw;
       throw new Error('Display surface lacks a realized recursive UI field');
     }
     function snapshot(){

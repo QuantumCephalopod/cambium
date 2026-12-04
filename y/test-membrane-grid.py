@@ -47,10 +47,8 @@ try:
       const map=toBox(document.getElementById('navTwin').getBoundingClientRect());
       const instruments=Object.fromEntries(['navTwin','axis-x','axis-y','mini-help'].map(id=>[id,toBox(document.getElementById(id).getBoundingClientRect())]));
       const chrome=Number(document.getElementById('mini').dataset.mapChrome)||0;
-      const core=document.getElementById('mini-core'),cs=getComputedStyle(core),instrument=document.getElementById('mini-instrument');
+      const core=document.getElementById('mini-core'),cs=getComputedStyle(core);
       const coreWidth=core.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-      const nominalRail=1.75*parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const mapRoom=Math.max(0,coreWidth-instruments['axis-y'].width-parseFloat(getComputedStyle(instrument).columnGap));
       const timeline=document.querySelector('[data-interlocutor]:not([hidden]) [data-ui-field="timeline"]');
       const siteTargets=timeline?[...timeline.querySelectorAll('button,input,a')].map(el=>{
        const r=el.getBoundingClientRect(),p=timeline.getBoundingClientRect();
@@ -79,7 +77,7 @@ try:
       const topAddress=SSSUIGrid.orientBounds(SSSUIGrid.fieldInfo(state.outer,'top').bounds,state.orientation);
       const oldBack=SSSUIGrid.orientBounds(SSSUIGrid.fieldInfo(state.outer,'ascent').bounds,state.orientation);
       const nested=Object.fromEntries(['pocket','help','trigger','legal'].map(name=>[name,SSSUIGrid.orientBounds(SSSUIGrid.carrierField(state.inner,name,state.orientation).bounds,state.orientation)]));
-      return {state:{top:state.top,compass:state.compass,pocket:state.pocket,ascent:state.ascent,outer:state.outer,inner:state.inner,fit:state.fit},topAddress,oldBack,nested,fields,controls,glass,map,instruments,chrome,mapRoom,coreWidth,nominalRail,siteTargets,navTargets,returnSlot,returnButton,otherTargets};
+      return {state:{top:state.top,compass:state.compass,pocket:state.pocket,ascent:state.ascent,outer:state.outer,inner:state.inner,fit:state.fit},topAddress,oldBack,nested,fields,controls,glass,map,instruments,chrome,coreWidth,siteTargets,navTargets,returnSlot,returnButton,otherTargets};
      }''',identity)
      assert measured['state']['fit']=={'top':True,'trigger':True},(site,measured['state']['fit'])
      assert measured['fields'] and all(f['bounded']=='true' for f in measured['fields']),(site,measured['fields'])
@@ -114,12 +112,12 @@ try:
      else:assert abs(measured['state']['top']['bottom']-(measured['topAddress']['y']+measured['topAddress']['h'])*height)<.5
      compass=measured['state']['compass']
      pocket=next(c['expected'] for c in measured['controls'] if c['field']=='pocket')
-     usable=min(pocket['width']/2,max(0,pocket['height']-measured['chrome']),measured['mapRoom'])
+     usable=min(max(0,pocket['height']-measured['chrome']),measured['coreWidth'])
      assert measured['map']['width']>=usable-1,(site,measured['map'],compass,pocket,measured['chrome'])
      assert abs(measured['map']['width']-measured['map']['height'])<1.1,(site,measured['map'])
-     if height>width:
-      expected_rail=min(measured['nominalRail'],measured['coreWidth']/4)
-      assert abs(measured['instruments']['axis-y']['width']-expected_rail)<.5,(site,'upright rail column',measured['instruments']['axis-y'],expected_rail)
+     horizontal,vertical=measured['instruments']['axis-x'],measured['instruments']['axis-y']
+     assert abs(horizontal['bottom']-measured['map']['bottom'])<1 and horizontal['width']>0,(site,horizontal)
+     assert abs(vertical['left']-measured['map']['left'])<1 and vertical['height']>0,(site,vertical)
      previous=measured['oldBack']
      for key,value in [('left',previous['x']*width),('top',previous['y']*height),('width',previous['w']*width),('height',previous['h']*height)]:
       assert abs(pocket[key]-value)<.5,(site,'compass did not take the original Back field',pocket,previous)
@@ -128,7 +126,7 @@ try:
        q=measured['state']['ascent'];parent=compass
       else:
        q=next(c['expected'] for c in measured['controls'] if c['field']==name)
-       parent=pocket if name in ('help','trigger') else compass
+       parent=measured['state']['ascent'] if name in ('help','trigger') else compass
       for key,value in [('left',parent['left']+b['x']*parent['width']),('top',parent['top']+b['y']*parent['height']),('width',b['w']*parent['width']),('height',b['h']*parent['height'])]:
        assert abs(q[key]-value)<.5,(site,name,key,q,value)
      for name in ['pocket','trigger']:
@@ -189,6 +187,36 @@ try:
      assert not errors,(site,errors)
      cases.append({'site':site,'viewport':[width,height],**measured,'errors':errors})
     finally:page.close()
+  # A short square once left the horizontal rail with no reachable contact.
+  # Exercise the square tie and its immediate neighbors using real input.
+  for width in (319,320,321):
+   page=browser.new_page(viewport={'width':width,'height':320},has_touch=True,reduced_motion='reduce')
+   try:
+    page.goto(base+'#main:overview')
+    page.wait_for_function("document.getElementById('mini').dataset.gridBounded==='true' && document.getElementById('navTwin').clientWidth>0")
+    cdp=page.context.new_cdp_session(page)
+    for axis,key in [('x','ArrowRight'),('y','ArrowUp')]:
+     rail=page.locator('#axis-'+axis)
+     b=rail.bounding_box()
+     x=b['x']+b['width']*(.75 if axis=='x' else .5)
+     y=b['y']+b['height']*(.5 if axis=='x' else .25)
+     assert rail.evaluate('(el,p)=>el.contains(document.elementFromPoint(...p))',[x,y]),(width,axis,b)
+     page.mouse.move(x,y);page.mouse.down()
+     assert int(rail.get_attribute('aria-valuenow'))>0
+     page.mouse.up()
+     assert rail.get_attribute('aria-valuenow')=='0'
+     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'id':1,'x':x,'y':y}]})
+     assert int(rail.get_attribute('aria-valuenow'))>0
+     cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+     assert rail.get_attribute('aria-valuenow')=='0'
+     rail.focus();page.keyboard.down(key)
+     assert int(rail.get_attribute('aria-valuenow'))>0
+     page.keyboard.up(key)
+     assert rail.get_attribute('aria-valuenow')=='0'
+    for control in ('#display-ascent','#mini-trigger','#mini-help-toggle','#navTwin'):
+     page.locator(control).click(trial=True)
+    cases.append({'site':'philosophy','viewport':[width,320],'edge_controls':['mouse','touch','keyboard']})
+   finally:page.close()
   browser.close()
 finally:
  server.shutdown();server.server_close()

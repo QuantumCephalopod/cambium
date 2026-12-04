@@ -222,6 +222,21 @@ def readable_contract(width,height):
                     i=((height-1-y)*width+x)*4;changed+=reference[i:i+4]!=liquid[i:i+4];total+=1
             assert changed>total*.15,(kind,'dry reading rectangle remains',changed,total)
             results.append({'kind':kind,'refracted_pixels_inside_text_rectangle':changed,'examined':total})
+        # Two marks behind the same surface resolve closer together in the Back
+        # well. Reversing only a CSS shadow would leave their spacing unchanged.
+        cx,cy=width//2,height//2
+        stripe=bytes(v for x in range(width) for v in ([255]*3+[255] if abs(abs(x-cx)-24)<=1 else [0,0,0,255]))
+        image.write_bytes(stripe*height)
+        well={'left':cx-56,'top':cy-22,'width':112,'height':44}
+        spacing={}
+        for kind in ('hud','flat','well'):
+            args={'READ_SURFACE':json.dumps({**well,'kind':kind})}
+            if kind=='flat':args['READ_REFERENCE']='1'
+            pixels=capture(args)
+            lit=[x for x in range(cx-40,cx+41) if pixels[((height-1-cy)*width+x)*4]>160]
+            spacing[kind]=statistics.mean(x for x in lit if x>cx)-statistics.mean(x for x in lit if x<cx)
+        assert spacing['well']<spacing['flat']<spacing['hud'],spacing
+        results.append({'kind':'inset Back','mark_separation':spacing})
     return results
 
 def coalescence_contract(width,height):

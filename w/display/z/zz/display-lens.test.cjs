@@ -365,3 +365,26 @@ for(const v of [{w:390,h:844},{w:1280,h:800}]){
  for(let i=0;i<60;i++)tick();assert.equal(controller.snapshot().lens.lock,null,'a genuinely withdrawn identity is never invented on return');controller.withdraw('actual:guide');
  console.log('Guided return refuses a withdrawn identity PASS');
 }
+
+{
+ const paragraph=target();
+ Object.assign(paragraph,{
+   isConnected:true,textContent:'An authored caption',closest:()=>null,
+   getClientRects:()=>[1],getBoundingClientRect:()=>({left:140,top:140,right:320,bottom:190}),
+   removeAttribute(key){delete this.attributes[key]}
+ });
+ const pane={clientLeft:2,clientTop:1,clientWidth:90,clientHeight:25,getBoundingClientRect:()=>({left:140,top:150})};
+ paragraph.parentElement=pane;
+ const beforeStyle=win.getComputedStyle;
+ win.getComputedStyle=n=>n===pane?{overflowX:'hidden',overflowY:'auto'}:beforeStyle(n);
+ win.document.elementFromPoint=()=>({closest:()=>paragraph});
+ drop.fire('keydown',{key:'Enter'});drop.fire('keydown',{key:'Enter'});
+ assert.equal(controller.snapshot().lens.lock.id,'display:native-text');
+ assert.equal(paragraph.attributes['data-display-reading'],'');
+ const contact=controller.resolveTargets().find(t=>t.id==='display:native-text');
+ assert.equal(contact.hx,45);assert.equal(contact.hy,12.5);assert.equal(contact.cx,187);assert.equal(contact.cy,163.5);
+ drop.fire('keydown',{key:'Enter'});assert(!('data-display-reading' in paragraph.attributes));
+ drop.fire('keydown',{key:'Enter'});paragraph.isConnected=false;tick();
+ assert.equal(controller.snapshot().lens.lock,null);assert(!('data-display-reading' in paragraph.attributes));
+ delete win.document.elementFromPoint;win.getComputedStyle=beforeStyle;
+}

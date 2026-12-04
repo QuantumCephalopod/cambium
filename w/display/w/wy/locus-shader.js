@@ -684,7 +684,8 @@ void main(){
     vec4 A=uReadRect[i];if(min(A.z,A.w)>0.)readD=min(readD,sdBox(frag-A.xy,A.zw,0.));
     if(uN.x>-.5&&uMerge[i]>.5)continue;
     vec2 n=vec2(0.);if(d<0.&&d>-uA.z){n=vec2(sdPanel(frag+h.xy,R)-sdPanel(frag-h.xy,R),sdPanel(frag+h.yx,R)-sdPanel(frag-h.yx,R));n/=max(length(n),1e-4);}
-    surface(d,n,min(R.z,R.w),R.xy,frag,uB.y);
+    float polarity=uMerge[i]<0.?-1.:1.;
+    surface(d,n*polarity,min(R.z,R.w),R.xy,frag,polarity*uB.y);
   }
   if(uN.x>-.5){
     if(uN.x>.5&&min(uHomeRead.z,uHomeRead.w)>0.)readD=min(readD,sdBox(frag-uHomeRead.xy,uHomeRead.zw,0.));
@@ -1147,7 +1148,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
   requestAnimationFrame(draw);
   api=Object.freeze({prepareFrame,presentationRect:()=>fieldFrame(canvas.getBoundingClientRect()).layout,
     id,shaderId:shader.id,element,canvas,get projection(){return projection},palette,inspectable,draggable,interactive:inspectable,localScope,
-    selectPoint,projectAddressCenter,projectBody,get container(){return container()},approachBody(bodyId){const B=BODIES.get(bodyId);if(!B?.active)return false;cam={from:currentFrame(),to:{center:[...B.pos],scale:1/B.place.k},start:performance.now()};return true},arriveFrom(place,bodyId){const B=place&&bodyId&&BODIES.get(bodyId),c=B?.pos||place?.center;cam={from:place?{center:[...c],scale:1/place.k}:currentFrame(),to:frameFor(container()),start:performance.now()}},get walk(){return [...walk]},descendTo,ascend,
+    selectPoint,projectAddressCenter,projectBody,bodyLabelElement:bodyId=>bodyLabels.get(bodyId),get container(){return container()},approachBody(bodyId){const B=BODIES.get(bodyId);if(!B?.active)return false;cam={from:currentFrame(),to:{center:[...B.pos],scale:1/B.place.k},start:performance.now()};return true},arriveFrom(place,bodyId){const B=place&&bodyId&&BODIES.get(bodyId),c=B?.pos||place?.center;cam={from:place?{center:[...c],scale:1/place.k}:currentFrame(),to:frameFor(container()),start:performance.now()}},get walk(){return [...walk]},descendTo,ascend,
     hitAddressFace(clientX,clientY){const r=canvas.getBoundingClientRect();return hitFace(clientX-r.left,clientY-r.top,r)},
     get selectedPointId(){return selectedPointId},
     get points(){return pointRecords.map(p=>p.spec)},

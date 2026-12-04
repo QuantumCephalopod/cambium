@@ -24,7 +24,7 @@ function fixture(){
       assert.equal(kind,'canvas');
       const canvas={width:0,height:0},ctx={letterSpacing:'0px',wordSpacing:'0px',fontKerning:'auto',
         measureText:text=>({width:text.length*7,fontBoundingBoxAscent:11,fontBoundingBoxDescent:3,actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*7}),
-        setTransform(...v){paint.push(['transform',...v])},fillText(text,x,y){paint.push(['text',text,x,y,this.fillStyle,this.shadowBlur])},fillRect(){},drawImage(){}};
+        setTransform(...v){paint.push(['transform',...v])},fillText(text,x,y){paint.push(['text',text,x,y,this.fillStyle,this.shadowBlur,this.font])},fillRect(){},drawImage(){}};
       canvas.getContext=()=>ctx;canvases.push(canvas);return canvas;
     }};
   host.ownerDocument=doc;
@@ -69,6 +69,10 @@ function fakeGL(){
   const css=f.styleParent.children[0].textContent;assert(!css.includes(':hover'));assert(css.includes('background:transparent'));
   const other={...f.label,nodes:[{data:'Quiet neighbour',parentElement:f.prefix,box:{left:20,top:30,width:100,height:10}}],matches:()=>false};f.host.labels.push(other);
   assert.deepEqual(T.collect(f.host,f.doc,e=>e.style).map(r=>r.text),['x','Body','Quiet neighbour']);
+  f.paint.length=0;assert(ink.draw(r,400,300,null,{framebuffer:'sharp',element:f.label}));
+  const bodyPaint=f.paint.filter(row=>row[0]==='text'&&row[1]==='Body');
+  assert(bodyPaint.some(row=>row.at(-1)==='520 12px sans-serif'),'ordinary scene keeps the source label');
+  assert(bodyPaint.some(row=>row.at(-1)==='400 12px monospace'),'sharp label uses the reading face');
   let resets=0;const remove=f.host.removeAttribute;f.host.removeAttribute=(...a)=>{resets++;return remove(...a)};
   assert(ink.draw(r,400,300));assert(ink.draw(r,400,300));assert.equal(resets,0,'steady GPU frames must not invalidate CSS suppression then force layout again');
   ink.reset();assert.equal(resets,1);ink.dispose();

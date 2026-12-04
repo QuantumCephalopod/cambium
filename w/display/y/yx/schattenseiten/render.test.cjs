@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'render.js'),'utf8');
 if(!process.argv[2]||!process.argv[3]||!process.argv[4])throw Error('pass shared representation-handoff, navigation and ui-grid modules as witness arguments');
 const RH=require(path.resolve(process.argv[2])),N=require(path.resolve(process.argv[3])),UI=require(path.resolve(process.argv[4]));
-function node(tag){return {tag,className:'',children:[],dataset:{},attrs:{},events:{},style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},prepend(...children){this.children.unshift(...children)},append(...children){for(const child of children){if(child.parentNode)child.parentNode.children=child.parentNode.children.filter(x=>x!==child);child.parentNode=this;this.children.push(child)}},replaceChildren(...children){this.children=children},addEventListener(k,fn){this.events[k]=fn}}}
+function node(tag){return {tag,className:'',children:[],dataset:{},attrs:{},events:{},focus(){this.focused=true},style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=v},prepend(...children){this.children.unshift(...children)},append(...children){for(const child of children){if(child.parentNode)child.parentNode.children=child.parentNode.children.filter(x=>x!==child);child.parentNode=this;this.children.push(child)}},replaceChildren(...children){this.children=children},addEventListener(k,fn){this.events[k]=fn}}}
 function fakeGL(){
   const owner={},alloc=[],uploads=[],deleted=[],enabled=new Set();let texture=null;
   return new Proxy({alloc,uploads,deleted,filters:[],isEnabled:k=>enabled.has(k),enable:k=>enabled.add(k),disable:k=>enabled.delete(k),createProgram:()=>({owner}),createShader:()=>({owner}),createVertexArray:()=>({owner}),createTexture:()=>({owner}),deleteTexture:t=>{assert.equal(t.owner,owner);deleted.push(t)},deleteProgram(){},deleteVertexArray(){},getShaderParameter:()=>true,getUniformLocation:(_,name)=>name,
@@ -17,8 +17,8 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
   const sources=new Set(works.flatMap(w=>[w.still,w.cluster_positive,w.cluster_negative,w.animation].filter(Boolean))),maps=Object.fromEntries([64,512].map(size=>[size,Object.fromEntries([...sources].map(s=>[s,'sizes/'+size+'/'+s]))]));if(missing)delete maps[64][works[0].still];
   if(bad64!==null)maps[64][works[0].still]=bad64;
   if(bad512!==null)for(const s of ['still/0.webp','animation/0.webp','cluster_negative/1.webp'])maps[512][s]=bad512;
-  const held=[];let running=0,peak=0;const ctx={console,Map,Set,Math,Object,Array,Float32Array,URL,setTimeout:()=>0,clearTimeout(){},addEventListener(){},document:{createElement:node},SSSInterlocutorModules:modules,SSSRepresentationHandoff:RH,SSSDisplayNavigation:N,SSSWorldView:{language:'en'},createImageBitmap:async(_,o)=>({width:o.resizeWidth,height:o.resizeHeight,close(){}}),fetch(url){requests.push(url);running++;peak=Math.max(peak,running);const response={ok:!((highFail&&url.includes('/512/'))||(lowFail&&url.includes('/64/'))),status:503,blob:async()=>{running--;return {size:100}}};return ((holdHigh&&url.includes('/512/'))||(holdLow&&url.includes('/64/')))?new Promise(resolve=>held.push(()=>resolve(response))):Promise.resolve(response)}};
-  vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.law={SHEET,BODY,focus,fitPanel,layout:()=>LAST,selected:()=>({selected,selectedRow}),setView:mode=>VIEW=mode};})();`),ctx);const module=modules.get('organism:schattenseiten'),projection={fat:'https://fat.invalid/x/',works,ranks:[],words:[],media_variants:maps,media_revisions:{64:'low-v1',512:'high-v1'}};module.fieldProjection(projection);return {module,projection,requests,peak:()=>peak,held,law:ctx.law,scope:ctx};
+  const listeners={};const held=[];let running=0,peak=0;const ctx={console,Map,Set,Math,Object,Array,Float32Array,URL,setTimeout:()=>0,clearTimeout(){},addEventListener(k,fn){listeners[k]=fn},document:{body:node('body'),createElement:node},SSSInterlocutorModules:modules,SSSRepresentationHandoff:RH,SSSDisplayNavigation:N,SSSWorldView:{language:'en'},createImageBitmap:async(_,o)=>({width:o.resizeWidth,height:o.resizeHeight,close(){}}),fetch(url){requests.push(url);running++;peak=Math.max(peak,running);const response={ok:!((highFail&&url.includes('/512/'))||(lowFail&&url.includes('/64/'))),status:503,blob:async()=>{running--;return {size:100}}};return ((holdHigh&&url.includes('/512/'))||(holdLow&&url.includes('/64/')))?new Promise(resolve=>held.push(()=>resolve(response))):Promise.resolve(response)}};
+  vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.law={SHEET,BODY,focus,fitPanel,layout:()=>LAST,selected:()=>({selected,selectedRow}),setView:mode=>VIEW=mode};})();`),ctx);const module=modules.get('organism:schattenseiten'),projection={fat:'https://fat.invalid/x/',works,ranks:[],words:[],media_variants:maps,media_revisions:{64:'low-v1',512:'high-v1'}};module.fieldProjection(projection);return {module,projection,requests,peak:()=>peak,held,listeners,law:ctx.law,scope:ctx};
 }
 (async()=>{
   const f=fixture(),hostGL=fakeGL(),entryGL=fakeGL(),args=gl=>({gl,proj:new Float32Array(16),view:new Float32Array(16),model:new Float32Array(16),ms:1000,rect:{left:0,top:0,height:800},dpr:1,lens:{x:100,y:100,r:70}});
@@ -81,6 +81,42 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
  press('whole work');press('Forest walk');assert.equal(f.law.selected().selectedRow,1);press('0');
  assert(!nodes().some(n=>n.tag==='button'&&n.textContent==='Source cluster'));
  press('Movement');assert(f.module.escape());assert.equal(f.law.selected().selected.id,'0');press('whole work');
+ // A linear walk through the admitted source order, including row and stage transitions.
+ host.contains=target=>nodes().includes(target);
+ const pager=()=>f.law.layout().pager;
+ press('Browse');
+ const {previous,next,position}=pager();
+ assert(previous.disabled);assert(next.focused);assert.equal(position.textContent,'1 / 49');
+ assert.equal(previous.attrs['aria-label'],'Previous shadow');assert.equal(next.attrs['aria-label'],'Next shadow');
+ press('Movement');
+ next.events.click();assert.equal(position.textContent,'2 / 49');
+ assert(!nodes().some(n=>n.tag==='img'&&n.src?.includes('/animation/')),'missing motion falls back to the next still');
+ const fieldKey=(key,target=f.scope.document.body,options={})=>{
+  let consumed=false;
+  f.listeners.keydown({key,target,preventDefault(){consumed=true},...options});return consumed;
+ };
+ f.scope.document.body.closest=()=>null;
+ assert(fieldKey('ArrowLeft'));assert.equal(position.textContent,'1 / 49');assert(!fieldKey('ArrowLeft'));
+ assert(!fieldKey('ArrowRight',node('outside')));assert(!fieldKey('ArrowRight',f.scope.document.body,{ctrlKey:true}));
+ for(let i=1;i<8;i++)next.events.click();
+ assert.equal(f.law.selected().selected.id,'7');assert.equal(f.law.selected().selectedRow,2);
+ press('Source cluster');next.events.click();assert(nodes().some(n=>n.textContent==='Source cluster · negative'));
+ const media=nodes().find(n=>n.className==='ss-work-media');
+ media.clientWidth=128;
+ f.law.layout().rail.scrollTop=120;
+ const touch={pointerType:'touch',pointerId:1,isPrimary:true,clientX:104,clientY:20};
+ media.events.pointerdown(touch);media.events.pointerup({...touch,clientX:88,clientY:68});
+ assert.equal(f.law.selected().selected.id,'8','vertical scroll paged');
+ media.events.pointerdown(touch);media.events.pointercancel();media.events.pointerup({...touch,clientX:12});
+ assert.equal(f.law.selected().selected.id,'8','canceled touch paged');
+ media.events.pointerdown(touch);media.events.pointerup({...touch,clientX:12});
+ assert.equal(f.law.selected().selected.id,'9','left swipe advances');
+ assert.equal(f.law.layout().rail.scrollTop,120,'paging preserves the reading position');
+ assert(f.module.escape());assert.equal(f.law.selected().selected.id,'9','Back leaves the preserved document view first');
+ for(let i=10;i<49;i++)next.events.click();
+ assert.equal(f.law.selected().selectedRow,7);assert.equal(position.textContent,'49 / 49');assert(next.disabled);
+ assert(!fieldKey('ArrowRight'));assert(f.module.escape());assert.equal(f.law.selected().selectedRow,7);
+ assert.equal(pager().nav.hidden,true);assert(!fieldKey('ArrowLeft'));
  const grid=UI.normalizeState(JSON.parse(fs.readFileSync(path.join(__dirname,'ui-grid.json'))));
  for(const [w,h]of [[1280,800],[390,844]]){
   const bound=fixture(),state=UI.normalizeState(JSON.parse(fs.readFileSync(path.join(__dirname,'ui-grid.json')))),before=JSON.stringify(state),bindings=[];

@@ -1,7 +1,7 @@
 ---
 name: schattenseiten
 description: "Independently rooted Schattenseiten site organism: own presentation, interaction and media readiness for source-admitted works, with its own local lifecycle membrane."
-version: "1.15"
+version: "1.16"
 ---
 
 # SCHATTENSEITEN — site-holon receptor
@@ -92,3 +92,7 @@ The turned carrier uses source-declared upright header, description and timeline
 Entry keeps the whole sheet visible and offers the three recorded input sets. The forest stage opens its seven shadows directly. The two later stages offer their three arrangements and then each arrangement’s seven shadows. A work tile enters that shadow and a cluster tile opens its perspective, with both source exposures when admitted. The source IDs, sheets, document variants and two artist-authored sentences retain their own identity. No forest cluster image exists in the admitted set.
 
 The site declines generic cell navigation and point ink. Each of the 55 occupied sheet tiles owns its source contact at its existing physical extent. Empty cells have no gallery action. The graphic primitives remain presentation coordinates; their subdivisions do not establish artwork genealogy. The gallery also offers native controls for the same choices and retains the original selected-work media. A local return goes from documentation to its still, from a shadow to its seven siblings, from a later perspective to its input set, and from a set to the complete sheet. The shared Back control leaves the site after these local returns. Changing the orientation preserves the work selection.
+
+## Browsing shadows in source order
+
+A visitor may begin at the first shadow from the whole sheet or start at any selected work. Previous and next follow the admitted work sequence across row and rank boundaries. The sheet, breadcrumb and local return follow the current shadow's actual position in the making of the work. The ends of the sequence have one available direction. Paging carries the chosen documentation mode while the next shadow admits it and otherwise returns to its still. Left and right keys page while visiting a shadow. Paging keeps the documentation scroller at its reading position. A horizontal touch swipe pages on the displayed documentation, leaving the sheet available for rotation and vertical movement for scrolling.

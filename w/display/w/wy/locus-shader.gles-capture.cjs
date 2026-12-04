@@ -37,7 +37,7 @@ const lens={x:WIDTH/2,y:HEIGHT/2,r:80,hx:80,hy:80,ax:0,ay:0,smooth:16,round:1,ma
 if(GLYPH_FRAME){const r=GLYPH_FRAME;Object.assign(lens,{x:r.left+r.width/2,y:r.top+r.height/2,hx:r.width/2,hy:r.height/2,r:Math.min(r.width,r.height)/2,round:0,corner:r.r||0})}
 if(READ_LOCK){lens.lock={kind:READ_LOCK,id:'measured:reading'};lens.focus=READ_LOCK==='field'?1:0;}
 if(RETURN_PROTECTION!==null){lens.lock=null;lens.protect=RETURN_PROTECTION;lens.mag=(1-RETURN_PROTECTION)*(1-1/1.13);}
-let entries=READ_SURFACE?[require('../../z/zz/display-glass.js').readingFrame(READ_SURFACE)]:null;
+let entries=READ_SURFACE?[{...require('../../z/zz/display-glass.js').readingFrame(READ_SURFACE),kind:READ_SURFACE.kind||'hud'}]:null;
 let lensHome=null,glassParams=null;
 if(COALESCENCE){
  const x=WIDTH*.55,top=(COALESCENCE==='separated'||COALESCENCE==='proof')?64:145;

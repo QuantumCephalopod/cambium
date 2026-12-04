@@ -1023,7 +1023,7 @@ function paperReadingChrome(rect,base){
   return (state.readingDoorChrome={base,key,list:[...base,box]}).list;
 }
 function paperLensReading(part){
-  const rect=state.textCanvas.getBoundingClientRect(),hostRect=state.host?.getBoundingClientRect?.()||rect,local=state.ui?.carrier,carrier=local?{x:hostRect.left+local.x,y:hostRect.top+local.y,w:local.w,h:local.h}:{x:rect.left,y:rect.top,w:rect.width,h:rect.height},pad=typePx(0),lh=wisdomLineHeight(rect.width),font=wisdomFont(rect.width);
+  const rect=state.textCanvas.getBoundingClientRect(),hostRect=state.host?.getBoundingClientRect?.()||rect,local=state.ui?.carrier,carrier=local?{x:hostRect.left+local.x,y:hostRect.top+local.y,w:local.w,h:local.h}:{x:rect.left,y:rect.top,w:rect.width,h:rect.height},pad=typePx(0),lh=typePx(0)*1.375,font=typeFont(0,400,'monospace');
   const bounds={x:Math.max(rect.left,carrier.x)-rect.left,y:Math.max(rect.top,carrier.y)-rect.top,w:Math.max(0,Math.min(rect.right??rect.left+rect.width,carrier.x+carrier.w)-Math.max(rect.left,carrier.x)),h:Math.max(0,Math.min(rect.bottom??rect.top+rect.height,carrier.y+carrier.h)-Math.max(rect.top,carrier.y))},chrome=state.readingChrome||[];
   const regionKey=[bounds.x,bounds.y,bounds.w,bounds.h].join(',');
   if(state.readingRegion?.key!==regionKey||state.readingRegion.chrome!==chrome)state.readingRegion={key:regionKey,chrome,box:paperReadingRegion(bounds,chrome)};
@@ -1054,9 +1054,9 @@ function drawPaperLens(ctx,L,part,rect,d){
   let glyphs=r.glyphPages.get(r.page);if(!glyphs){glyphs=beingGlyphs(ctx,r.lines.slice(r.page*r.rows,(r.page+1)*r.rows).map((line,i)=>({text:line.text,x:0,y:i*r.lh})),r.font);r.glyphPages.set(r.page,glyphs)}
   const x=L.x-L.hx+r.pad,y=L.y-L.hy+r.pad;
   ctx.save();ctx.setTransform(d,0,0,d,0,0);paperLensClip(ctx,L,rect);ctx.textBaseline='top';ctx.font=r.font;
-  if(state.tissueLetters)for(const g of glyphs){if(g.ch!==' ')state.tissueLetters.push({ch:g.ch,x:x+g.tx,y:y+g.ty,size:typePx(-1),fat:0,weight:1})}
+  if(state.tissueLetters)for(const g of glyphs){if(g.ch!==' ')state.tissueLetters.push({ch:g.ch,x:x+g.tx,y:y+g.ty,size:typePx(0),reading:true,fat:0,weight:1})}
   else{ctx.fillStyle='rgb(223,243,234)';ctx.globalAlpha=1;for(const line of r.lines.slice(r.page*r.rows,(r.page+1)*r.rows).entries())typeInk(ctx,line[1].text,x,y+line[0]*r.lh)}
-  if(r.pages>1){ctx.fillStyle='rgb(191,245,220)';ctx.globalAlpha=.8;ctx.font=typeFont(-2,400);typeInk(ctx,(r.page+1)+' / '+r.pages+' · SCROLL',x,L.y+L.hy-r.pad-r.lh)}ctx.restore();
+  if(r.pages>1){ctx.fillStyle='rgb(191,245,220)';ctx.globalAlpha=.8;ctx.font=typeFont(-1,400,'monospace');typeInk(ctx,(r.page+1)+' / '+r.pages+' · SCROLL',x,L.y+L.hy-r.pad-r.lh)}ctx.restore();
 }
 /* ---------- ink membrane: an open sentence finds free space ----------
  * Open or folding sentences never overlap Papers/Display chrome or one another. Lights and vertices search a ring

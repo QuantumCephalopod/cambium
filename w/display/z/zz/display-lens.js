@@ -244,6 +244,54 @@
   }
   function foreground(id,frame){const spec=offers.get(id);return typeof spec?.foreground==='function'?spec.foreground(frame):null}
   function withdraw(id){return offers.delete(id)}
+
+  // Native reading borrows just the contacted text/control. The element keeps
+  // its source, focus and handlers; no text is copied into the glass.
+  let nativeContact=null,readingElement=null;
+  const nativeId='display:native-text';
+  function readingRect(node){
+    if(!node?.isConnected||!node.getClientRects().length)return null;
+    const r=node.getBoundingClientRect();
+    let left=Math.max(0,r.left),top=Math.max(0,r.top);
+    let right=Math.min(root.innerWidth,r.right),bottom=Math.min(root.innerHeight,r.bottom);
+    // A scrollport clips at its inner border. Only the single contacted
+    // element walks its ancestors; neighbouring paragraphs are never scanned.
+    for(let p=node.parentElement;p&&right>left&&bottom>top;p=p.parentElement){
+      const style=root.getComputedStyle(p),clipX=style.overflowX!=='visible',clipY=style.overflowY!=='visible';
+      if(!clipX&&!clipY)continue;
+      const box=p.getBoundingClientRect(),x=box.left+p.clientLeft,y=box.top+p.clientTop;
+      if(clipX){left=Math.max(left,x);right=Math.min(right,x+p.clientWidth)}
+      if(clipY){top=Math.max(top,y);bottom=Math.min(bottom,y+p.clientHeight)}
+    }
+    return right>left&&bottom>top?{left,top,width:right-left,height:bottom-top}:null;
+  }
+  function releasedContact(){
+    const offered=candidateAt(state,resolveTargets().filter(t=>t.id!==nativeId));
+    if(offered)return offered;
+    const hit=root.document?.elementFromPoint?.(state.x,state.y);
+    const node=hit?.closest?.('p,h1,h2,h3,h4,h5,h6,figcaption,summary,button,a,label,small,strong,b,span,li,dt,dd');
+    if(!node?.textContent?.trim()||node.closest('[aria-hidden="true"],[inert],.interlocutor-field-labels'))return null;
+    const rect=readingRect(node);if(!rect)return null;
+    nativeContact=node;
+    offer(nativeId,{kind:'field',rect:()=>readingRect(node),readingElement:()=>node,foreground:()=>node===nativeContact&&node.isConnected});
+    return {id:nativeId,kind:'field'};
+  }
+  function syncReadingElement(){
+    const lock=state?.lock?.id;
+    let node=null;
+    if(lock){
+      try{node=offers.get(lock)?.readingElement?.()||null}
+      catch(_){/* A withdrawn native surface can always return to ordinary optical focus. */}
+    }
+    if(node!==readingElement){
+      readingElement?.removeAttribute('data-display-reading');
+      if(node)node.setAttribute('data-display-reading','');
+      readingElement=node||null;
+    }
+    if(nativeContact&&lock!==nativeId&&!playback&&!restoreFlow){
+      withdraw(nativeId);nativeContact=null;
+    }
+  }
   function resolveTargets(lockedId=state?.lock?.id){
     const out=[];
     for(const [id,spec] of offers){
@@ -258,13 +306,16 @@
           out.push(t);
         }}
       }catch(_){/* geometry unavailable; the owner still controls lifetime */}
-      if(id===lockedId&&out.length===before)out.push({id,kind:spec.kind,pending:true});
+      if(id===lockedId&&out.length===before){
+        if(id===nativeId)withdraw(id);
+        else out.push({id,kind:spec.kind,pending:true});
+      }
     }return out;
   }
   function surfaces(frame){
     const G=root.SSSDisplayGlass,doc=root.document;if(!G||!doc)return [];
     const comp=doc.documentElement.dataset.composition||'single';if(comp==='split'||comp==='grid')return [];
-    const entries=G.observe(frame,doc,root.getComputedStyle);
+    const entries=G.observe(frame,doc,root.getComputedStyle).filter(e=>e.kind!=='well');
     const outer=entries.filter((e,i)=>!entries.some((p,j)=>j!==i&&p.kind===e.kind&&p.layer===e.layer&&
       p.rect.left<=e.rect.left&&p.rect.top<=e.rect.top&&p.rect.right>=e.rect.right&&p.rect.bottom>=e.rect.bottom&&
       (p.rect.width>e.rect.width||p.rect.height>e.rect.height||j<i)));
@@ -313,13 +364,13 @@
     if(pending&&pending.id===e.pointerId){const p=pending;pending=null;if(e.type==='pointerup')replay(p.target,'pointerdown',p.src,p.x,p.y);return}
     endPointer(e);
   }
-  function paintPhase(){if(el&&state){el.dataset.phase=state.held?'held':state.lock?'locked':state.docked?'stored':state.attached?'joining':'free';el.dataset.lock=state.lock?.kind||'';
+  function paintPhase(){if(el&&state){syncReadingElement();el.dataset.phase=state.held?'held':state.lock?'locked':state.docked?'stored':state.attached?'joining':'free';el.dataset.lock=state.lock?.kind||'';
     el.setAttribute('aria-pressed',String(state.held));
     const de=root.document?.documentElement;if(de){if(state.lock){if(de.dataset.displayLensLock!==state.lock.kind)de.dataset.displayLensLock=state.lock.kind;if(de.dataset.displayLensTarget!==state.lock.id)de.dataset.displayLensTarget=state.lock.id}else{delete de.dataset.displayLensLock;delete de.dataset.displayLensTarget}}}}
   function endPointer(e){
     if(!state?.held||state.pid!==e.pointerId)return;
     release(state,e.pointerId);cursor.active=false;
-    if(e.type==='pointerup'){const t=candidateAt(state,resolveTargets());if(t)lockTo(state,t)}
+    if(e.type==='pointerup'){const t=releasedContact();if(t)lockTo(state,t)}
     paintPhase();
   }
   function updatePores(hs){
@@ -382,7 +433,7 @@
       const a={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
       if(e.key==='Enter'||e.key===' '){
         if(!state.held){interruptPlayback();pending=null;cursor.active=false;grab(state,state.x,state.y,'keyboard')}
-        else if(state.pid==='keyboard'){release(state,'keyboard');const t=candidateAt(state,resolveTargets());if(t)lockTo(state,t)}
+        else if(state.pid==='keyboard'){release(state,'keyboard');const t=releasedContact();if(t)lockTo(state,t)}
         else return;
       }else if(e.key==='Escape'&&state.pid==='keyboard')release(state,'keyboard');
       else if(a&&state.pid==='keyboard')move(state,state.px+a[0],state.py+a[1],'keyboard');else return;
