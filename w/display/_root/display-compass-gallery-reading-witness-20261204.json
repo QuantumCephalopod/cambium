@@ -1,0 +1,155 @@
+{
+  "kind": "WITNESS",
+  "event_id": "display-compass-gallery-reading-witness-20261204",
+  "observed_at_utc": "2026-12-04T19:43:07.561552Z",
+  "organism": "display",
+  "base_revision": "1700c1ca2536058c776356d99366ea840c50ad84",
+  "act_revision": "18c08f850cf3dd1cd82e39044a680577089a0d7c",
+  "artifact": {
+    "bundle": "a1ab1bb7a91af608",
+    "exact_artifact_checks": 200,
+    "public_files": 22745
+  },
+  "observations": {
+    "compass": {
+      "comparison": "Full local public builds, identical German Philosophy entry, Chromium, Canvas2D, reduced motion, default zoom. CSS pixels are comparison readouts. Layout resolves from its recursive fields.",
+      "map_and_back": {
+        "1280x800": {
+          "map_side_before_after": [
+            252,
+            294
+          ],
+          "back_before_after": [
+            [
+              320,
+              300
+            ],
+            [
+              85.109375,
+              44
+            ]
+          ]
+        },
+        "390x844": {
+          "map_side_before_after": [
+            88,
+            120
+          ],
+          "back_before_after": [
+            [
+              195,
+              158.25
+            ],
+            [
+              85.109375,
+              44
+            ]
+          ]
+        },
+        "320x320": {
+          "map_side_before_after": [
+            12,
+            50
+          ],
+          "back_before_after": [
+            [
+              80,
+              120
+            ],
+            [
+              44,
+              44
+            ]
+          ]
+        },
+        "667x375": {
+          "map_side_before_after": [
+            73,
+            105
+          ],
+          "back_before_after": [
+            [
+              166.75,
+              140.625
+            ],
+            [
+              44,
+              44
+            ]
+          ]
+        }
+      },
+      "membrane_cases": 27,
+      "carriers": [
+        [
+          1280,
+          800
+        ],
+        [
+          667,
+          375
+        ],
+        [
+          390,
+          844
+        ],
+        [
+          320,
+          568
+        ],
+        [
+          319,
+          320
+        ],
+        [
+          320,
+          320
+        ],
+        [
+          321,
+          320
+        ]
+      ],
+      "input": "Six mounted sites through ordinary wide, short landscape and portrait views. Open and close help, retain square map, operate compact Back. At 319×320, 320×320 and 321×320, both axes received pointer, touch and held/released arrow keys.",
+      "optics": "Production shader with two distinct marks under three surface conditions, Mesa GLES at 1280×800 and 390×844. Separation in the same raster fixture was 50 for convex, 48 for flat and 46 for the inward well."
+    },
+    "gallery": {
+      "source": "Actual public artwork media bytes replayed locally in Chromium; selected preview decoded at 512.",
+      "tested": [
+        {
+          "viewport": [
+            1280,
+            800
+          ],
+          "decoded_width": 512,
+          "swipe": false,
+          "errors": []
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "decoded_width": 512,
+          "swipe": true,
+          "errors": []
+        },
+        {
+          "viewport": [
+            320,
+            568
+          ],
+          "decoded_width": 512,
+          "swipe": true,
+          "errors": []
+        }
+      ],
+      "walk": "First shadow to second to third, carried movement where available, recovered the third still through Back. Passed the seventh forest shadow into 02001 at 8/49, then Back into its own row. Touch swipe retains the document scroller position. Native renderer tests cover both ends and unavailable media."
+    },
+    "reading": {
+      "dom": "Mouse release over Philosophy description and Schattenseiten intro in Chromium at 1280×800 and 390×844 set the contacted text to monospace with surrounding brand in SpriteSheet. Keyboard re-take restored art font and keyboard release restored reading.",
+      "canvas": "Mounted desktop Chromium Canvas2D recorded classic monospace while painting the active Papers rank-four reading and the German Crawlerbait encounter narrative. Owner suites exercised Pretext measurement and software-GLES glyph coverage on narrow and wide carriers.",
+      "scope": "A deliberate text contact drives the reading face. The two legal article textures retain their optical-only lens behavior. No handset or hardware-GPU timing claim."
+    }
+  }
+}
