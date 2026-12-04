@@ -1,0 +1,1386 @@
+{
+  "event_id": "crawlerbait-first-usable-reef-witness-20261204",
+  "kind": "WITNESS",
+  "organism": "crawlerbait",
+  "observed_at_utc": "2026-12-04T21:48:19.616197Z",
+  "source_revision": "e7ff5daf8f9403c067fc93abcf8d17bdc91cf5fe",
+  "intake_revision": "06c695af64823f43ca91bd608ded16bea11213c8",
+  "act_revision": "dbf623e5cf24bfbd55b8efcb8b6dd65b2bf720df",
+  "published_bundle": "d58a1e7536cba284",
+  "baseline_public_bundle": "05309d2fb575d91a",
+  "source": {
+    "full": {
+      "raw_bytes": 43128390,
+      "gzip_level_6_body_bytes": 6101097,
+      "sha256": "db217eb125c73a17596630b2a26893b7155fdaf724a0e62750a34f266a6716a3"
+    },
+    "opening": {
+      "raw_bytes": 619346,
+      "gzip_level_6_body_bytes": 68596,
+      "sha256": "e77195d2af320f75b85d2ad57889b2357719ac832e3ba3e99e14831d722f20bd"
+    },
+    "opening_records": {
+      "routes": 786,
+      "encounters": 2797,
+      "crawlers": 283
+    },
+    "duration_replay_seconds": 172800,
+    "start_utc": "2026-09-13T20:02:54Z",
+    "population": {
+      "baits": 22783,
+      "crawlers": 9219,
+      "legacy_404_observations": 2475,
+      "web_requests": 107960
+    },
+    "global_kind_counts": {
+      "w": 241,
+      "x": 4017,
+      "z": 4143,
+      "y": 818
+    }
+  },
+  "first_visit": {
+    "test": "cold Crawlerbait initial address and actual usable reef",
+    "protocol": {
+      "browser": "Chromium 148.0.7778.0, newly launched per sample",
+      "cache": "fresh profile and context, CDP disabled, HTTP no-store, service workers blocked",
+      "fixture": "local public artifact, shared 12 Mbit/s, 50 ms server delay per request, gzip level 6 (content only, including Worker requests)",
+      "viewport": "1280 x 800 desktop Canvas2D and WebGL2; additional 480 x 320 WebGL2 samples, DPR 1, German, normal motion",
+      "canvas": "paired-before/after use Canvas2D fallback, webgl-* use SwiftShader",
+      "order": "after/before, before/after, after/before, each on native overview label followed by separate fresh direct visitor",
+      "ready": "open fold, visible timeline, UTC clock and canvas with positive visible cells, represented and alive beings surviving a paint",
+      "pause": "real Pause clicks accepted, Weiter visible, replay stable after 350 ms",
+      "navigation_clock": "for overview, route_* starts at native Crawlerbait label click; for direct, at document navigation start. document_* includes the full initial overview visit and navigation.",
+      "seek": "slide to 900/1000 at pause; await actual UTC date and full 149 alive and represented; second far seek 950/1000",
+      "coverage": "Desktop reproducible A/B on local builds with emulated network, fresh synthetic users. Live CDN, hardware GPU and user percentiles are outside these timing claims.",
+      "supplemental": "The two final d58a1e7536cba284 confirmations and extended original desktop WebGL diagnostic are single smoke samples, with shared machine load. The three paired primary samples per route ran with other browser suites paused.",
+      "isolated_final_confirmation": "isolated-final-gpu is a separate single genuine 1280 × 800 WebGL2 cold visit to d58a1e7536cba284 after the previous original-build probe and independent browser suites completed.",
+      "times": "Sample times are ms. Route pause is the trusted DOM input timestamp, with the resulting paused state separately asserted. Transfer counters reflect actual server body bytes; exclude wire headers/TLS."
+    },
+    "cases": {
+      "paired-before": {
+        "overview": {
+          "n": 3,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "05309d2fb575d91a"
+          ],
+          "field_renderer": "canvas2d",
+          "goo_backend": "canvas2d",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            10593.5,
+            9491.5,
+            9816.6
+          ],
+          "route_pause_ms": [
+            10655.2,
+            9548.9,
+            9875.0
+          ],
+          "document_ready_ms": [
+            11479.6,
+            10425.8,
+            10708.2
+          ],
+          "document_pause_ms": [
+            11541.3,
+            10483.2,
+            10766.6
+          ],
+          "document_contact_ms": [
+            886.1,
+            934.3,
+            891.6
+          ],
+          "median_route_ready_ms": 9816.6,
+          "median_route_pause_ms": 9875.0,
+          "median_document_ready_ms": 10708.2,
+          "median_document_pause_ms": 10766.6,
+          "route_body_bytes_to_pause": 6130908,
+          "route_requests_to_pause": 9,
+          "whole_visit_body_bytes_to_pause": 6394093,
+          "whole_visit_requests_to_pause": 51,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-feed.json",
+              6101097,
+              43128390
+            ]
+          ],
+          "far_seek": {
+            "ms": 933.2,
+            "clock": "2026-11-26 15:54 UTC",
+            "optics": {
+              "mode": "reef",
+              "alive": 149,
+              "resolved": 0,
+              "partial": 0,
+              "blurred": 149,
+              "represented": 149,
+              "explicitColonies": 0,
+              "beingKernels": 149
+            },
+            "additional_body_bytes": 0,
+            "additional_requests": 0,
+            "full_feed_requests": [],
+            "second_clock": "2026-11-30 18:21 UTC",
+            "second_additional_requests": 0,
+            "second_additional_bytes": 0
+          }
+        },
+        "direct": {
+          "n": 3,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "05309d2fb575d91a"
+          ],
+          "field_renderer": "canvas2d",
+          "goo_backend": "canvas2d",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            9862.7,
+            9545.6,
+            9546.6
+          ],
+          "route_pause_ms": [
+            9939.3,
+            9623.9,
+            9622.5
+          ],
+          "document_ready_ms": [
+            9862.7,
+            9545.6,
+            9546.6
+          ],
+          "document_pause_ms": [
+            9939.3,
+            9623.9,
+            9622.5
+          ],
+          "document_contact_ms": [
+            0,
+            0,
+            0
+          ],
+          "median_route_ready_ms": 9546.6,
+          "median_route_pause_ms": 9623.9,
+          "median_document_ready_ms": 9546.6,
+          "median_document_pause_ms": 9623.9,
+          "route_body_bytes_to_pause": 6394093,
+          "route_requests_to_pause": 51,
+          "whole_visit_body_bytes_to_pause": 6394093,
+          "whole_visit_requests_to_pause": 51,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-feed.json",
+              6101097,
+              43128390
+            ]
+          ],
+          "far_seek": {
+            "ms": 943.4,
+            "clock": "2026-11-26 15:54 UTC",
+            "optics": {
+              "mode": "reef",
+              "alive": 149,
+              "resolved": 0,
+              "partial": 0,
+              "blurred": 149,
+              "represented": 149,
+              "explicitColonies": 0,
+              "beingKernels": 149
+            },
+            "additional_body_bytes": 0,
+            "additional_requests": 0,
+            "full_feed_requests": [],
+            "second_clock": "2026-11-30 18:21 UTC",
+            "second_additional_requests": 0,
+            "second_additional_bytes": 0
+          }
+        }
+      },
+      "paired-after": {
+        "overview": {
+          "n": 3,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "0be89ad902740b73"
+          ],
+          "field_renderer": "canvas2d",
+          "goo_backend": "canvas2d",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            3492.3,
+            3474.8,
+            3488.5
+          ],
+          "route_pause_ms": [
+            3554.7,
+            3533.4,
+            3547.5
+          ],
+          "document_ready_ms": [
+            4404.7,
+            4403.8,
+            4387.6
+          ],
+          "document_pause_ms": [
+            4467.1,
+            4462.4,
+            4446.6
+          ],
+          "document_contact_ms": [
+            912.4,
+            929,
+            899.1
+          ],
+          "median_route_ready_ms": 3488.5,
+          "median_route_pause_ms": 3547.5,
+          "median_document_ready_ms": 4403.8,
+          "median_document_pause_ms": 4462.4,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 360973,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "far_seek": {
+            "ms": 7030.2,
+            "clock": "2026-11-26 15:54 UTC",
+            "optics": {
+              "mode": "reef",
+              "alive": 149,
+              "resolved": 0,
+              "partial": 0,
+              "blurred": 149,
+              "represented": 149,
+              "explicitColonies": 0,
+              "beingKernels": 149
+            },
+            "additional_body_bytes": 6103151,
+            "additional_requests": 2,
+            "full_feed_requests": [
+              {
+                "file": "site-organism-crawlerbait-feed.json",
+                "sent": 6101097,
+                "raw": 43128390,
+                "body": 6101097
+              }
+            ],
+            "second_clock": "2026-11-30 18:21 UTC",
+            "second_additional_requests": 0,
+            "second_additional_bytes": 0
+          }
+        },
+        "direct": {
+          "n": 3,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "0be89ad902740b73"
+          ],
+          "field_renderer": "canvas2d",
+          "goo_backend": "canvas2d",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            4264.7,
+            4238.2,
+            4243.1
+          ],
+          "route_pause_ms": [
+            4340.8,
+            4313.1,
+            4301.8
+          ],
+          "document_ready_ms": [
+            4264.7,
+            4238.2,
+            4243.1
+          ],
+          "document_pause_ms": [
+            4340.8,
+            4313.1,
+            4301.8
+          ],
+          "document_contact_ms": [
+            0,
+            0,
+            0
+          ],
+          "median_route_ready_ms": 4243.1,
+          "median_route_pause_ms": 4313.1,
+          "median_document_ready_ms": 4243.1,
+          "median_document_pause_ms": 4313.1,
+          "route_body_bytes_to_pause": 360973,
+          "route_requests_to_pause": 50,
+          "whole_visit_body_bytes_to_pause": 360973,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "far_seek": {
+            "ms": 6540.7,
+            "clock": "2026-11-26 15:54 UTC",
+            "optics": {
+              "mode": "reef",
+              "alive": 149,
+              "resolved": 0,
+              "partial": 0,
+              "blurred": 149,
+              "represented": 149,
+              "explicitColonies": 0,
+              "beingKernels": 149
+            },
+            "additional_body_bytes": 6103151,
+            "additional_requests": 2,
+            "full_feed_requests": [
+              {
+                "file": "site-organism-crawlerbait-feed.json",
+                "sent": 6101097,
+                "raw": 43128390,
+                "body": 6101097
+              }
+            ],
+            "second_clock": "2026-11-30 18:21 UTC",
+            "second_additional_requests": 0,
+            "second_additional_bytes": 0
+          }
+        }
+      },
+      "webgl-before": {
+        "overview": {
+          "completed": false,
+          "failure": "Page.wait_for_function: Timeout 60000ms exceeded.",
+          "asset_releases": [
+            "05309d2fb575d91a"
+          ],
+          "viewport": [
+            480,
+            320
+          ],
+          "native_click_ms_since_navigation": 1770,
+          "visible_reef_ms": null,
+          "last_fold": "closing",
+          "fold_details": {},
+          "active": [
+            "organism:philosophy"
+          ],
+          "raf_frames": null,
+          "worker": null,
+          "network": {
+            "request_count": 2,
+            "all_gzip_or_identity_body_bytes_sent": 6103083,
+            "nonzero": 2,
+            "owner_requests": [
+              {
+                "file": "site-organism-crawlerbait-feed.json",
+                "sent": 6101097,
+                "raw": 43128390,
+                "body": 6101097
+              }
+            ]
+          }
+        }
+      },
+      "webgl-after": {
+        "overview": {
+          "n": 1,
+          "viewport": [
+            480,
+            320
+          ],
+          "asset_releases": [
+            "0be89ad902740b73"
+          ],
+          "field_renderer": "webgl2",
+          "goo_backend": "webgl2",
+          "entry_visible_cells": "16",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            3736.9
+          ],
+          "route_pause_ms": [
+            4008
+          ],
+          "document_ready_ms": [
+            5301.9
+          ],
+          "document_pause_ms": [
+            5573
+          ],
+          "document_contact_ms": [
+            1565
+          ],
+          "median_route_ready_ms": 3736.9,
+          "median_route_pause_ms": 4008,
+          "median_document_ready_ms": 5301.9,
+          "median_document_pause_ms": 5573,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 360973,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ]
+        }
+      },
+      "release-verify": {
+        "overview": {
+          "n": 1,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "69efd8f15762c392"
+          ],
+          "field_renderer": "canvas2d",
+          "goo_backend": "canvas2d",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            3489.9
+          ],
+          "route_pause_ms": [
+            3548.4
+          ],
+          "document_ready_ms": [
+            4423.5
+          ],
+          "document_pause_ms": [
+            4482
+          ],
+          "document_contact_ms": [
+            933.6
+          ],
+          "median_route_ready_ms": 3489.9,
+          "median_route_pause_ms": 3548.4,
+          "median_document_ready_ms": 4423.5,
+          "median_document_pause_ms": 4482,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 361049,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "far_seek": {
+            "ms": 6980.5,
+            "clock": "2026-11-26 15:54 UTC",
+            "optics": {
+              "mode": "reef",
+              "alive": 149,
+              "resolved": 0,
+              "partial": 0,
+              "blurred": 149,
+              "represented": 149,
+              "explicitColonies": 0,
+              "beingKernels": 149
+            },
+            "additional_body_bytes": 6103177,
+            "additional_requests": 2,
+            "full_feed_requests": [
+              {
+                "file": "site-organism-crawlerbait-feed.json",
+                "sent": 6101097,
+                "raw": 43128390,
+                "body": 6101097
+              }
+            ],
+            "second_clock": "2026-11-30 18:21 UTC",
+            "second_additional_requests": 0,
+            "second_additional_bytes": 0
+          }
+        }
+      },
+      "webgl-desktop-after": {
+        "overview": {
+          "n": 1,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "69efd8f15762c392"
+          ],
+          "field_renderer": "webgl2",
+          "goo_backend": "webgl2",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            29,
+            29
+          ],
+          "route_ready_ms": [
+            4881.7
+          ],
+          "route_pause_ms": [
+            6951.4
+          ],
+          "document_ready_ms": [
+            7757.1
+          ],
+          "document_pause_ms": [
+            9826.8
+          ],
+          "document_contact_ms": [
+            2875.4
+          ],
+          "median_route_ready_ms": 4881.7,
+          "median_route_pause_ms": 6951.4,
+          "median_document_ready_ms": 7757.1,
+          "median_document_pause_ms": 9826.8,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 361049,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "diagnostics": {
+            "native_click_ms_since_navigation": 2875.4,
+            "worker": {},
+            "painted_frame": 62,
+            "fold_samples": [
+              {
+                "ms_since_click": 25.4,
+                "phase": "open",
+                "waiting": false,
+                "raf_frames": 34
+              },
+              {
+                "ms_since_click": 43.3,
+                "phase": "closing",
+                "waiting": true,
+                "raf_frames": 35
+              },
+              {
+                "ms_since_click": 43.4,
+                "phase": "closing",
+                "waiting": true,
+                "raf_frames": 35
+              },
+              {
+                "ms_since_click": 443.3,
+                "phase": "closing",
+                "waiting": false,
+                "raf_frames": 40
+              },
+              {
+                "ms_since_click": 2039.0,
+                "phase": "closed",
+                "waiting": false,
+                "raf_frames": 50
+              },
+              {
+                "ms_since_click": 2813.0,
+                "phase": "opening",
+                "waiting": false,
+                "raf_frames": 51
+              },
+              {
+                "ms_since_click": 2814.4,
+                "phase": "opening",
+                "waiting": false,
+                "raf_frames": 51
+              },
+              {
+                "ms_since_click": 4853.6,
+                "phase": "open",
+                "waiting": false,
+                "raf_frames": 60
+              }
+            ]
+          }
+        }
+      },
+      "webgl-desktop-before": {
+        "overview": {
+          "completed": false,
+          "failure": "Page.wait_for_function: Timeout 150000ms exceeded.",
+          "asset_releases": [
+            "05309d2fb575d91a"
+          ],
+          "viewport": [
+            1280,
+            800
+          ],
+          "native_click_ms_since_navigation": 3948.5,
+          "visible_reef_ms": null,
+          "last_fold": "closing",
+          "fold_details": {
+            "fold": "closing",
+            "particleBackend": "webgl2",
+            "particleCount": "1276",
+            "particleVertices": "12",
+            "from": "",
+            "to": "y",
+            "waiting": "true"
+          },
+          "active": [
+            "organism:philosophy"
+          ],
+          "raf_frames": 592,
+          "worker": {
+            "messages": 708,
+            "last": 155522.30000000075,
+            "lastKind": [
+              "nodes"
+            ],
+            "batches": 705
+          },
+          "network": {
+            "request_count": 2,
+            "all_gzip_or_identity_body_bytes_sent": 6103083,
+            "nonzero": 2,
+            "owner_requests": [
+              {
+                "file": "site-organism-crawlerbait-feed.json",
+                "sent": 6101097,
+                "raw": 43128390,
+                "body": 6101097
+              }
+            ]
+          },
+          "sampled_fold": [
+            {
+              "ms_since_click": 53.4,
+              "phase": "open",
+              "waiting": false,
+              "raf_frames": 33
+            },
+            {
+              "ms_since_click": 21792.8,
+              "phase": "closing",
+              "waiting": true,
+              "raf_frames": 91
+            },
+            {
+              "ms_since_click": 51554.4,
+              "phase": "closing",
+              "waiting": true,
+              "raf_frames": 170
+            },
+            {
+              "ms_since_click": 81224.9,
+              "phase": "closing",
+              "waiting": true,
+              "raf_frames": 246
+            },
+            {
+              "ms_since_click": 111330.9,
+              "phase": "closing",
+              "waiting": true,
+              "raf_frames": 360
+            },
+            {
+              "ms_since_click": 141432.2,
+              "phase": "closing",
+              "waiting": true,
+              "raf_frames": 532
+            },
+            {
+              "ms_since_click": 151374.6,
+              "phase": "closing",
+              "waiting": true,
+              "raf_frames": 591
+            }
+          ]
+        }
+      },
+      "final-gpu": {
+        "overview": {
+          "n": 1,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "d58a1e7536cba284"
+          ],
+          "field_renderer": "webgl2",
+          "goo_backend": "webgl2",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            29,
+            29
+          ],
+          "route_ready_ms": [
+            8287.2
+          ],
+          "route_pause_ms": [
+            12782.6
+          ],
+          "document_ready_ms": [
+            13890.8
+          ],
+          "document_pause_ms": [
+            18386.2
+          ],
+          "document_contact_ms": [
+            5603.6
+          ],
+          "median_route_ready_ms": 8287.2,
+          "median_route_pause_ms": 12782.6,
+          "median_document_ready_ms": 13890.8,
+          "median_document_pause_ms": 18386.2,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 361090,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "diagnostics": {
+            "native_click_ms_since_navigation": 5603.6,
+            "worker": {},
+            "painted_frame": 48,
+            "fold_samples": [
+              {
+                "ms_since_click": 29.6,
+                "phase": "open",
+                "waiting": false,
+                "raf_frames": 32
+              },
+              {
+                "ms_since_click": 45.1,
+                "phase": "closing",
+                "waiting": true,
+                "raf_frames": 33
+              },
+              {
+                "ms_since_click": 45.1,
+                "phase": "closing",
+                "waiting": true,
+                "raf_frames": 33
+              },
+              {
+                "ms_since_click": 2621.6,
+                "phase": "closing",
+                "waiting": false,
+                "raf_frames": 38
+              },
+              {
+                "ms_since_click": 3289.8,
+                "phase": "closed",
+                "waiting": false,
+                "raf_frames": 39
+              },
+              {
+                "ms_since_click": 5256.8,
+                "phase": "opening",
+                "waiting": false,
+                "raf_frames": 40
+              },
+              {
+                "ms_since_click": 5268.4,
+                "phase": "opening",
+                "waiting": false,
+                "raf_frames": 40
+              },
+              {
+                "ms_since_click": 7921.7,
+                "phase": "open",
+                "waiting": false,
+                "raf_frames": 46
+              }
+            ]
+          }
+        }
+      },
+      "final-canvas": {
+        "overview": {
+          "n": 1,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "d58a1e7536cba284"
+          ],
+          "field_renderer": "canvas2d",
+          "goo_backend": "canvas2d",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            34,
+            34
+          ],
+          "route_ready_ms": [
+            3650.5
+          ],
+          "route_pause_ms": [
+            3767.9
+          ],
+          "document_ready_ms": [
+            4755.8
+          ],
+          "document_pause_ms": [
+            4873.2
+          ],
+          "document_contact_ms": [
+            1105.3
+          ],
+          "median_route_ready_ms": 3650.5,
+          "median_route_pause_ms": 3767.9,
+          "median_document_ready_ms": 4755.8,
+          "median_document_pause_ms": 4873.2,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 361090,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "far_seek": {
+            "ms": 9942.7,
+            "clock": "2026-11-26 15:54 UTC",
+            "optics": {
+              "mode": "reef",
+              "alive": 149,
+              "resolved": 0,
+              "partial": 0,
+              "blurred": 149,
+              "represented": 149,
+              "explicitColonies": 0,
+              "beingKernels": 149
+            },
+            "additional_body_bytes": 6103177,
+            "additional_requests": 2,
+            "full_feed_requests": [
+              {
+                "file": "site-organism-crawlerbait-feed.json",
+                "sent": 6101097,
+                "raw": 43128390,
+                "body": 6101097
+              }
+            ],
+            "second_clock": "2026-11-30 18:21 UTC",
+            "second_additional_requests": 0,
+            "second_additional_bytes": 0
+          }
+        }
+      },
+      "isolated-final-gpu": {
+        "overview": {
+          "n": 1,
+          "viewport": [
+            1280,
+            800
+          ],
+          "asset_releases": [
+            "d58a1e7536cba284"
+          ],
+          "field_renderer": "webgl2",
+          "goo_backend": "webgl2",
+          "entry_visible_cells": "25",
+          "entry_alive_represented": [
+            29,
+            29
+          ],
+          "route_ready_ms": [
+            4712.4
+          ],
+          "route_pause_ms": [
+            6670.7
+          ],
+          "document_ready_ms": [
+            7796.4
+          ],
+          "document_pause_ms": [
+            9754.7
+          ],
+          "document_contact_ms": [
+            3084
+          ],
+          "median_route_ready_ms": 4712.4,
+          "median_route_pause_ms": 6670.7,
+          "median_document_ready_ms": 7796.4,
+          "median_document_pause_ms": 9754.7,
+          "route_body_bytes_to_pause": 96421,
+          "route_requests_to_pause": 8,
+          "whole_visit_body_bytes_to_pause": 361090,
+          "whole_visit_requests_to_pause": 50,
+          "owner_data_file_encoded_raw_bytes": [
+            [
+              "site-organism-crawlerbait-opening.json",
+              68596,
+              619346
+            ]
+          ],
+          "diagnostics": {
+            "native_click_ms_since_navigation": 3084,
+            "worker": {},
+            "painted_frame": 61,
+            "fold_samples": [
+              {
+                "ms_since_click": 37.5,
+                "phase": "open",
+                "waiting": false,
+                "raf_frames": 34
+              },
+              {
+                "ms_since_click": 54,
+                "phase": "closing",
+                "waiting": true,
+                "raf_frames": 35
+              },
+              {
+                "ms_since_click": 54,
+                "phase": "closing",
+                "waiting": true,
+                "raf_frames": 35
+              },
+              {
+                "ms_since_click": 369.2,
+                "phase": "closing",
+                "waiting": false,
+                "raf_frames": 40
+              },
+              {
+                "ms_since_click": 1778.2,
+                "phase": "closed",
+                "waiting": false,
+                "raf_frames": 50
+              },
+              {
+                "ms_since_click": 2698.6,
+                "phase": "opening",
+                "waiting": false,
+                "raf_frames": 51
+              },
+              {
+                "ms_since_click": 2699.9,
+                "phase": "opening",
+                "waiting": false,
+                "raf_frames": 51
+              },
+              {
+                "ms_since_click": 4610,
+                "phase": "open",
+                "waiting": false,
+                "raf_frames": 59
+              }
+            ]
+          }
+        }
+      }
+    },
+    "source": {
+      "repository": "self-similar-systems/cambium",
+      "baseline_commit": "e7ff5daf8",
+      "baseline_release": "05309d2fb575d91a",
+      "candidate_release": "0be89ad902740b73",
+      "retry_release": "69efd8f15762c392",
+      "final_release": "d58a1e7536cba284",
+      "full_feed_sha256": "db217eb125c73a17596630b2a26893b7155fdaf724a0e62750a34f266a6716a3",
+      "opening_sha256": "e77195d2af320f75b85d2ad57889b2357719ac832e3ba3e99e14831d722f20bd"
+    },
+    "large_swiftshader_baseline": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "normal_motion": true,
+      "build": [
+        "05309d2fb575d91a"
+      ],
+      "error": "Page.wait_for_function: Timeout 60000ms exceeded.",
+      "fold_at_timeout": "closing",
+      "active_at_timeout": [
+        "organism:philosophy"
+      ],
+      "bytes_sent": 6103083
+    },
+    "comparison": {
+      "overview": {
+        "median_route_ready_ms": {
+          "before": 9816.6,
+          "after": 3488.5,
+          "saved_percent": 64.46,
+          "saved": 6328.1
+        },
+        "median_route_pause_ms": {
+          "before": 9875.0,
+          "after": 3547.5,
+          "saved_percent": 64.08,
+          "saved": 6327.5
+        },
+        "median_document_ready_ms": {
+          "before": 10708.2,
+          "after": 4403.8,
+          "saved_percent": 58.87,
+          "saved": 6304.4
+        },
+        "median_document_pause_ms": {
+          "before": 10766.6,
+          "after": 4462.4,
+          "saved_percent": 58.55,
+          "saved": 6304.2
+        },
+        "route_body_bytes_to_pause": {
+          "before": 6130908,
+          "after": 96421,
+          "saved_percent": 98.43,
+          "saved": 6034487
+        },
+        "whole_visit_body_bytes_to_pause": {
+          "before": 6394093,
+          "after": 360973,
+          "saved_percent": 94.35,
+          "saved": 6033120
+        }
+      },
+      "direct": {
+        "median_route_ready_ms": {
+          "before": 9546.6,
+          "after": 4243.1,
+          "saved_percent": 55.55,
+          "saved": 5303.5
+        },
+        "median_route_pause_ms": {
+          "before": 9623.9,
+          "after": 4313.1,
+          "saved_percent": 55.18,
+          "saved": 5310.8
+        },
+        "median_document_ready_ms": {
+          "before": 9546.6,
+          "after": 4243.1,
+          "saved_percent": 55.55,
+          "saved": 5303.5
+        },
+        "median_document_pause_ms": {
+          "before": 9623.9,
+          "after": 4313.1,
+          "saved_percent": 55.18,
+          "saved": 5310.8
+        },
+        "route_body_bytes_to_pause": {
+          "before": 6394093,
+          "after": 360973,
+          "saved_percent": 94.35,
+          "saved": 6033120
+        },
+        "whole_visit_body_bytes_to_pause": {
+          "before": 6394093,
+          "after": 360973,
+          "saved_percent": 94.35,
+          "saved": 6033120
+        }
+      }
+    }
+  },
+  "benchmark_reproduction": {
+    "profile": "Build both cited public generations, then run each on the same host with the same browser and no competing browser tests. Use --webgl for the separately reported SwiftShader pair.",
+    "command": "python w/display/y/yy/crawlerbait/z/opening.benchmark.py /path/to/public /path/to/results --chromium /path/to/chromium --runs 3 --mbps 12 --rtt-ms 50"
+  },
+  "semantic_and_interaction_checks": {
+    "scope": "Fresh-browser time and interaction parity on synthetic loopback HTTP from the actual public release. Chromium Canvas2D, desktop 1280x800, reduced motion. Timing measured separately.",
+    "baseline_bundle": "05309d2fb575d91a",
+    "candidate_bundle": "0be89ad902740b73",
+    "retry_release_bundle": "69efd8f15762c392",
+    "opening_sha256": "e77195d2af320f75b85d2ad57889b2357719ac832e3ba3e99e14831d722f20bd",
+    "full_feed_sha256": "db217eb125c73a17596630b2a26893b7155fdaf724a0e62750a34f266a6716a3",
+    "opening_through_seconds": 172800,
+    "settled_exact_match_fields": [
+      "clock",
+      "simulated time",
+      "global visit/place counts and through date",
+      "historical/active kind counts",
+      "optical body census",
+      "current address, sorted complete visible frontier and route-link identity",
+      "available lens IDs",
+      "narrative text",
+      "mode, pause state, camera text"
+    ],
+    "matching_observations": {
+      "opening": {
+        "replay_seconds": 0,
+        "utc": "2026-09-13 20:02 UTC",
+        "field_frontier_count": 25,
+        "field_frontier_sha256_prefix": "f0d672a7f31cdc90",
+        "visible_cells": 25,
+        "active_beings": 27,
+        "represented_beings_or_types": 27,
+        "lens_offers_sha256_prefix": "326ccc7146042343",
+        "scene_sha256_prefix": "ab4a48f712ad4a92"
+      },
+      "being_types": {
+        "replay_seconds": 0,
+        "utc": "2026-09-13 20:02 UTC",
+        "field_frontier_count": 0,
+        "field_frontier_sha256_prefix": "4f53cda18c2baa0c",
+        "visible_cells": 4,
+        "active_beings": 27,
+        "represented_beings_or_types": 1,
+        "lens_offers_sha256_prefix": "ceed8b2cac0a3f5c",
+        "scene_sha256_prefix": "8652bbe628b087cc"
+      },
+      "early_seek": {
+        "replay_seconds": 7087,
+        "utc": "2026-09-13 22:01 UTC",
+        "field_frontier_count": 25,
+        "field_frontier_sha256_prefix": "f6af76d1428243e9",
+        "visible_cells": 25,
+        "active_beings": 44,
+        "represented_beings_or_types": 44,
+        "lens_offers_sha256_prefix": "326ccc7146042343",
+        "scene_sha256_prefix": "26be8a6cfc909ef8"
+      },
+      "near_coverage_edge": {
+        "replay_seconds": 170099,
+        "utc": "2026-09-15 19:17 UTC",
+        "field_frontier_count": 25,
+        "field_frontier_sha256_prefix": "f785fa5f0b313c1d",
+        "visible_cells": 25,
+        "active_beings": 121,
+        "represented_beings_or_types": 121,
+        "lens_offers_sha256_prefix": "326ccc7146042343",
+        "scene_sha256_prefix": "7f60a8f33dcf729a"
+      },
+      "far_seek": {
+        "replay_seconds": 5669977,
+        "utc": "2026-11-18 11:02 UTC",
+        "field_frontier_count": 25,
+        "field_frontier_sha256_prefix": "0857465c91b811ef",
+        "visible_cells": 25,
+        "active_beings": 101,
+        "represented_beings_or_types": 101,
+        "lens_offers_sha256_prefix": "326ccc7146042343",
+        "scene_sha256_prefix": "b3a8e7b62774df56"
+      },
+      "seek_back": {
+        "replay_seconds": 885934,
+        "utc": "2026-09-24 02:08 UTC",
+        "field_frontier_count": 25,
+        "field_frontier_sha256_prefix": "a5cd4997b24526d1",
+        "visible_cells": 25,
+        "active_beings": 152,
+        "represented_beings_or_types": 152,
+        "lens_offers_sha256_prefix": "326ccc7146042343",
+        "scene_sha256_prefix": "22de489483783972"
+      },
+      "return_to_origin": {
+        "replay_seconds": 0,
+        "utc": "2026-09-13 20:02 UTC",
+        "field_frontier_count": 25,
+        "field_frontier_sha256_prefix": "f0d672a7f31cdc90",
+        "visible_cells": 25,
+        "active_beings": 27,
+        "represented_beings_or_types": 27,
+        "lens_offers_sha256_prefix": "326ccc7146042343",
+        "scene_sha256_prefix": "ab4a48f712ad4a92"
+      }
+    },
+    "opening_stats": [
+      "22 783Orte",
+      "107 960Begegnungen"
+    ],
+    "opening_kind_census": "Feeder0 / 241writes into our own aperturesHarvester27 / 4017takes what exists, in one visitProber0 / 4143reaches for what we never offeredDweller0 / 818returns, day after day",
+    "opening_narrative_sha256_prefix": "b402d30a0898442d",
+    "native_reading_control_opens_and_closes": true,
+    "crawlercam": {
+      "same_visitor_and_current_destination": true,
+      "same_visible_contact_details": true,
+      "camera_text_sha256_prefix": "9ee8de172fec1a89",
+      "settled_camera_scene_after_six_seconds": {
+        "replay_seconds": 7087,
+        "utc": "2026-09-13 22:01 UTC",
+        "field_frontier_count": 220,
+        "field_frontier_sha256_prefix": "a7de495cda023518",
+        "visible_cells": 301,
+        "active_beings": 44,
+        "represented_beings_or_types": 44,
+        "lens_offers_sha256_prefix": "d1669210aa060b37",
+        "scene_sha256_prefix": "6d03be25bf62af15"
+      },
+      "release_diff_keys_after_six_seconds": [
+        "optical"
+      ],
+      "optical_after_six_seconds": {
+        "baseline": {
+          "mode": "reef",
+          "alive": 44,
+          "resolved": 1,
+          "partial": 7,
+          "blurred": 36,
+          "represented": 44,
+          "explicitColonies": 0,
+          "beingKernels": 280
+        },
+        "release": {
+          "mode": "reef",
+          "alive": 44,
+          "resolved": 1,
+          "partial": 7,
+          "blurred": 36,
+          "represented": 44,
+          "explicitColonies": 0,
+          "beingKernels": 281
+        }
+      },
+      "transient_optical_observation": "450ms into spring movement the final-repeat frontier counted 198 points versus 205 on baseline, at same visitor/time/destination and census. Temporal motion sampling only."
+    },
+    "contact": {
+      "local_address": "wwwwwx",
+      "scope": "wwww",
+      "same_path_and_receipt": true,
+      "visit_summary": "1 Begegnungen · 1 Besucher · 1 gewachsene Formen"
+    },
+    "network": {
+      "before_far_seek": [
+        "site-organism-crawlerbait-opening.json"
+      ],
+      "including_far_seek_and_return": [
+        "site-organism-crawlerbait-opening.json",
+        "site-organism-crawlerbait-feed.json"
+      ],
+      "after_deep_contact_near_coverage_edge": [
+        "site-organism-crawlerbait-opening.json"
+      ]
+    },
+    "handoff": {
+      "natural_playback_crosses_opening_horizon": 213215,
+      "only_one_full_request_at_seam": true,
+      "paused_far_seek_remount_seconds": 5669977,
+      "leave_during_delayed_fetch": {
+        "preserved": [
+          "organism:philosophy"
+        ],
+        "reentry_seconds": 0
+      },
+      "latest_inside_seek_wins_seconds": 0,
+      "latest_outside_seek_wins_seconds": 3543736
+    },
+    "retry": {
+      "first_candidate_observation": "HTTP 503 without explicit cache policy was reused by force-cache on native retry. Recovery verified on the separate retry release.",
+      "release_injected_full_response_status": 503,
+      "release_full_recovery_requests": [
+        "site-organism-crawlerbait-opening.json",
+        "site-organism-crawlerbait-feed.json",
+        "site-organism-crawlerbait-feed.json"
+      ],
+      "release_full_native_retry_result_seconds": 5669977,
+      "release_injected_opening_response_status": 503,
+      "release_opening_failure_sha256_prefix": "3be23d60be22e840",
+      "release_opening_failure_retained": [
+        "organism:philosophy"
+      ],
+      "release_first_visit_after_opening_retry": [
+        "site-organism-crawlerbait-opening.json",
+        "site-organism-crawlerbait-opening.json"
+      ]
+    },
+    "release_nominal_parity_repeated": true,
+    "unexpected_browser_exceptions": [],
+    "limitations": "No frame-by-frame or pixel identity claim. Camera optical accommodation is time-dependent. Sparse samples do not certify every future source generation. Outside the opening, the full history is still acquired."
+  },
+  "repository_verification": {
+    "status": "pass",
+    "checks": 200,
+    "display_4V": {
+      "w": "Embodiment",
+      "x": "Continuity",
+      "z": "Orientation",
+      "y": "Population"
+    },
+    "population": "w/display/y tree is canonical mount truth",
+    "sites": {
+      "organism:philosophy": "ε",
+      "organism:papers": "w",
+      "organism:schattenseiten": "x",
+      "organism:crawlerbait": "y",
+      "organism:datenschutz": "z",
+      "organism:impressum": "xz"
+    },
+    "runtime": "generic identity modules; no specimen names in central runtime",
+    "relocation": "real Papers and Crawlerbait bodies move to 128-symbol addresses and new carrier names with zero internal edits",
+    "owner_build": "declared source/refusal suites retain ownership; external integration evidence remains independent",
+    "bundle": "d58a1e7536cba284",
+    "artifact": "single Display index + identity-owned static site apertures"
+  },
+  "tracked_browser_entry": {
+    "bundle": "69efd8f15762c392",
+    "source": {
+      "file": "site-organism-crawlerbait-opening.json",
+      "bytes": 619346,
+      "sha256": "e77195d2af320f75b85d2ad57889b2357719ac832e3ba3e99e14831d722f20bd",
+      "routes": 786,
+      "encounters": 2797,
+      "crawlers": 283
+    },
+    "cases": 6,
+    "gpu_restoration_cases": 7,
+    "sparse_frame_regression": {
+      "checks": "The real production fill holds at or below 0.62 while unready, closes on the first frame after a ready eight-second interval, honors the minimum 1650 ms with early readiness, and respects cancellation at long frame intervals.",
+      "command": "node w/display/z/zy/site-fold-particles.test.cjs"
+    },
+    "commands": [
+      "python y/test-first-entry.py --artifact _site --out /tmp/first-entry",
+      "python y/test-display-optics-browser.py --artifact _site --out /tmp/display-optics"
+    ]
+  },
+  "scope": "Actual normal overview navigation and direct entry in fresh Chromium against HTTP-served builds of the public site. Replay coverage has fixed duration. Density and long already-admitted sessions determine the bytes required. History outside coverage still acquires and prepares the complete public feed. Neither a production deploy nor a device-independent timing promise."
+}
