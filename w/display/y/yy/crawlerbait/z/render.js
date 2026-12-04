@@ -159,7 +159,7 @@ function createBaitFold(G,carrier=globalThis.SSSRecursiveFold){
     while(cursor>end){const ds=G.births[--cursor].changes;for(let i=ds.length-1;i>=0;i--){const d=ds[i];replace(d.to);if(d.from)replace(d.from,tissue.leaf(d.r))}}
     return revision;
   }
-  function routeAt(path){const n=tissue.at(root,path);return n?.value?{...n.value,canonicalAddress:n.value.address,address:path}:null}
+  function routeAt(path){const n=tissue.at(root,path);return n?.value?{...n.value,address:path}:null}
   function view(container='',{context=false,refine=null}={}){
     const v=tissue.view(root,{container,context,refine,project({path,count,value,open}){
       if(value)return {noun:value.path,de:value.path,en:value.path,bait:true,address:path};
@@ -167,7 +167,7 @@ function createBaitFold(G,carrier=globalThis.SSSRecursiveFold){
       return {noun:count?`${count} within ${path}`:'open',fold:true,count};
     }});visited=v.visited;
     const points=v.terminals.map(({path,count,value,within})=>{
-      if(value){const route={...value,canonicalAddress:value.address,address:path};return Object.freeze({id:`bait:${route.path}`,gene:path[0],path,kind:'bait',anchor:'cell',context:context||!within,label:placeName(route.path),
+      if(value){const route={...value,address:path};return Object.freeze({id:`bait:${route.path}`,gene:path[0],path,kind:'bait',anchor:'cell',context:context||!within,label:placeName(route.path),
         meta:word('Aus beobachteten Begegnungen gewachsen','Grown from recorded encounters'),address:path,route})}
       return Object.freeze({id:'fold:'+path,gene:path[0],path,kind:'holon',context:context||!within,fold:true,label:`${count} ${word('Orte','places')}`,
         meta:`${count} ${word('Orte · zum Erkunden öffnen','places · open to explore')}`,count});
@@ -1430,7 +1430,8 @@ async function openEvidence(view,retry=false){
 }
 function addEvidence(details,route){
   if(!evidenceBase)return;
-  const address=route.canonicalAddress||route.address;
+  const sourceRoute=growth.routeForPath?growth.routeForPath(route.path):lastProjection.routes?.find(r=>r.path===route.path);
+  const address=sourceRoute?.address;
   if(typeof address!=='string'||!/^[wxyz]+$/.test(address)||typeof route.path!=='string')return;
   const line=el('p','crawlerbait-path crawlerbait-event-evidence'),retry=el('button','crawlerbait-play',word('Beleg erneut laden','Retry evidence'));
   retry.type='button';retry.hidden=true;details.append(line,retry);
