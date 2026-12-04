@@ -1,0 +1,109 @@
+{
+  "kind": "WITNESS",
+  "event_id": "crawlerbait-historical-place-lens-witness-20261204",
+  "observed_at_utc": "2026-12-04T21:28:05.164370+00:00",
+  "organism": "crawlerbait",
+  "base_revision": "e7ff5daf8f9403c067fc93abcf8d17bdc91cf5fe",
+  "act_revision": "aebfe74cfc55c8141126b1f8ad4e67eb05cb43ae",
+  "intake_revision": "98e01015e05652abc27483c79cc1cc2855ee8100",
+  "public_projection_path": "z/projection.json",
+  "source_publication": {
+    "sourceSha256": "40c11b7550be2d182a59e435e0b290b117cc2e609420aa5d7ce8a174507a8e2f",
+    "order": [
+      "w",
+      "x",
+      "z",
+      "y"
+    ],
+    "split": {
+      "from": "zyzx",
+      "to": "zyzxz",
+      "time": 1789329838000
+    },
+    "cases": [
+      {
+        "key": "before",
+        "time": 1789329837999,
+        "checkedAddresses": 74,
+        "maxAbsoluteError": 0,
+        "baseBytes": 1512,
+        "refinementBytes": 1152,
+        "places": 528,
+        "encounters": 6,
+        "distinctBeings": 6
+      },
+      {
+        "key": "after",
+        "time": 1789329838000,
+        "checkedAddresses": 74,
+        "maxAbsoluteError": 0,
+        "baseBytes": 1512,
+        "refinementBytes": 1152,
+        "places": 534,
+        "encounters": 12,
+        "distinctBeings": 6
+      },
+      {
+        "key": "latest",
+        "time": 1796417245000,
+        "checkedAddresses": 74,
+        "maxAbsoluteError": 4.8283254727721214e-08,
+        "baseBytes": 1512,
+        "refinementBytes": 1152,
+        "places": 22783,
+        "encounters": 107960,
+        "distinctBeings": 9219
+      }
+    ]
+  },
+  "browser": [
+    {
+      "frame": "before",
+      "requests": [
+        "before-entry.bin",
+        "before-w-detail.bin"
+      ],
+      "entry": 1512,
+      "detail": 1152,
+      "sha256": "9a22746c91a8712366103b621833d47db2adcee9867152635c86740030aba802"
+    },
+    {
+      "frame": "after",
+      "requests": [
+        "after-entry.bin",
+        "after-w-detail.bin"
+      ],
+      "entry": 1512,
+      "detail": 1152,
+      "sha256": "3d9bab21ffc91176cd71cd081863c56937d01e13d1980ad840f9beaed1140193"
+    },
+    {
+      "frame": "latest",
+      "requests": [
+        "latest-entry.bin",
+        "latest-w-detail.bin"
+      ],
+      "entry": 1512,
+      "detail": 1152,
+      "sha256": "de0a4e0416cb0d1a25999b062204802be1c9b3d6ef9ff4e85de45256ac4c3241"
+    }
+  ],
+  "exact_site_verification": {
+    "checks": 198,
+    "status": "pass"
+  },
+  "schema": {
+    "order": "Focus, four constituent addresses, then their sixteen constituent addresses in the published gene order. A one-rank inward shift at the same instant and generation reuses five records.",
+    "record": "9 binary64 little-endian fields: place count, distinct Being count, visit count, summed real and imaginary components, four summed form coefficients.",
+    "window_payload_bytes": 1512,
+    "inward_additional_payload_bytes": 1152
+  },
+  "reproduction": {
+    "from_repo_root": [
+      "node w/display/y/yy/crawlerbait/z/lot-lens.witness.cjs /tmp/empty-place-packets w/display/z/zw/navigation-physiology.js",
+      "python w/display/y/yy/crawlerbait/z/lot-lens.browser.witness.py /tmp/empty-place-packets /path/to/chromium"
+    ],
+    "one_requested_view": "Append an ISO UTC time and local address to the Node call to produce a single historical entry and realized inward refinements."
+  },
+  "boundary": "A bounded numeric place view over three historical samples, including both sides of a real address split. No renderer migration, GPU equivalence, arbitrary-time static index, production cold-load or benchmark claim. Browser compared reassembly bytes against directly published focus bytes; separate numerical comparisons used individual encounters for each checked address. Raw source preparation is publisher work in this experiment."
+}
