@@ -3,7 +3,7 @@ name: site-holon
 description: "Rank-invariant Display primitive for autonomous page-organism bodies physically addressed inside Population while identity remains independent of placement."
 organism: display
 geometry: tetrahedral
-version: "3.40"
+version: "3.41"
 ---
 
 # SITE-HOLON RITUAL — display local
@@ -118,6 +118,8 @@ The existing shared lens offer may lend foreground(frame), invoked only for the 
 An owner field point at a realized raw `path` may request `anchor: 'locus'`. Display uses that address record's existing quotient vertex for both drawing and contact, instead of the default identity-seeded interior sample. An absent/unrealized path does not earn an exact locus by falling back to a gene. An explicit `anchor: 'cell'` instead lends the realized containing-cell centre, allowing content to inhabit the address space while its entrance remains the quotient vertex. Folded population points retain their containing-cell centre and count. This optional spatial relation carries no source/body meaning and does not alter existing points, source identities, cell geometry or navigation.
 
 A site-holon may expose an optional bounded public `feed_preview` under its own `_feed`, while keeping the detailed projection and renderer body identity-owned. Its enclosing Display membrane represents the site through that preview until perceptual entry justifies acquiring detail. The public preview cannot claim private `_feed/current.json` or replace the actual site identity, source or root. Readiness belongs to the receiving browser's shared representation-continuity physiology; resolution/content thresholds and resource disposal stay with the child. The same relation holds inside a site at smaller rank, as in Schattenseiten's 64px→512px artwork. A failed higher representation preserves the last good low representation.
+
+A site with a deferred detailed feed may offer a smaller, functional opening through its publication module. Display carries it in the same immutable bundle as the detailed source. First entry reads the opening, prepares the site's own field, and exposes the ordinary controls. The owner chooses when a requested interaction or continued playback exceeds its opening and requests the corresponding full projection. The opening must preserve the identity, chronology and visible state it claims. The full source remains independently addressable. Validate the first transition to a populated, interactive site in a new browser with an empty cache. Record any wider transfer at its actual point of demand.
 
 An owner can declare `shader.navigation.cells: false` when its support cells position works but its offered destinations are individual field points. The shared field then omits generic child captions, contact traces and click descent for those cells. Real offered points and independently mounted bodies retain their ordinary contact paths. An owner that paints these points itself may also set `shader.navigation.pointInk: false`, keeping their contact and focus. A point at an actual cell centre may declare `contactScale` in (0, 1] to use the corresponding fraction of that cell tetrahedron as its hit surface. Where such surfaces overlap, the front surface at the pointer wins. Other owners keep the default cell navigation and point markers.
 

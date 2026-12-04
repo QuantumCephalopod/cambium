@@ -6,6 +6,7 @@ if(!H||!F||!W||!Fields||!Safe||!UI||!Membrane||!RH||!(Modules instanceof Map)) t
 const SPEC=JSON.parse(document.getElementById('site-registry').textContent);
 const PROJECTIONS=JSON.parse(document.getElementById('site-projections').textContent);
 const FEED_URLS=JSON.parse(document.getElementById('site-feed-locations')?.textContent||'{}');
+const OPENING_FEED_URLS=JSON.parse(document.getElementById('site-opening-feed-locations')?.textContent||'{}');
 const UI_GRIDS=JSON.parse(document.getElementById('site-ui-grids').textContent);
 const DEPENDENCIES=JSON.parse(document.getElementById('display-dependencies').textContent);
 const GLOBAL_SCOPE='main';
@@ -96,7 +97,8 @@ for(const id of specs.keys()){
     :(module.fieldProjection?module.fieldProjection(preview):preview);
   if(!previewFieldProjection?.root)throw new Error('site preview lacks a rooted body: '+id);
   const projection=deferred?null:preview,fieldProjection=previewFieldProjection,ui=makeSiteUI(id,host,UI_GRIDS[id]);
-  uiById.set(id,ui);surfaces.set(id,{host,canvas,labelHost,content,module,projection,fieldProjection,previewFieldProjection,ui});
+  const acquireFullProjection=OPENING_FEED_URLS[id]?()=>requestFeed(fullFeedHandoff,id,FEED_URLS[id]):undefined;
+  uiById.set(id,ui);surfaces.set(id,{host,canvas,labelHost,content,module,projection,fieldProjection,previewFieldProjection,ui,acquireFullProjection});
 }
 const rootResolved=registry.resolve(GLOBAL_SCOPE,'',{width:innerWidth,height:innerHeight});
 if(!rootResolved.interlocutors.length) throw new Error('Display site-space has no overview interlocutor');
@@ -150,16 +152,24 @@ function activateField(id){
 // An owner with preparation waits for its identity dependencies before field allocation.
 // Feed-opted children remain real mounted identities without GPU initialization.
 for(const [id,s] of surfaces)if(s.projection&&typeof s.module.prepareFieldProjection!=='function')activateField(id);
-const detailHandoff=RH.create({limit:2}),preparationHandoff=RH.create({limit:2}),feedProgress=new Map();
+const detailHandoff=RH.create({limit:2}),fullFeedHandoff=RH.create({limit:2}),preparationHandoff=RH.create({limit:2}),feedProgress=new Map();
 const yieldPreparation=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function readFeed(id,entry,options){
+  if(typeof entry!=='string'||!/^assets\/[a-f0-9]{16}\/site-[a-z0-9-]+-(?:feed|opening)\.json$/.test(entry))throw new Error('untrusted feed source for '+id);
+  const data=await globalThis.SSSFeedAcquisition.acquire(new URL(entry,document.baseURI),options);
+  if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('malformed public feed for '+id);
+  return data;
+}
+function requestFeed(handoff,id,entry,options){
+  const retry=handoff.get(id)?.status==='failed';
+  return handoff.request(id,()=>readFeed(id,entry,{...options,retry}),{retryFailed:true}).promise;
+}
 function acquireDetail(id){
   const s=surfaces.get(id);if(!s)throw new Error('unknown site identity: '+id);
   if(s.projection)return null;
-  const entry=FEED_URLS[id];
-  if(typeof entry!=='string'||!/^assets\/[a-f0-9]{16}\/site-[a-z0-9-]+-feed\.json$/.test(entry))throw new Error('untrusted feed source for '+id);
-  const record=detailHandoff.request(id,()=>globalThis.SSSFeedAcquisition.acquire(new URL(entry,document.baseURI),{onProgress:value=>feedProgress.set(id,value)})
-    .then(detail=>{if(!detail||typeof detail!=='object'||Array.isArray(detail))throw new Error('malformed public feed for '+id);s.projection=detail;feedProgress.set(id,.6);return detail}),{retryFailed:true});
-  return record.promise;
+  const opening=OPENING_FEED_URLS[id];
+  return requestFeed(detailHandoff,id,opening||FEED_URLS[id],{boundedOpening:!!opening,onProgress:value=>feedProgress.set(id,value)})
+    .then(detail=>{s.projection=detail;feedProgress.set(id,.6);return detail});
 }
 function acquireTarget(ids){
   const jobs=ids.map(id=>{
@@ -264,7 +274,7 @@ function render(path=W.view,{retainPrior=false,requireReady=false}={}){
     const s=surfaces.get(id),spec=specs.get(id);if(!s||!spec)continue;
     const localPath=spec.manifestation?.background_inspect?(path||''):'';
     let accepted;
-    try{accepted=s.module.render({id,host:s.host,content:s.content,projection:s.projection,path:localPath,language:W.language,activity:registry.getInterlocutor(id)?.state?.activity||null,safeArea:Safe.snapshot(),backgroundDrag:spec.manifestation?.background_drag!==false,dependency,lens:lensNow,ui:s.ui})}
+    try{accepted=s.module.render({id,host:s.host,content:s.content,projection:s.projection,acquireFullProjection:s.acquireFullProjection,path:localPath,language:W.language,activity:registry.getInterlocutor(id)?.state?.activity||null,safeArea:Safe.snapshot(),backgroundDrag:spec.manifestation?.background_drag!==false,dependency,lens:lensNow,ui:s.ui})}
     catch(error){if(requireReady)throw renderFailure(id,error);throw error}
     if(requireReady&&(accepted===false||s.host.hidden))throw renderFailure(id);
   }

@@ -208,6 +208,7 @@ function* buildLifeSteps(projection,G=null){
   if(!enc.length||!crawlers.length)return null;
   const by=new Map();let t0=Infinity;
   for(const [index,e] of enc.entries()){if(index%64===0)yield;if(!e||typeof e.bait_address!=='string'||!/^[wxzy]+$/.test(e.bait_address))continue;const t=Date.parse(e.t);if(!isFinite(t))continue;if(t<t0)t0=t;let l=by.get(e.crawler);if(!l)by.set(e.crawler,l=[]);l.push({t,a:e.bait_address,path:e.path,method:e.method,status:e.status})}
+  if(!Number.isFinite(t0))return null;
   const end=Date.parse(projection.raw_capture_end||projection.updated_at)||t0;
   G ||= buildGrowth(projection.routes||[]);
   const sessions=[],totals={w:0,x:0,z:0,y:0};
@@ -224,7 +225,7 @@ function* buildLifeSteps(projection,G=null){
   }
   for(const S of sessions){yield;S.t0=S.wps[0].t;S.size=.02*(1+Math.log10(Math.max(1,S.b.events))*.3)}
   sessions.sort((a,b)=>a.t0-b.t0);
-  return {key:projection.updated_at||'',t0,seconds:Math.max(1,Math.round((end-t0)/1000)),sessions,totals,growth:G};
+  return {key:projection.updated_at||'',t0,seconds:Math.max(1,Math.round((end-t0)/1000)),sessions,totals:projection.opening?.totals||totals,growth:G};
 }
 
 // Geometry is demanded by a session's first temporal admission, rather than
@@ -243,9 +244,15 @@ function rot(axis,ang,v){const c=Math.cos(ang),s=Math.sin(ang),[x,y,z]=axis,d=x*
   return [v[0]*c+(y*v[2]-z*v[1])*s+x*d*(1-c),v[1]*c+(z*v[0]-x*v[2])*s+y*d*(1-c),v[2]*c+(x*v[1]-y*v[0])*s+z*d*(1-c)]}
 const MAXS=90000;
 const SIM={life:null,simT:0,paceLog:3.2,paceCur:3.2,playing:true,alive:new Set(),drops:[],cursor:0,lastMs:0,container:'',
-  sPos:new Float32Array(MAXS*7),ns:0,counts:{w:0,x:0,z:0,y:0},perf:{upd:0,splats:0},resolved:0,colonies:0};
+  sPos:new Float32Array(0),ns:0,counts:{w:0,x:0,z:0,y:0},perf:{upd:0,splats:0},resolved:0,colonies:0};
 /* a splat adds w·(1−r²)³·coh·e^{iφ} to the complex field and w to its density; coh < 1 lets one splat carry a crowd whose phases partly cancel */
-function splat(x,y,z,r,w,ph,coh=1){if(SIM.ns>=MAXS||w<=.001)return;const o=SIM.ns++*7,a=SIM.sPos;a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=r*2.2;a[o+4]=w;a[o+5]=ph;a[o+6]=coh}
+function splat(x,y,z,r,w,ph,coh=1){
+  if(SIM.ns>=MAXS||w<=.001)return;
+  if(SIM.ns*7===SIM.sPos.length){
+    const grown=new Float32Array(Math.min(MAXS,Math.max(64,SIM.ns*2))*7);
+    grown.set(SIM.sPos);SIM.sPos=grown;
+  }
+  const o=SIM.ns++*7,a=SIM.sPos;a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=r*2.2;a[o+4]=w;a[o+5]=ph;a[o+6]=coh}
 function posAt(S,dist,o){const c=S.cum;while(o.seg<c.length-2&&c[o.seg+1]<dist)o.seg++;while(o.seg>0&&c[o.seg]>dist)o.seg--;
   const i=o.seg,a=S.pts[i],b=S.pts[Math.min(i+1,S.pts.length-1)],L=(i+1<c.length?c[i+1]:c[i])-c[i],u=L>0?(dist-c[i])/L:0;
   return {p:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u],seg:L,dir:L>0?[(b[0]-a[0])/L,(b[1]-a[1])/L,(b[2]-a[2])/L]:[0,0,0]}}
@@ -400,9 +407,9 @@ function opticalBody(o,now,pxOf){
   const blend=Math.max(0,Math.min(1,(Math.log2(o.radius/sigma)+2)/2));
   const detail=blend*blend*(3-2*blend),blur2=sigma*sigma;
   let mass=0,re=0,im=0;
-  const first=SIM.ns,buf=SIM.sPos;
+  const first=SIM.ns;
   if(detail>0){
-    o.fine=1;body(o,now,fullResolution);
+    o.fine=1;body(o,now,fullResolution);const buf=SIM.sPos;
     for(let j=first*7;j<SIM.ns*7;j+=7){
       const m=buf[j+3]*buf[j+3]*buf[j+4];mass+=m;
       if(detail<1){const mc=m*buf[j+6];re+=mc*Math.cos(buf[j+5]);im+=mc*Math.sin(buf[j+5]);}
@@ -413,7 +420,7 @@ function opticalBody(o,now,pxOf){
   o.fine=detail;
   if(!(mass>0))return detail;
   if(detail>0){
-    const gain=1+o.fade*blur2/mass,end=SIM.ns;
+    const buf=SIM.sPos,gain=1+o.fade*blur2/mass,end=SIM.ns;
     let next=first;
     for(let i=first;i<end;i++){
       const j=i*7,r2=buf[j+3]**2,rr=r2+blur2,w=detail*gain*buf[j+4]*r2/rr;
@@ -444,7 +451,13 @@ const grid=new Map(),cellKey=(x,y,z)=>((x*73856093)^(y*19349663)^(z*83492791))|0
 function step(dt,now,pxOf){
   const L=SIM.life;if(!L)return;
   SIM.paceCur+=(SIM.paceLog-SIM.paceCur)*Math.min(1,dt*2.5);
-  const dts=SIM.playing?dt*Math.pow(10,SIM.paceCur):0;
+  if(replayMount?.intent)dt=0;
+  let dts=SIM.playing?dt*Math.pow(10,SIM.paceCur):0;
+  const through=lastProjection?.opening?.throughSeconds;
+  if(through<L.seconds&&SIM.simT+dts>through){
+    dts=Math.max(0,through-SIM.simT);
+    if(replayMount&&!replayMount.intent)demandHistory(replayMount,{seek:null});
+  }
   if(SIM.playing){SIM.simT+=dts;if(SIM.simT>L.seconds)resetTo(0)}
   const T=SIM.simT,ss=L.sessions;
   // spawn by time: sessions are sorted by start, so only a window needs scanning
@@ -516,10 +529,10 @@ function layerFor(gl){
   if(!gl.getExtension('EXT_color_buffer_float')){LAYER={gl,off:'EXT_color_buffer_float unavailable'};return LAYER}
   const sp=link(gl,SPLAT_V,SPLAT_F),ip=link(gl,INK_V,INK_F),copy=link(gl,INK_V,`#version 300 es
 precision highp float;uniform sampler2D tInk;uniform vec2 uSize;out vec4 o;void main(){o=texture(tInk,gl_FragCoord.xy/uSize);}`),vao=gl.createVertexArray(),buf=gl.createBuffer();
-  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,SIM.sPos.byteLength,gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   for(const [name,size,off] of [['aPos',3,0],['aRad',1,12],['aW',1,16],['aPh',1,20],['aCoh',1,24]]){const loc=gl.getAttribLocation(sp,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,off)}
   const u=(p,n)=>gl.getUniformLocation(p,n);
-  LAYER={gl,sp,ip,copy,copyTex:u(copy,'tInk'),copySize:u(copy,'uSize'),inkTex:null,inkFbo:null,vao,ivao:gl.createVertexArray(),buf,tex:null,fbo:null,fw:0,fh:0,maxPt:gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]||256,
+  LAYER={gl,sp,ip,copy,copyTex:u(copy,'tInk'),copySize:u(copy,'uSize'),inkTex:null,inkFbo:null,vao,ivao:gl.createVertexArray(),buf,capacity:0,tex:null,fbo:null,fw:0,fh:0,maxPt:gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]||256,
     SU:{proj:u(sp,'uProj'),view:u(sp,'uView'),model:u(sp,'uModel'),px:u(sp,'uPx'),maxPt:u(sp,'uMaxPt')},
     IU:{tex:u(ip,'tGoo'),res:u(ip,'uRes'),texel:u(ip,'uTexel'),cell:u(ip,'uCell'),ink:u(ip,'uInk'),bg:u(ip,'uBg'),kinds:u(ip,'uKinds[0]')},
     kinds:new Float32Array(['w','x','z','y'].flatMap(k=>hexRgb(KIND[k].ink)))};
@@ -580,8 +593,11 @@ function paintGoo({gl,proj,view,model,width,height,dpr,clip=null,exact=false},di
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE);
   gl.useProgram(Lr.sp);gl.uniformMatrix4fv(Lr.SU.proj,false,proj);gl.uniformMatrix4fv(Lr.SU.view,false,view);gl.uniformMatrix4fv(Lr.SU.model,false,model);
   gl.uniform1f(Lr.SU.px,ms3*f*Lr.fh/2);gl.uniform1f(Lr.SU.maxPt,Math.min(900,Lr.maxPt));
-  gl.bindVertexArray(Lr.vao);gl.bindBuffer(gl.ARRAY_BUFFER,Lr.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,SIM.sPos,0,SIM.ns*7);
-  if(SIM.ns)gl.drawArrays(gl.POINTS,0,SIM.ns);
+  gl.bindVertexArray(Lr.vao);gl.bindBuffer(gl.ARRAY_BUFFER,Lr.buf);
+  if(SIM.ns){
+    if(SIM.sPos.byteLength>Lr.capacity){Lr.capacity=SIM.sPos.byteLength;gl.bufferData(gl.ARRAY_BUFFER,Lr.capacity,gl.DYNAMIC_DRAW)}
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,SIM.sPos,0,SIM.ns*7);gl.drawArrays(gl.POINTS,0,SIM.ns);
+  }
   // 2 · print it as ink over the field
   gl.bindFramebuffer(gl.FRAMEBUFFER,Lr.inkFbo);gl.viewport(0,0,Lr.fw,Lr.fh);gl.disable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -842,10 +858,10 @@ function fitHud(){
   const field={...INK.layout.base};if(plan.variant)field.variants={...field.variants,[plan.variant]:plan.cells};else field.cells=plan.cells;
   ui.state.fields.bottom=field;ui.refresh();bottom.style.maxInlineSize=plan.width+'px';rail.style.maxBlockSize=Math.max(0,plan.top-rail.getBoundingClientRect().top-8)+'px';
 }
-const FOCUS_SPLATS=new Float32Array(MAXS*7);
+let focusSplats=new Float32Array(0);
 function focusTarget(targetId,frame){
   if(frame.fieldId!==id||!INK.canvas)return false;const target=INK.offers.get(targetId),snap=globalThis.SSSDisplayLens?.snapshot?.()?.lens;if(!target||!snap||snap.lock?.id!==targetId||(!target.o&&!INK.pretext))return false;
-  if(target.o&&frame.gl){const old=SIM.sPos,n=SIM.ns;try{SIM.sPos=FOCUS_SPLATS;SIM.ns=0;opticalBody(target.o,SIM.materialAt??frame.ms,SIM.pxOf||((p,r)=>r*900));paintGoo({...frame,clip:[(snap.x-(snap.boundX||snap.hx)-frame.rect.left)/frame.rect.width,1-(snap.y+(snap.boundY||snap.hy)-frame.rect.top)/frame.rect.height,(snap.x+(snap.boundX||snap.hx)-frame.rect.left)/frame.rect.width,1-(snap.y-(snap.boundY||snap.hy)-frame.rect.top)/frame.rect.height]},false)}finally{SIM.sPos=old;SIM.ns=n}}
+  if(target.o&&frame.gl){const old=SIM.sPos,n=SIM.ns;try{SIM.sPos=focusSplats;SIM.ns=0;opticalBody(target.o,SIM.materialAt??frame.ms,SIM.pxOf||((p,r)=>r*900));paintGoo({...frame,clip:[(snap.x-(snap.boundX||snap.hx)-frame.rect.left)/frame.rect.width,1-(snap.y+(snap.boundY||snap.hy)-frame.rect.top)/frame.rect.height,(snap.x+(snap.boundX||snap.hx)-frame.rect.left)/frame.rect.width,1-(snap.y-(snap.boundY||snap.hy)-frame.rect.top)/frame.rect.height]},false)}finally{focusSplats=SIM.sPos;SIM.sPos=old;SIM.ns=n}}
   const c=INK.focusCanvas||(INK.focusCanvas=document.createElement('canvas')),d=frame.dpr||1;if(c.width!==frame.width)c.width=frame.width;if(c.height!==frame.height)c.height=frame.height;const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,c.width/d,c.height/d);
   paintLensWords(ctx,target,snap,INK.canvas.getBoundingClientRect(),frame.ms);
   return [c];
@@ -929,15 +945,69 @@ async function prepareFieldProjection(projection,{yieldControl=()=>new Promise(r
  })();preparedFields.set(projection,run);
  try{const ready=await run;preparedFields.set(projection,ready);return ready}catch(error){preparedFields.delete(projection);throw error}
 }
-function fieldProjection(projection={}){
-  lastProjection=projection;SIM.life=null;SIM.advancedAt=null;SIM.lastMs=0;fieldRevision=-1;fieldCache=null;
+function installProjection(projection){
+  lastProjection=projection;SIM.advancedAt=null;SIM.lastMs=0;fieldRevision=-1;fieldCache=null;
   const ready=preparedFields.get(projection);
   VISITS=ready?.visits||buildVisits(projection);
   growth=ready?.growth||buildGrowth(projection.routes||[]);baitFold=createBaitFold(growth);
-  if(ready?.life){SIM.life=ready.life;resetTo(0)}
+  SIM.life=ready?.life||null;
+}
+function fieldProjection(projection={}){
+  projection=completedOpenings.get(projection)||projection;
+  installProjection(projection);
+  if(SIM.life)resetTo(0);
   const start=Date.parse(projection.raw_capture_start)||Date.parse(projection.updated_at)||Infinity;
   baitFold.seek(start);
   return baitFold.view('');
+}
+// The opening and full generation share time, identities and all admitted walks.
+const completedOpenings=new WeakMap(),replayMounts=new WeakMap();
+let replayMount=null;
+function promoteHistory(full,seek){
+  const before=SIM.life;
+  installProjection(full);
+  if(seek!==null){resetTo(seek);return}
+  // Continuous play and follow keep the actual moving bodies, trails and camera.
+  // Source ordering is identical for every session admitted through this instant.
+  for(let i=0;i<SIM.cursor;i++){
+    const old=before.sessions[i],next=SIM.life.sessions[i];
+    if(!old.prepared)continue;
+    const completeBeing=next.b;
+    Object.assign(next,old,{b:completeBeing});
+    if(old.o){old.o.S=next;old.o=null}
+  }
+}
+function historyStatus(){
+  const button=HUD.history,binding=replayMount;
+  if(!button)return;
+  button.hidden=!binding?.intent;button.disabled=!binding?.failed;
+  button.textContent=binding?.failed?word('Verlauf erneut laden','Retry history'):word('Verlauf wird geladen …','Loading history …');
+}
+function demandHistory(binding,intent){
+  binding.intent=intent;binding.failed=false;historyStatus();
+  if(binding.pending)return;
+  binding.pending=(async()=>{
+    try{
+      const full=completedOpenings.get(binding.opening)||await Promise.resolve().then(binding.acquire);
+      if(full.opening||full.updated_at!==binding.opening.updated_at||full.source!==binding.opening.source)
+        throw new Error('Crawlerbait replay generation changed');
+      await prepareFieldProjection(full);
+      completedOpenings.set(binding.opening,full);
+      if(replayMount===binding&&binding.intent&&lastProjection===binding.opening){
+        promoteHistory(full,binding.intent.seek);binding.intent=null;
+      }
+    }catch(error){
+      if(replayMount===binding&&binding.intent)binding.failed=true;
+    }finally{binding.pending=null;if(replayMount===binding)historyStatus()}
+  })();
+}
+function seekReplay(time){
+  const binding=replayMount;
+  if(binding&&lastProjection===binding.opening&&time>binding.opening.opening.throughSeconds){
+    demandHistory(binding,{seek:time});return;
+  }
+  if(binding){binding.intent=null;binding.failed=false;historyStatus()}
+  resetTo(time);
 }
 function visibleCell(path,project,viewport){
   const points=cellIn(V0,path).map(project);if(points.every(p=>p.front===false))return false;
@@ -1042,7 +1112,7 @@ function tickHud(){
   if(HUD.clock)HUD.clock.textContent=new Date(L.t0+SIM.simT*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
   if(HUD.paceLabel)HUD.paceLabel.textContent=paceText(SIM.paceCur);
   if(HUD.alive)HUD.alive.textContent=`${SIM.alive.size} ${word('unterwegs','alive')}`;
-  if(HUD.scrub&&document.activeElement!==HUD.scrub)HUD.scrub.value=String(Math.round(SIM.simT/L.seconds*1000));
+  if(HUD.scrub&&document.activeElement!==HUD.scrub)HUD.scrub.value=String(Math.round((replayMount?.intent?.seek??SIM.simT)/L.seconds*1000));
   if(CAM.on&&now-(CAM.cardAt||0)>1000){CAM.cardAt=now;camCard()}
 }
 /* the HUD gives each kind of information its own fixed place at the edges of the reef — no floating boxes */
@@ -1066,9 +1136,12 @@ function lifeParts(projection){
   HUD.pace.addEventListener('input',()=>{SIM.paceLog=+HUD.pace.value});
   HUD.paceLabel=el('span','crawlerbait-pace-label','');
   HUD.scrub=el('input','crawlerbait-scrub');Object.assign(HUD.scrub,{type:'range',min:'0',max:'1000',value:'0'});HUD.scrub.setAttribute('aria-label',word('Zeit','time'));
-  HUD.scrub.addEventListener('input',()=>{if(SIM.life)resetTo(+HUD.scrub.value/1000*SIM.life.seconds)});
+  HUD.scrub.addEventListener('input',()=>{if(SIM.life)seekReplay(+HUD.scrub.value/1000*SIM.life.seconds)});
   HUD.clock=el('span','crawlerbait-clock','');
-  bar.append(play,el('span','crawlerbait-dim',word('Tempo','pace')),HUD.pace,HUD.paceLabel,HUD.scrub,HUD.clock);
+  HUD.history=el('button','crawlerbait-play');HUD.history.type='button';HUD.history.setAttribute('aria-live','polite');
+  HUD.history.addEventListener('click',()=>{if(replayMount?.failed)demandHistory(replayMount,replayMount.intent)});
+  historyStatus();
+  bar.append(play,el('span','crawlerbait-dim',word('Tempo','pace')),HUD.pace,HUD.paceLabel,HUD.scrub,HUD.clock,HUD.history);
   camCard();
   return {legendBox,camBox,bar};
 }
@@ -1083,8 +1156,16 @@ function renderInspector(route){
   const receipt=el('a','crawlerbait-receipt',word('Beleg öffnen ↗','Open receipt ↗'));receipt.href=route.href;receipt.target='_blank';receipt.rel='noopener';facts.append(receipt);inspectorHost.append(facts);
 }
 
-function render({host,content,projection,ui=null,dependency=null}={}){
+function render({host,content,projection,ui=null,dependency=null,acquireFullProjection=null}={}){
   if(!host||!content||!projection?.summary)return false;
+  replayMount=null;
+  if(projection.opening&&acquireFullProjection){
+    if(!replayMounts.has(projection))replayMounts.set(projection,{opening:projection,acquire:acquireFullProjection,intent:null,pending:null,failed:false});
+    replayMount=replayMounts.get(projection);
+  }
+  const full=completedOpenings.get(projection);
+  if(full&&projection===lastProjection&&SIM.life)promoteHistory(full,null);
+  projection=full||projection;
   if(projection!==lastProjection)fieldProjection(projection);
   host.hidden=false;
   content.className='interlocutor-content crawlerbait-content';
@@ -1134,6 +1215,9 @@ function activateFieldPoint({point}={}){
 function unmount({host,content}={}){
   if(host)host.hidden=true;
   if(content)content.replaceChildren();
+  const binding=replayMount;replayMount=null;
+  // Display can synchronously re-render the same owner after refreshing language.
+  if(binding)Promise.resolve().then(()=>{if(replayMount!==binding){binding.intent=null;binding.failed=false}});
   disposeInk();SIM.lastMs=0;CAM.on=false;CAM.o=null;
   inspectorHost=null;crawlerById=new Map();
   for(const k of Object.keys(HUD))HUD[k]=null;

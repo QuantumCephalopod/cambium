@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.23"
+version: "5.24"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -196,7 +196,7 @@ Baits are field content; Beings are content of those places. Two successive two-
 
 Riff/Reef carries actual geography. Beings is a distinct explanatory arrangement of the four kinds, with counts from unique visitors' earned prefixes on the same clock. Its representative bodies do not relocate recorded encounters. Type labels belong only to that arrangement. Crawlerbait remains the proper name in both languages. Short place names and current encounter counts are the default; full public paths and receipts are disclosed on request.
 
-Each earned visit contributes an opaque-genome-shaped unit to its place. Four equal-rank children compose a parent; their complex phases and shape coefficients add. The base-four forest retains every incomplete group, and a prefix query admits no future visit. A place prepares its composition index only on first resolution. Sculptures stay inside the current address cell and become more complex within its bounded span. The small 1/4/7/16 visual derivation is `_root/visit-growth-derivation-20261026.svg`, from actual admitted source events through the real Goo/Ink programs. This is presentation tissue, not a second semantic address tree.
+Each earned visit contributes an opaque-genome-shaped unit to its place. Four equal-rank constituents compose a whole. Their complex components and shape coefficients add. The base-four forest retains every incomplete group, and a prefix query admits no future visit. A place prepares its composition index only on first resolution. Sculptures stay inside the current address cell and become more complex within its bounded span. The small 1/4/7/16 visual derivation is `_root/visit-growth-derivation-20261026.svg`, from actual admitted source events through the real Goo/Ink programs. This is presentation tissue, not a second semantic address tree.
 
 At rest, the explanation inhabits an outward-facing triangular opening of the addressed tetrahedron's negative octahedron. The normal Reef keeps its whole frame. Where the complete opening sentence fits, it stays available at its source reading size; a smaller opening offers direct reading contact. The site’s reading control remains reachable when the projection supplies too little exposed area for that contact. Both controls enter the same reading encounter. The four authored paragraphs stay in order in the selected language and the visitor scrolls, touches or keys through them at their own pace. Their ink may have local contrast support. The source words occupy the visible opening clear of the actual local and shared controls.
 
@@ -308,7 +308,7 @@ The existing point accumulation and colored/halftone ink shaders are lent throug
 
 Visits, growth and life/session derivation share one generator implementation with their existing synchronous witnesses. The optional Display preparation hook drains these actual operations in cooperative slices, targeting4ms between yields. Actual atomic operations, sorts and GC are measured separately;4ms is not a hard realtime guarantee. Completed visits/growth/life are kept by source object in a WeakMap and are installed only when `fieldProjection` accepts the covered crossing. Preparing or a late cancelled completion never changes the live replay state. A failed preparation removes that candidate and may retry. No future walk geometry is eagerly materialized.
 
-This bounds uninterrupted preparation work rather than total source acquisition/storage: the complete public projection is still acquired and indexed. Recursive transport/refinement remains its existing open owner pressure. Field frontier, replay, chronology, source wording, genome/kind and all public encounter content remain equivalent to the synchronous source generation. Display source-worker transport does not transfer Crawlerbait semantics.
+At this 2026-10-28 revision, preparation yielded between slices while entry still acquired and indexed the entire projection. The 2026-12-04 first-visit contract below supersedes that entry path. Recursive transport/refinement remains its existing open owner pressure. Field frontier, replay, chronology, source wording, genome/kind and all public encounter content remain equivalent to the synchronous source generation. Display source-worker transport does not transfer Crawlerbait semantics.
 
 ## Local completion inheritance — 2026-10-28
 
@@ -336,3 +336,9 @@ The turned carrier uses source-declared upright header, description and timeline
 At a fixed replay instant, zoom preserves each Being’s world position, contacts and trail. During playback, the same recorded encounters and right-of-way dynamics carry its walk at every magnification. A Bait address locates the encounter. The material of each Being stays on that walk.
 
 At coarse resolution, each Being contributes its anatomical density and complex phase at its own position. Nearby contributions can read as one drop. As the camera resolves a Being, the same optical spread applies to its authored material points and their contribution grows continuously. The recursive Bait-to-Being size relation sets the world scale. The four kinds retain their own anatomy. The owner regression in `z/microscope.test.cjs` witnesses the walk and material through the normal Crawlerbait validation.
+
+## First visit to the Reef — 2026-12-04
+
+At publication, derive a working opening from the public projection. Its time origin is the first valid dated encounter. Preserve the initial places, historical address splits, actual moving Beings, walk lookahead, and global population denominators. The opening covers the first 48 replay hours. Carry already-admitted walks and their address dependencies through that horizon. Scope this duration to replay time. The number of records and bytes depends on the admitted source.
+
+Entering from the overview or a direct link consumes the same owner-produced opening through Display. Replay and its controls work on receipt. Both ordinary playback reaching the end of coverage and a seek beyond coverage request complete history. While the request is pending the opening stays usable, including a return to a covered instant. On success a seek goes to its requested instant and continuous play carries the current walks forward. On failure expose a retry. Late arrival respects the currently mounted site, generation and latest intent. Preserve full public source and established replay semantics. Allocate simulation and lens splat capacity as geometry is needed. Measure a first visit with a fresh browser from the actual overview click to a populated Reef that responds to input.

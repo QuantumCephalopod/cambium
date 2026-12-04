@@ -5,11 +5,9 @@ The browser runs the built artifact with SwiftShader. The instrumentation counts
 actual surface acquisitions and context-local attachments; this is not a device
 GPU-memory measurement or an FPS claim.
 """
-from collections import defaultdict
-from functools import lru_cache, partial
+from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
 import argparse
 import json
 import os
@@ -25,36 +23,6 @@ args.out.mkdir(parents=True, exist_ok=True)
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
-    def do_GET(self):
-        # Keep the actual Worker and owner renderer for the GPU lifetime
-        # witness. The full traffic history remains the normal artifact.
-        if urlsplit(self.path).path.endswith('/site-organism-crawlerbait-feed.json'):
-            body, _ = bounded_crawlerbait_feed()
-            self.send_response(200)
-            self.send_header('Content-Type','application/json')
-            self.send_header('Content-Length',str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
-            super().do_GET()
-
-@lru_cache(maxsize=1)
-def bounded_crawlerbait_feed():
-    path = next(args.artifact.glob('assets/*/site-organism-crawlerbait-feed.json'))
-    source = json.loads(path.read_text())
-    by_being = defaultdict(list)
-    routes_by_path = {route['path']:route for route in source['routes']}
-    for item in source['encounters']:
-        by_being[item['crawler']].append(item)
-    for being in source['crawlers']:
-        encounters = by_being[being['id']]
-        paths = {item['path'] for item in encounters}
-        if len(paths)>=2 and len(encounters)<=24 and paths<=routes_by_path.keys():
-            routes = [route for route in source['routes'] if route['path'] in paths]
-            summary = {**source['summary'],'baits':len(routes),'web_requests':len(encounters)}
-            bounded = {**source,'crawlers':[being],'routes':routes,'encounters':encounters,'summary':summary}
-            return json.dumps(bounded).encode(),{'beings':1,'baits':len(routes),'encounters':len(encounters)}
-    raise AssertionError('no bounded complete public Being available for the renderer witness')
 
 INIT = r'''() => {
   const witness=window.__opticalWitness={scans:0,contexts:new Map()};
@@ -256,6 +224,8 @@ try:
             context=browser.new_context(viewport={'width':800,'height':520},device_scale_factor=1,reduced_motion='reduce')
             context.add_init_script('('+INIT+')()')
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            feeds=[]
+            context.on('request',lambda r:feeds.append(r.url.split('/')[-1]) if r.url.endswith(('-opening.json','-feed.json')) else None)
             try:
                 page.goto(base,wait_until='domcontentloaded');scene(page,'organism:philosophy')
                 navigate(page,identity)
@@ -291,7 +261,7 @@ try:
                     'entered':site,'ownerProgram':family,'encounter_camera_history_preserved':True,
                     'cameraSampleDeltaDuringLoss':lost_delta,'cameraSampleDeltaAfterRestoration':recovered_delta,
                     'readingOffset':after['reading'],'active_recovered':frame,
-                    'sourceScope':bounded_crawlerbait_feed()[1] if site=='crawlerbait' else 'artifact'})
+                    'sourceScope':'artifact','feedRequests':feeds})
                 print('Restored entered '+site+' with a fresh '+family+' program',flush=True)
             finally:
                 context.close()

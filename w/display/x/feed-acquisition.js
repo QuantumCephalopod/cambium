@@ -2,8 +2,8 @@
  * entry point. Acknowledged batches avoid one large structured-clone delivery. */
 (function(root){
  'use strict';
- async function read(url,report){
-  const response=await root.fetch(url,{credentials:'same-origin',cache:'force-cache'});
+ async function read(url,report,retry){
+  const response=await root.fetch(url,{credentials:'same-origin',cache:retry?'reload':'force-cache'});
   if(!response.ok)throw Error('feed HTTP '+response.status);
   report(.1);
   // Milestones, not byte percentages: streams may be decompressed while the
@@ -18,7 +18,7 @@
    if(event.data.ack){const done=acknowledge;acknowledge=null;done?.();return}
    try{
     const url=new URL(event.data.url);if(url.origin!==root.location.origin)throw Error('feed origin refused');
-    const detail=await read(url.href,progress=>root.postMessage({progress}));
+    const detail=await read(url.href,progress=>root.postMessage({progress}),event.data.retry);
     // Small source subtrees travel intact, avoiding a second object per scalar.
     // Large containers unfold through the same depth-first cursor at any rank.
     const footprint=value=>{const todo=[value];let count=0,bytes=0;
@@ -49,10 +49,12 @@
   };return;
  }
  const workerURL=root.document?.currentScript?.src;
- function acquire(url,{onProgress=()=>{}}={}){
+ function acquire(url,{onProgress=()=>{},boundedOpening=false,retry=false}={}){
+  // The owner's small opening travels in one read; full feeds retain worker backpressure.
+  if(boundedOpening)return read(url,onProgress,retry);
   let worker;
   if(typeof root.Worker==='function'&&workerURL){try{worker=new root.Worker(workerURL)}catch(_){/* absent capability uses the same read boundary */}}
-  if(!worker)return read(url,onProgress);
+  if(!worker)return read(url,onProgress,retry);
   return new Promise((resolve,reject)=>{
    const objects=new Map();let detail;
    const end=(fn,value)=>{worker.terminate();objects.clear();fn(value)};
@@ -74,7 +76,7 @@
     }catch(error){end(reject,error)}
    };
    worker.onerror=()=>end(reject,Error('feed worker unavailable'));
-   worker.postMessage({url:String(url)});
+   worker.postMessage({url:String(url),retry});
   });
  }
  const api=Object.freeze({acquire});

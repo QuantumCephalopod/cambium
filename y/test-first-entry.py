@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
-"""Actual Chromium cold-entry witness against one complete built public source.
+"""Actual Chromium cold-entry witness against the published Crawlerbait opening.
 
-Separates local-server acquisition, Worker ACK delivery, owner preparation,
+Separates local-server acquisition, JSON delivery, owner preparation,
 field creation, renderer acceptance and the revealed browser frame. Timings are
 this instrumented runner's observations, not public-network or device promises.
 Delayed body delivery and deliberate renderer refusal exercise the prior-body
-boundary. No source paging, shortened fixture, or synthetic progress is used.
+boundary. Every response is read from the unmodified public artifact.
 """
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
-import argparse, json, threading, hashlib
+import argparse, json, threading, hashlib, os
 
 p = argparse.ArgumentParser()
 p.add_argument('--artifact', type=Path, required=True)
 p.add_argument('--out', type=Path, required=True)
 a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=True)
 gates = {}
+opening_name = 'site-organism-crawlerbait-opening.json'
+full_name = 'site-organism-crawlerbait-feed.json'
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self, *args): pass
  def do_GET(self):
   case = next((part.strip().split('=', 1)[1] for part in self.headers.get('Cookie', '').split(';') if part.strip().startswith('entry_case=')), '')
-  if self.path.endswith('site-organism-crawlerbait-feed.json') and case in gates:
+  if self.path.endswith('/' + opening_name) and case in gates:
    data = Path(self.translate_path(self.path)).read_bytes()
    self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.flush()
    gates[case].wait(40)
@@ -43,7 +45,7 @@ INIT = r'''({refuse=false}={}) => {
  };
  let acquisition;
  Object.defineProperty(window,'SSSFeedAcquisition',{configurable:true,get:()=>acquisition,set:api=>{acquisition={...api,acquire(url,options={}){
-  if(!String(url).includes('crawlerbait-feed.json'))return api.acquire(url,options);
+  if(!String(url).endsWith('site-organism-crawlerbait-opening.json'))return api.acquire(url,options);
   acquiring=true;mark('request');
   return api.acquire(url,{...options,onProgress:p=>{mark(({'.1':'headers','.45':'body','.55':'parsed','.6':'delivered'})[String(p).replace(/^0/,'')]||'progress',{progress:p});options.onProgress?.(p)}}).then(value=>{mark('acquired');acquiring=false;return value},error=>{mark('acquisition_error');acquiring=false;throw error})
  }}}});
@@ -63,9 +65,9 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(a.ar
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}/index.html'
 results = []
-source = next(a.artifact.glob('assets/*/site-organism-crawlerbait-feed.json')).read_bytes()
+source = next(a.artifact.glob('assets/*/' + opening_name)).read_bytes()
 identity = json.loads(source)
-source_record = dict(bytes=len(source), sha256=hashlib.sha256(source).hexdigest(), routes=len(identity['routes']), encounters=len(identity['encounters']), crawlers=len(identity['crawlers']))
+source_record = dict(file=opening_name, bytes=len(source), sha256=hashlib.sha256(source).hexdigest(), routes=len(identity['routes']), encounters=len(identity['encounters']), crawlers=len(identity['crawlers']))
 def scene(page, identity):
  page.wait_for_function('(id)=>window.SSSDisplayRuntime?.state.activeIds.includes(id)&&document.getElementById("tetra-fold").dataset.fold==="open"', arg=identity, timeout=180000)
 def enter(page, identity):
@@ -75,27 +77,30 @@ def snapshot(page):
 def report(page):
  e=page.evaluate('()=>window.__entry'); marks={m['name']:m['at'] for m in e['marks']}
  spans={}
- for name,start,end in [('response','request','headers'),('body','headers','body'),('parse','body','parsed'),('ack_delivery','parsed','acquired'),('owner_preparation','prepare_start','prepare_end'),('field_projection','field_start','field_end'),('renderer_setup','renderer_setup_start','renderer_setup_end'),('renderer_acceptance','render_start','render_end'),('entry_to_reveal','request','fold_open')]:
+ for name,start,end in [('response','request','headers'),('body','headers','body'),('parse','body','parsed'),('delivery','parsed','acquired'),('owner_preparation','prepare_start','prepare_end'),('field_projection','field_start','field_end'),('renderer_setup','renderer_setup_start','renderer_setup_end'),('renderer_acceptance','render_start','render_end'),('entry_to_reveal','request','fold_open')]:
   if start in marks and end in marks: spans[name]=round(marks[end]-marks[start],3)
  gaps=e.pop('frameGaps');e['max_acquisition_frame_gap_ms']=max(gaps,default=0);e['acquisition_frames']=len(gaps);e['phase_ms']=spans
  return e
 try:
  from playwright.sync_api import sync_playwright
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(headless=True,args=['--disable-webgl'])
+  browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),headless=True,args=['--disable-webgl'])
   # The observed defect used Canvas2D. This witness names that actual backend;
   # the separate material/GLES witnesses retain their own scope.
   for width,height in [(1280,800),(390,844)]:
    context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1)
    context.add_init_script('('+INIT+')()');page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+   feed_requests=[]
+   context.on('request',lambda r:feed_requests.append(r.url.split('/')[-1]) if r.url.endswith((opening_name,full_name)) else None)
    try:
     page.goto(base,wait_until='domcontentloaded');scene(page,'organism:philosophy');enter(page,'organism:crawlerbait');scene(page,'organism:crawlerbait')
     page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()))')
     e=report(page);assert e['source']=={k:source_record[k] for k in ('routes','encounters','crawlers')}
-    assert e['batches']>0 and e['acks']==e['batches'] and e['maxRecords']<=64,e
-    assert all(key in e['phase_ms'] for key in ('body','parse','ack_delivery','owner_preparation','renderer_setup','renderer_acceptance','entry_to_reveal')),e
+    assert feed_requests==[opening_name],feed_requests
+    assert e['batches']==0 and e['acks']==0,e
+    assert all(key in e['phase_ms'] for key in ('body','parse','delivery','owner_preparation','renderer_setup','renderer_acceptance','entry_to_reveal')),e
     assert not errors,errors
-    e.update(case='complete-cold-entry',viewport=[width,height],backend=page.locator('#tetra-fold').get_attribute('data-particle-backend'),errors=errors);results.append(e)
+    e.update(case='cold-opening',viewport=[width,height],feeds=feed_requests,backend=page.locator('#tetra-fold').get_attribute('data-particle-backend'),errors=errors);results.append(e)
     page.screenshot(path=str(a.out/f'entry-{width}.png'))
    finally: context.close()
   for width,height,gesture,reduced in [(1280,800,'home',False),(390,844,'escape',False),(390,844,'escape',True)]:

@@ -310,6 +310,24 @@ def integration(body, capabilities):
         with self.assertRaisesRegex(ValueError, 'new phase refusal'):
             public.artifact_files()
 
+    def test_owner_opening_is_separately_addressed_and_tracks_the_validated_source(self):
+        public = self.publication_fixture()
+        owner = self.site / 'owned.py'
+        owner.write_text(owner.read_text() + '\ndef opening_projection(data, body, common):\n    return {"first": data["owned"]}\n')
+        for value in (7, 9):
+            (self.site / 'source.json').write_text(json.dumps({'value': value}))
+            build.derive_site_projection('test:unfamiliar')
+            files = public.artifact_files()
+            opening, = [name for name in files if name.endswith('-opening.json')]
+            self.assertEqual(json.loads(files[opening]), {'first': value})
+            self.assertEqual(json.loads(files[opening.replace('-opening.json', '-feed.json')]), {'owned': value})
+            self.assertIn(opening.encode(), files['index.html'])
+            self.assertNotIn(files[opening], files['index.html'])
+            if value == 7:
+                previous = opening
+            else:
+                self.assertNotEqual(opening, previous)
+
     def test_publication_reacquires_relocated_body_and_refuses_static_collisions(self):
         public = self.publication_fixture()
         first = public.artifact_files()

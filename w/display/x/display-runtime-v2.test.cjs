@@ -7,7 +7,7 @@ const fieldSource=fs.readFileSync(path.join(__dirname,'../w/wy/locus-shader.js')
 const ids=['organism:origin','organism:branch','organism:nested','organism:plain'];
 const atom=noun=>({noun,children:{}});
 const anatomy=noun=>({noun,children:{w:atom('W'),x:atom('X'),z:atom('Z'),y:atom('Y')}});
-function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=false,lens=null,bounded=false,preparations={}){
+function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=false,lens=null,bounded=false,preparations={},openingFeeds={}){
   const membrane=Membrane.create(membraneState,navigatorState);
   const calls=new Map(),sources=new Map(),projected=new Map(),renders=[],unmounts=[],options=new Map(),pulses=new Map(),collected=[];
   const events=new Map(),elements=new Map(),history=[],swaps=[],arrivals=[],fetches=[],held=[],ascents=[];
@@ -18,9 +18,11 @@ function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=f
   const input=Object.fromEntries(ids.map(id=>[id,{sourceMarker:id,version,root:anatomy('source '+id)}]));
   const grids=Object.fromEntries(ids.map(id=>[id,{schema:UI.SCHEMA,meta:{name:id,...(bounded===true?{extent:'bounded'}:bounded==='intrinsic'?{extent:'intrinsic'}:{})},splits:[''],fields:{...(bounded?{compass:{cells:['z'],label:'compass'},viewport:{cells:['x'],label:'view'},header:{cells:['w'],label:'header'},description:{cells:['y'],label:'description'}}:{}),slot:{cells:['w'],label:'slot',z:2}},elements:{}}]));
   const feedUrls=Object.fromEntries(Object.keys(feedKinds).map(id=>[id,'assets/0123456789abcdef/site-'+id.replace(':','-')+'-feed.json']));
+  const openingUrls=Object.fromEntries(Object.keys(openingFeeds).map(id=>[id,feedUrls[id].replace('-feed.json','-opening.json')]));
   const previews=Object.fromEntries(ids.map(id=>[id,feedKinds[id]?{schema:'sss.display.feed-preview.v1',identity:id,root:anatomy('preview '+id)}:input[id]]));
   elements.set('site-registry',{textContent:JSON.stringify(spec)});elements.set('site-projections',{textContent:JSON.stringify(previews)});
   elements.set('site-feed-locations',{textContent:JSON.stringify(feedUrls)});
+  elements.set('site-opening-feed-locations',{textContent:JSON.stringify(openingUrls)});
   elements.set('site-ui-grids',{textContent:JSON.stringify(grids)});elements.set('display-dependencies',{textContent:'{}'});
   for(const id of ['tetra-fold','root-home','display-ascent','display-ascent-label','display-ascent-slot','site-state','interlocutor-stage',...(bounded?['mini']:[])])elements.set(id,element());
   const hosts=new Map(ids.map(id=>{const host=element(),canvas=element(),labelHost=element(),content=element();host.querySelector=selector=>({'.interlocutor-background':canvas,'.interlocutor-field-labels':labelHost,'.interlocutor-content':content})[selector];return [id,host]}));
@@ -37,9 +39,20 @@ function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=f
   }
   const emit=(name,detail)=>{if(name==='sss:safe-area')membrane.reconcile({width:context.innerWidth,height:context.innerHeight});for(const fn of events.get(name)||[])fn({detail})};
   const W={view:'',language:'en',scopeId:'main',orientation:[1,0,0,0],setScope({id,projection}){this.scopeId=id;this.projection=projection},setGlobalTargets(targets){this.targets=targets},setActiveGlobalAddress(address,locus){this.activeGlobalAddress=address;this.activeGlobalLocus=locus},inspect(view){this.view=view;emit('sss:view',{scopeId:this.scopeId,path:view});return true},clearInspection(){this.view='';emit('sss:view',{scopeId:this.scopeId,path:''})}};
-  function fetchFeed(url){
+  const cachedFailures=new Set();
+  function fetchFeed(url,options){
+    const opening=Object.keys(openingUrls).find(id=>String(url).endsWith(openingUrls[id]));
+    if(opening){
+      fetches.push(opening+'/opening');
+      return Promise.resolve({ok:true,text:async()=>JSON.stringify({...input[opening],opening:openingFeeds[opening]})});
+    }
     const target=Object.keys(feedUrls).find(id=>String(url).endsWith(feedUrls[id]));
     assert(target,'unexpected feed URL '+String(url));fetches.push(target);
+    if(feedKinds[target]==='cacheable-503')cachedFailures.add(target);
+    if(cachedFailures.has(target)){
+      if(options.cache!=='reload')return Promise.resolve({ok:false,status:503});
+      cachedFailures.delete(target);
+    }
     if(feedKinds[target]==='fail')return Promise.reject(new Error('offline'));
     if(feedKinds[target]==='hold')return new Promise(resolve=>held.push(()=>resolve({ok:true,text:async()=>JSON.stringify(input[target])})));
     return Promise.resolve({ok:true,text:async()=>JSON.stringify(input[target])});
@@ -288,6 +301,28 @@ async function feedHandoffWitness(){
   assert.strictEqual(f.options.get(ids[0]).bodies().find(b=>b.id===feedId).root,before,'host preview is stable across handoff');
   f.runtime.navigateGlobal('');f.runtime.navigateGlobal('w');
   assert.deepEqual(f.fetches,[feedId],'revisit reuses acquired immutable feed');
+
+  const fullModes={[feedId]:'cacheable-503'};
+  const cold=boot(1,'',{},fullModes,{},false,null,false,{}, {[feedId]:{throughSeconds:10}});
+  assert.deepEqual(cold.fetches,[]);
+  cold.runtime.navigateGlobal('w');await drain();
+  const first=cold.renders.at(-1),readFull=first.acquireFullProjection;
+  assert.equal(first.projection.opening.throughSeconds,10);
+  assert.deepEqual(cold.fetches,[feedId+'/opening'],'ordinary first encounter read only the opening');
+  await assert.rejects(readFull(),/HTTP 503/);
+  fullModes[feedId]='hold';
+  const full=readFull();
+  assert.strictEqual(readFull(),full,'concurrent owner requests share the same full feed');
+  cold.runtime.navigateGlobal('');
+  const beforeFull=cold.renders.length;
+  cold.held.shift()();
+  assert.equal((await full).opening,undefined);
+  assert.equal(cold.renders.length,beforeFull,'late full arrival never remounts or changes the active owner');
+  assert.equal(cold.runtime.state.activeAddress,'');
+  cold.runtime.navigateGlobal('w');await drain();
+  assert.strictEqual(cold.renders.at(-1).projection,first.projection);
+  assert.strictEqual(cold.renders.at(-1).acquireFullProjection(),full);
+  assert.deepEqual(cold.fetches,[feedId+'/opening',feedId,feedId]);
 
   const sibling=boot(1,'',{}, {[feedId]:'hold'});
   sibling.runtime.navigateGlobal('y');sibling.runtime.navigateGlobal('w');
