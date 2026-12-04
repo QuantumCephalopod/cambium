@@ -47,9 +47,8 @@ try:
       const map=toBox(document.getElementById('navTwin').getBoundingClientRect());
       const instruments=Object.fromEntries(['navTwin','axis-x','axis-y','mini-help'].map(id=>[id,toBox(document.getElementById(id).getBoundingClientRect())]));
       const chrome=Number(document.getElementById('mini').dataset.mapChrome)||0;
-      const core=document.getElementById('mini-core'),cs=getComputedStyle(core),instrument=document.getElementById('mini-instrument');
+      const core=document.getElementById('mini-core'),cs=getComputedStyle(core);
       const coreWidth=core.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-      const mapRoom=coreWidth;
       const timeline=document.querySelector('[data-interlocutor]:not([hidden]) [data-ui-field="timeline"]');
       const siteTargets=timeline?[...timeline.querySelectorAll('button,input,a')].map(el=>{
        const r=el.getBoundingClientRect(),p=timeline.getBoundingClientRect();
@@ -78,7 +77,7 @@ try:
       const topAddress=SSSUIGrid.orientBounds(SSSUIGrid.fieldInfo(state.outer,'top').bounds,state.orientation);
       const oldBack=SSSUIGrid.orientBounds(SSSUIGrid.fieldInfo(state.outer,'ascent').bounds,state.orientation);
       const nested=Object.fromEntries(['pocket','help','trigger','legal'].map(name=>[name,SSSUIGrid.orientBounds(SSSUIGrid.carrierField(state.inner,name,state.orientation).bounds,state.orientation)]));
-      return {state:{top:state.top,compass:state.compass,pocket:state.pocket,ascent:state.ascent,outer:state.outer,inner:state.inner,fit:state.fit},topAddress,oldBack,nested,fields,controls,glass,map,instruments,chrome,mapRoom,coreWidth,siteTargets,navTargets,returnSlot,returnButton,otherTargets};
+      return {state:{top:state.top,compass:state.compass,pocket:state.pocket,ascent:state.ascent,outer:state.outer,inner:state.inner,fit:state.fit},topAddress,oldBack,nested,fields,controls,glass,map,instruments,chrome,coreWidth,siteTargets,navTargets,returnSlot,returnButton,otherTargets};
      }''',identity)
      assert measured['state']['fit']=={'top':True,'trigger':True},(site,measured['state']['fit'])
      assert measured['fields'] and all(f['bounded']=='true' for f in measured['fields']),(site,measured['fields'])
@@ -113,7 +112,7 @@ try:
      else:assert abs(measured['state']['top']['bottom']-(measured['topAddress']['y']+measured['topAddress']['h'])*height)<.5
      compass=measured['state']['compass']
      pocket=next(c['expected'] for c in measured['controls'] if c['field']=='pocket')
-     usable=min(pocket['width']/2,max(0,pocket['height']-measured['chrome']),measured['mapRoom'])
+     usable=min(max(0,pocket['height']-measured['chrome']),measured['coreWidth'])
      assert measured['map']['width']>=usable-1,(site,measured['map'],compass,pocket,measured['chrome'])
      assert abs(measured['map']['width']-measured['map']['height'])<1.1,(site,measured['map'])
      horizontal,vertical=measured['instruments']['axis-x'],measured['instruments']['axis-y']
