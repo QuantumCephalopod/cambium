@@ -1,5 +1,6 @@
 """Independent source/refusal evidence and existing Crawlerbait-local suites."""
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -127,6 +128,28 @@ def _refusal_cases(body, common, validate_body):
     return len(cases) + 4
 
 
+def _witness_opening(opening, body):
+    epoch = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    def iso(seconds):
+        return (epoch + timedelta(seconds=seconds)).isoformat()
+
+    through = 48 * 3600
+    data = {'summary': {}, 'updated_at': iso(through*3), 'raw_capture_start': iso(-86400),
+            'routes': [{'path': '/legacy', 'address': 'y', 'legacy_404_observations': 1},
+                       {'path': '/p', 'address': 'w', 'first_seen': iso(0)}],
+            'crawlers': [{'id': c, 'kind': 'x'} for c in ('first', 'lead', 'late')],
+            'encounters': []}
+    empty = opening(data, body, {})
+    assert not empty['encounters'] and not empty['crawlers']
+    assert [r['path'] for r in empty['routes']] == ['/legacy']
+    for visitor, t in [('first', 0), ('lead', through+1800), ('lead', through+1800+8*3600),
+                       ('lead', through+1800+16*3600+1), ('late', through+1801)]:
+        data['encounters'].append({'path': '/p', 'bait_address': 'w', 'crawler': visitor, 't': iso(t)})
+    result = opening(data, body, {})
+    assert [e['t'] for e in result['encounters']] == [e['t'] for e in data['encounters'][:3]]
+    assert result['opening']['totals']['x'] == 3 and result['opening']['throughSeconds'] == through
+
+
 def witness(body, common, operations):
     common['validate_anatomy'](body)
     body = Path(body)
@@ -142,6 +165,7 @@ def witness(body, common, operations):
             continue
         raise AssertionError(f'Crawlerbait accepted changed projection {key}')
     module = _load(body)
+    _witness_opening(module['opening_projection'], body)
     report = module['validate_body'](body, common)
     with tempfile.TemporaryDirectory(prefix='crawlerbait-source-witness-') as temporary:
         copied = Path(temporary) / 'body'
@@ -168,7 +192,11 @@ def integration(body, capabilities):
     for route in ('crawlerbait/index.html', 'crawlerbait/state.json'):
         assert route in capabilities['public_files'], 'Crawlerbait machine-facing static hub missing'
         assert (capabilities['artifact'] / route).is_file(), 'Crawlerbait static reef was not secreted into artifact'
+    openings = list((capabilities['artifact'] / 'assets').glob('*/site-organism-crawlerbait-opening.json'))
+    assert len(openings) == 1, 'Crawlerbait opening was not secreted into its artifact'
     commands = [
+        ['node', str(body / 'z/opening.test.cjs'), str(capabilities['recursive_fold']),
+         str(capabilities['navigation']), str(openings[0])],
         [sys.executable, str(body / 'y/path_privacy.py')],
         [sys.executable, str(body / 'y/migrate_path_privacy.py'), '--self-test'],
         ['node', str(body / 'z/render.test.cjs'), str(capabilities['recursive_fold']),

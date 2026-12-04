@@ -314,9 +314,10 @@ def _owner_build(site):
     module = _load_build_member(site, hook['module'])
     if not callable(module.get('validate')):
         raise ValueError(f"{site['id']}: owner build must expose validate")
-    if 'derive' in module and not callable(module['derive']):
-        raise ValueError(f"{site['id']}: owner derive is not callable")
-    return {key: module[key] for key in ('validate', 'derive') if key in module}
+    for key in ('derive', 'opening_projection'):
+        if key in module and not callable(module[key]):
+            raise ValueError(f"{site['id']}: owner {key} is not callable")
+    return {key: module[key] for key in ('validate', 'derive', 'opening_projection') if key in module}
 
 
 def witness_site_build(site):
@@ -425,6 +426,9 @@ def discover_sites():
         owner = _owner_build(data)
         if owner is not None:
             owner['validate'](projection, site_dir, _build_common())
+        opening = owner.get('opening_projection') if owner else None
+        if opening and feed_preview is None:
+            raise ValueError(f"{data['id']}: an opening projection requires a separate feed")
         found.append({
             **data,
             'address': address,
@@ -433,6 +437,7 @@ def discover_sites():
             'projection_data': projection,
             'projection_path': projection_path,
             'feed_preview_data': feed_preview,
+            'opening_projection': opening,
             'renderer_path': renderer_path,
             'style_path': style_path,
             'ui_grid_path': ui_grid_path,
@@ -472,6 +477,11 @@ def site_projections(sites=None):
 def site_feed_urls(bundle, sites=None):
     return {s['id']: f'assets/{bundle}/site-{_slug(s["id"])}-feed.json'
             for s in (discover_sites() if sites is None else sites) if s['feed_preview_data'] is not None}
+
+
+def site_opening_feed_urls(bundle, sites=None):
+    return {s['id']: f'assets/{bundle}/site-{_slug(s["id"])}-opening.json'
+            for s in (discover_sites() if sites is None else sites) if s['opening_projection']}
 
 
 def site_ui_grids(sites=None):
@@ -553,6 +563,12 @@ def asset_sources(sites=None, dependencies=None, template_sources=None):
     for site in sites:
         if site['feed_preview_data'] is not None:
             out[f'site-{_slug(site["id"])}-feed.json'] = site['projection_path']
+        if site['opening_projection']:
+            opening = site['opening_projection'](site['projection_data'], site['site_dir'], _build_common())
+            if not isinstance(opening, dict) or not opening:
+                raise ValueError(f"{site['id']}: invalid opening projection")
+            out[f'site-{_slug(site["id"])}-opening.json'] = json.dumps(
+                opening, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')
     for name,source in dependency_asset_sources(dependencies).items():
         if name in out:
             raise ValueError(f'Display dependency asset collides with membrane asset: {name}')
@@ -577,6 +593,9 @@ def json_transport(data):
 def _asset_bytes(sources):
     assets = {}
     for name, source in sources.items():
+        if isinstance(source, bytes):
+            assets[name] = source
+            continue
         if not source.is_file():
             raise ValueError(f'missing membrane dependency: {source.relative_to(ROOT)}')
         data = source.read_bytes()
@@ -636,6 +655,7 @@ def render(sites=None, *, bundle=None, template_sources=None, dependencies=None)
         '/*__SITE_REGISTRY__*/': _enc(site_mounts(sites)),
         '/*__SITE_PROJECTIONS__*/': _enc(site_projections(sites)),
         '/*__SITE_FEED_URLS__*/': _enc(site_feed_urls(bundle, sites)),
+        '/*__SITE_OPENING_FEED_URLS__*/': _enc(site_opening_feed_urls(bundle, sites)),
         '/*__SITE_UI_GRIDS__*/': _enc(site_ui_grids(sites)),
         '/*__DISPLAY_UI_GRIDS__*/': _enc({
             'membrane': json.loads((DISPLAY/'w'/'wz'/'membrane-grid.json').read_text(encoding='utf-8')),
