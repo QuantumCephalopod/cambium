@@ -12,9 +12,26 @@ const registration = 'modules.set(id,Object.freeze(';
 assert.equal(source.split(registration).length, 2, 'renderer registration hook');
 function openRenderer() {
   const scope = {SSSDisplayNavigation: require(path.resolve(navigation)), performance};
-  const expose = 'globalThis.probe={SIM,CAM,body,step,resetTo,opticalMoment:typeof opticalMoment==="function"&&opticalMoment};';
+  const expose = 'globalThis.probe={SIM,CAM,body,step,resetTo,occupiedMicro,movingMicro,opticalMoment:typeof opticalMoment==="function"&&opticalMoment};';
   vm.runInNewContext(source.replace(registration, expose + registration), scope);
   return {...scope.probe, law: scope.SSSInterlocutorModules.get('organism:crawlerbait')._law};
+}
+
+// World support, not the last or next recorded place, locates a shared Mikro.
+{
+  const {occupiedMicro,movingMicro}=openRenderer(),nav=require(path.resolve(navigation));
+  const leaf={count:1},branch=()=>({count:4,children:Object.fromEntries(nav.GENES.map(g=>[g,leaf]))});
+  const tree={count:16,children:Object.fromEntries(nav.GENES.map(g=>[g,branch()]))};
+  const cells=occupiedMicro(tree,'');
+  const at=(p,from='zz',next=p)=>({p,reached:0,seg:0,dist:0,S:{wps:[{a:from}],cum:[0,1],pts:[p,next]}});
+  const w=nav.cellTet('w'),between=w[0].map((x,i)=>(x+w[1][i])/2),wx=nav.centroid(nav.cellTet('wx'));
+  assert.equal(movingMicro(at(wx,'zz'),cells),'wx','walking through a different occupied cell');
+  assert.equal(movingMicro(at(between,'yy',wx),cells),'wx','actual outgoing segment resolves a shared vertex');
+  assert.equal(movingMicro(at(between),cells),'','an ambiguous shared vertex is not assigned');
+  assert.equal(movingMicro(at([0,0,0]),cells),'','the central empty octahedron is not an invented cell');
+  delete tree.children.w.children.x;
+  assert.equal(movingMicro(at(wx),occupiedMicro({...tree},'')),'','unoccupied address cannot be entered');
+  assert.equal(occupiedMicro(tree,'ww').cells.length,0,'a terminal offers no invented inward addresses');
 }
 
 // Two actual walking sessions contact the same place. Only the camera differs.

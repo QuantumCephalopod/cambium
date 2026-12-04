@@ -1,6 +1,5 @@
 """Independent source/refusal evidence and existing Crawlerbait-local suites."""
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -129,25 +128,31 @@ def _refusal_cases(body, common, validate_body):
 
 
 def _witness_opening(opening, body):
-    epoch = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    def iso(seconds):
-        return (epoch + timedelta(seconds=seconds)).isoformat()
-
-    through = 48 * 3600
-    data = {'summary': {}, 'updated_at': iso(through*3), 'raw_capture_start': iso(-86400),
-            'routes': [{'path': '/legacy', 'address': 'y', 'legacy_404_observations': 1},
-                       {'path': '/p', 'address': 'w', 'first_seen': iso(0)}],
-            'crawlers': [{'id': c, 'kind': 'x'} for c in ('first', 'lead', 'late')],
-            'encounters': []}
+    data = {'summary': {}, 'source': 'crawlerbait/x/state.json',
+            'routes': [{'path': '/', 'address': 'y', 'href': '/crawlerbait/bait/',
+                        'legacy_404_observations': 1},
+                       {'path': '/p', 'address': 'w', 'href': '/crawlerbait/bait/p/'}],
+            'crawlers': [{'id': 'a', 'kind': 'x'}], 'encounters': []}
     empty = opening(data, body, {})
-    assert not empty['encounters'] and not empty['crawlers']
-    assert [r['path'] for r in empty['routes']] == ['/legacy']
-    for visitor, t in [('first', 0), ('lead', through+1800), ('lead', through+1800+8*3600),
-                       ('lead', through+1800+16*3600+1), ('late', through+1801)]:
-        data['encounters'].append({'path': '/p', 'bait_address': 'w', 'crawler': visitor, 't': iso(t)})
-    result = opening(data, body, {})
-    assert [e['t'] for e in result['encounters']] == [e['t'] for e in data['encounters'][:3]]
-    assert result['opening']['totals']['x'] == 3 and result['opening']['throughSeconds'] == through
+    assert empty['sessions'] == [] and len(empty['places']) == 2 and len(empty['beings']) == 1
+    for t, visitor, path, address in [
+        ('2026-01-01T00:00:00Z', 'a', '/p', 'w'), ('2028-01-01T00:00:00Z', 'a', '/', 'y'),
+        ('2026-01-01T00:00:00.123Z', 'a', '/p', 'w')]:
+        data['encounters'].append({'t': t, 'crawler': visitor, 'path': path, 'bait_address': address})
+    packed = opening(data, body, {})
+    assert packed['elapsedMs'] == [0, 123, 730*86400000]
+    assert packed['sessions'] == [[0,0,2],[0,2,3]] and packed['receipts'] == {0:'/crawlerbait/bait/'}
+    data['encounters'][0].update(crawler='unjoined',method='POST',status=201,source_file='private-carrier',source_index=91)
+    fallback = opening(data, body, {})
+    assert fallback['format']=='crawlerbait-legacy-display-v1' and fallback['records'][0][1]=='unjoined'
+    assert fallback['records'][0][-1]==1 and 'private-carrier' not in json.dumps(fallback)
+    data['routes'][0]['address']=data['routes'][1]['address']
+    try:
+        opening(data, body, {})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('ambiguous final addresses were admitted')
 
 
 def witness(body, common, operations):
@@ -202,6 +207,7 @@ def integration(body, capabilities):
         ['node', str(body / 'z/render.test.cjs'), str(capabilities['recursive_fold']),
          str(capabilities['navigation']), str(capabilities['ui_grid'])],
         ['node', str(body / 'z/microscope.test.cjs'), str(capabilities['navigation'])],
+        [sys.executable, str(body / 'z/address_evidence.test.py'), str(openings[0])],
     ]
     grid_test = """const assert=require('node:assert/strict'),fs=require('node:fs'),G=require(process.argv[1]);
 const manifest=JSON.parse(fs.readFileSync(process.argv[2]+'/site.json'));

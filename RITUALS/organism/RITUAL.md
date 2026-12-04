@@ -1,7 +1,7 @@
 ---
 name: cambium
 description: "Local ritual receptor for the cambium website organism: preserve its host phenotype, differentiated Display child organ, lifecycle shell, publication membrane, and substrate-invariant HOME/_feed dance."
-version: "1.22"
+version: "1.23"
 ---
 
 # CAMBIUM ORGANISM RITUAL — local root
@@ -101,7 +101,7 @@ The two publication writers share one artifact-carriage operation. The only admi
 
 The base Display membrane remains generated from Population anatomy. Site-holons may additionally carry an optional identity-owned `public/` subtree when locally earned. The generic `y/site-public.py` wrapper combines those static bytes with the base membrane while refusing path escape, symlinks, reserved Display namespaces and cross-site collisions. The wrapper transports bytes only; it never interprets site-local route meaning.
 
-A site with a deferred feed may publish a source-owned opening beside its complete public feed. The generic publication builder places both under the same content-addressed asset generation. The owning site determines coverage and source equivalence. Display consumes the published references.
+A site with a deferred feed may publish a source-owned opening beside its complete public feed. The generic publication builder places both under the same content-addressed asset generation. Sites may also publish immutable, separately addressed detail in their own asset namespace. Hash the bytes into the same generation and validate asset names and collisions at publication. The owner determines coverage, the address-to-detail relation and source equivalence. Display consumes the published references.
 
 Mechanical witness path for the complete current public artifact is:
 

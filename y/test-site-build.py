@@ -328,6 +328,24 @@ def integration(body, capabilities):
             else:
                 self.assertNotEqual(opening, previous)
 
+    def test_owner_detail_bytes_address_the_whole_bundle(self):
+        public = self.publication_fixture()
+        owner = self.site / 'owned.py'
+        original = owner.read_text()
+        for value in (1, 2):
+            owner.write_text(original + f'\ndef detail_assets(data, body, common):\n    return {{"local": [{value}]}}\n')
+            files = public.artifact_files()
+            attachment, = [name for name in files if name.endswith('-detail/local.json')]
+            self.assertEqual(json.loads(files[attachment]), [value])
+            self.assertNotIn(attachment.encode(), files['index.html'])
+            if value == 1:
+                previous = attachment
+            else:
+                self.assertNotEqual(attachment, previous)
+        owner.write_text(original + '\ndef detail_assets(data, body, common):\n    return {"../outside": 7}\n')
+        with self.assertRaisesRegex(ValueError, 'invalid detail asset key'):
+            public.artifact_files()
+
     def test_publication_reacquires_relocated_body_and_refuses_static_collisions(self):
         public = self.publication_fixture()
         first = public.artifact_files()

@@ -20,6 +20,28 @@
       if(!(typeof count==='bigint'?count>0n:Number.isSafeInteger(count)&&count>0))throw new TypeError('exact positive fold count required');
       return own({count,value,children:null});
     }
+    // The acquired owner supplies the exact count without opening the population.
+    // Checking a descendant's generation never resolves that descendant.
+    function deferred(read){
+      if(typeof read!=='function')throw new TypeError('fold summary reader required');
+      let summary;
+      function resolve(){
+        if(summary)return summary;
+        const source=read(),count=source?.count;
+        if(!(typeof count==='bigint'?count>=0n:Number.isSafeInteger(count)&&count>=0))throw new TypeError('exact nonnegative fold count required');
+        const handles=source.children;
+        let children=null;
+        if(handles!=null){
+          children={};
+          for(const g of GENES){const child=handles[g];check(child);children[g]=child}
+          Object.freeze(children);
+        }
+        summary={count,value:children?null:source.value??null,children};
+        read=null;
+        return summary;
+      }
+      return own({get count(){return resolve().count},get value(){return resolve().value},get children(){return resolve().children}});
+    }
     function branch(children){
       const big=GENES.some(g=>typeof children[g].count==='bigint');let count=big?0n:0;
       for(const g of GENES)count+=big?BigInt(children[g].count):children[g].count;
@@ -69,7 +91,7 @@
       }
       return {root:result,terminals,visited,container};
     }
-    return Object.freeze({empty,leaf,replace,at,view});
+    return Object.freeze({empty,leaf,deferred,replace,at,view});
   }
   return Object.freeze({GENES,create});
 });

@@ -1,10 +1,9 @@
 """Crawlerbait owns projection acceptance and its explicit full-source witness."""
-from collections import defaultdict
-from datetime import datetime
-from math import floor, inf
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import json
+import re
 
 
 def _local_module(body, member):
@@ -25,92 +24,129 @@ def validate(data, body, common):
     return data
 
 
-# Opening time is measured from the first encounter that can enter the walk.
-# LEAD and SESSION_GAP mirror the renderer's public walk law in render.js.
-OPENING_SECONDS = 48 * 3600
-LEAD = 1800
-SESSION_GAP = 8 * 3600
-
-
-def _time(value):
+def _epoch(value):
+    if not isinstance(value, str):
+        return None
     try:
-        return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
-    except (AttributeError, ValueError):
-        return inf
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        delta = dt.astimezone(timezone.utc)-datetime(1970,1,1,tzinfo=timezone.utc)
+        return (delta.days*86400+delta.seconds)*1000+delta.microseconds//1000
+    except (ValueError, OverflowError):
+        return None
 
 
-def _walk_address(value):
-    return isinstance(value, str) and bool(value) and all(gene in 'wxzy' for gene in value)
+def _event_act(event):
+    try:
+        status = float(event.get('status') or 0)
+    except (ValueError, TypeError):
+        status = 0
+    read = str(event.get('method') or '').upper() in ('GET','HEAD','OPTIONS')
+    if not read and 0 < status < 300:
+        return 1
+    return 2 if not read or 400 <= status < 500 else 0
+
+
+def _legacy_replay(data):
+    # Older projections can have an unjoined event or a waypoint at an earlier
+    # address. Preserve those display inputs without publishing capture rows.
+    routes, crawlers = data['routes'], data['crawlers']
+    places = {r['path']: i for i,r in enumerate(routes)}
+    beings = {c['id']: i for i,c in enumerate(crawlers)}
+    def fields(row, keys):
+        return {k:row[k] for k in keys if k in row}
+    return {'format':'crawlerbait-legacy-display-v1',
+            **fields(data, ('source','summary','updated_at','raw_capture_start','raw_capture_end')),
+            'routes':[fields(r,('path','address','href','first_seen','legacy_404_observations')) for r in routes],
+            'crawlers':[fields(c,('id','kind','events','genome')) for c in crawlers],
+            'records':[[e.get('t'), beings.get(e.get('crawler'),e.get('crawler')),
+                        places.get(e.get('path'),e.get('path')), e.get('bait_address'),_event_act(e)]
+                       for e in data['encounters']]}
 
 
 def opening_projection(data, body, common):
-    encounters = data['encounters']
-    groups = defaultdict(list)
-    times = [_time(e.get('t')) for e in encounters]
-    for i, e in enumerate(encounters):
-        if times[i] < inf and _walk_address(e.get('bait_address')):
-            groups[e.get('crawler')].append(i)
-    t0 = min((times[i] for group in groups.values() for i in group), default=inf)
-    cutoff = t0 + OPENING_SECONDS if t0 < inf else _time(data.get('raw_capture_start') or data.get('updated_at'))
-    keep = {i for i, t in enumerate(times) if t < inf and t <= cutoff}
-    for group in groups.values():
-        previous = -inf
-        for i in sorted(group, key=times.__getitem__):
-            t = floor(times[i] - t0 + 0.5)
-            if t - previous > SESSION_GAP and t > OPENING_SECONDS + LEAD:
-                break
-            keep.add(i)
-            previous = t
+    """Publish all-time renderer indexes; capture receipts belong to their Baits."""
+    routes, crawlers = data['routes'], data['crawlers']
+    def birth_key(r):
+        t = _epoch(r.get('first_seen'))
+        if r.get('legacy_404_observations', 0) > 0:
+            return (0, 0)
+        return (1, t) if t else (2, 0)
+    routes = sorted(routes, key=birth_key)
+    by_path = {r['path']: i for i, r in enumerate(routes)}
+    by_id = {c['id']: i for i, c in enumerate(crawlers)}
+    if len(by_path)!=len(routes) or len(by_id)!=len(crawlers):
+        raise ValueError('Crawlerbait replay needs distinct public identities')
+    if any(not isinstance(r.get('address'), str) or not re.fullmatch('[wxzy]+', r['address']) for r in routes):
+        return _legacy_replay(data)
+    if len({r['address'] for r in routes})!=len(routes):
+        raise ValueError('Crawlerbait replay needs distinct final addresses')
+    rows, visits = [[] for _ in crawlers], [[] for _ in routes]
+    first = None
+    for order, e in enumerate(data['encounters']):
+        t, ri, bi = _epoch(e.get('t')), by_path.get(e.get('path')), by_id.get(e.get('crawler'))
+        if t is None or ri is None or bi is None or routes[ri]['address'] != e.get('bait_address'):
+            return _legacy_replay(data)
+        first = t if first is None else min(t, first)
+        act = _event_act(e)
+        fed, probed = act==1, act==2
+        rows[bi].append((t, order, ri, fed, probed))
 
-    # A walker can already be heading towards a place whose birth is tomorrow.
-    # Its first visible address depends on the longest prefix shared with any
-    # earlier place. Carry one such earlier route and all simultaneous candidates
-    # so the native growth law resolves ties in exactly its usual locale order.
-    needed = {encounters[i].get('path') for i in keep}
-    by_time = defaultdict(list)
-    earliest = {}
-    routes = [r for r in data['routes'] if _walk_address(r.get('address'))]
-    births = {}
-    for r in routes:
-        birth = -inf if r.get('legacy_404_observations', 0) > 0 else (_time(r.get('first_seen')) or inf)
-        births[r['path']] = birth
-        by_time[birth].append(r)
-        a = r['address']
-        for n in range(1, len(a) + 1):
-            prefix = a[:n]
-            if prefix not in earliest or birth < earliest[prefix][0]:
-                earliest[prefix] = (birth, r['path'])
-    wanted = {r['path'] for r in routes if births[r['path']] <= cutoff}
-    for r in routes:
-        path, a = r['path'], r['address']
-        if path not in needed or births[path] <= cutoff:
+    first = first or 0
+    times, places, beings, sessions = [], [], [], []
+    for bi, group in enumerate(rows):
+        c = crawlers[bi]
+        group.sort(key=lambda row: row[0])
+        start = len(times)
+        feeder = prober = None
+        previous = None
+        for t, order, ri, fed, probed in group:
+            slot = len(times)
+            elapsed = t-first
+            second = (elapsed+500)//1000
+            if previous is None or second-previous > 8*3600:
+                sessions.append([second, bi, slot, slot+1])
+            else:
+                sessions[-1][3] = slot+1
+            previous = second
+            if fed and feeder is None:
+                feeder = slot
+            if probed and prober is None:
+                prober = slot
+            times.append(elapsed)
+            places.append(ri)
+            visits[ri].append((t, order, slot))
+        beings.append([c['id'], c.get('kind'), c.get('genome'), c.get('events'), start, len(times), feeder, prober])
+    sessions.sort(key=lambda row: row[0])
+    for group in visits:
+        group.sort()
+    # Children of a prefix keep the birth ordinals of its original places.
+    # A sole all-time occupant terminates the branch. Ordinals within a clock
+    # tie are not an ordering claim; an entering walk resolves that tie locally.
+    branches = {}
+    todo = [('', list(range(len(routes))))]
+    while todo:
+        prefix, members = todo.pop()
+        if prefix and len(members)==1:
             continue
-        birth = births[path]
-        wanted.update(peer['path'] for peer in by_time[birth] if peer['address'][:1] == a[:1])
-        for n in range(len(a), 0, -1):
-            witness_time, witness_path = earliest[a[:n]]
-            if witness_time < birth:
-                wanted.add(witness_path)
-                break
-
-    def fields(row, keys):
-        return {k: row[k] for k in keys if k in row}
-
-    ids = {encounters[i].get('crawler') for i in keep}
-    totals = dict.fromkeys('wxzy', 0)
-    for c in data['crawlers']:
-        kind = c.get('kind')
-        totals[kind if kind in totals else 'x'] += 1
+        groups, digits = {}, []
+        for ordinal in members:
+            a = routes[ordinal]['address']
+            if not isinstance(a,str) or len(prefix)>=len(a) or a[len(prefix)] not in 'wxzy':
+                raise ValueError('Crawlerbait replay needs valid, prefix-free final addresses')
+            digit = a[len(prefix)]
+            digits.append(digit)
+            groups.setdefault(digit, []).append(ordinal)
+        branches[prefix] = ''.join(digits)
+        todo.extend((prefix+gene, group) for gene, group in groups.items())
     return {
-        **fields(data, ('source', 'updated_at', 'summary', 'raw_capture_start', 'raw_capture_end')),
-        'opening': {'throughSeconds': OPENING_SECONDS, 'totals': totals},
-        'routes': [fields(r, ('path', 'address', 'href', 'first_seen', 'legacy_404_observations'))
-                   for r in routes if r['path'] in wanted],
-        'crawlers': [{**fields(c, ('id', 'kind', 'genome')),
-                      'events': c.get('events') or len(groups.get(c['id'], ()))}
-                     for c in data['crawlers'] if c['id'] in ids],
-        'encounters': [fields(encounters[i], ('t', 'path', 'bait_address', 'crawler', 'method', 'status'))
-                       for i in sorted(keep)],
+        'format': 'crawlerbait-index-v2',
+        **{k: data[k] for k in ('source','summary','updated_at','raw_capture_start','raw_capture_end') if k in data},
+        'origin': first, 'places': [[r['path'], r['address'], r.get('first_seen'), r.get('legacy_404_observations')] for r in routes],
+        'receipts': {i:r.get('href') for i,r in enumerate(routes) if r.get('href') != '/crawlerbait/bait'+r['path']+'/'},
+        'beings': beings, 'elapsedMs': times, 'placeByEvent': places,
+        'visits': [[slot for _,_,slot in group] for group in visits],
+        'sessions': [[bi,start,end] for _,bi,start,end in sessions],
+        'branches': branches,
     }
 
 
@@ -323,3 +359,7 @@ def validate_body(body, common):
         check({p.name for p in locus.iterdir()}=={'bait.json'},f'Crawlerbait bait-space locus {locus.name} contains non-bait tissue')
 
     return {'checks': count, 'traffic_captures': len(raw_captures)}
+
+
+def detail_assets(data, body, common):
+    return _local_module(body, 'z/address_evidence.py')['detail_assets'](data, body, common)

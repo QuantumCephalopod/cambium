@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.24"
+version: "5.26"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -337,8 +337,12 @@ At a fixed replay instant, zoom preserves each Being’s world position, contact
 
 At coarse resolution, each Being contributes its anatomical density and complex phase at its own position. Nearby contributions can read as one drop. As the camera resolves a Being, the same optical spread applies to its authored material points and their contribution grows continuously. The recursive Bait-to-Being size relation sets the world scale. The four kinds retain their own anatomy. The owner regression in `z/microscope.test.cjs` witnesses the walk and material through the normal Crawlerbait validation.
 
-## First visit to the Reef — 2026-12-04
+## Replay clock and spatial resolution — 2026-12-04
 
-At publication, derive a working opening from the public projection. Its time origin is the first valid dated encounter. Preserve the initial places, historical address splits, actual moving Beings, walk lookahead, and global population denominators. The opening covers the first 48 replay hours. Carry already-admitted walks and their address dependencies through that horizon. Scope this duration to replay time. The number of records and bytes depends on the admitted source.
+The complete recorded clock belongs to the site. On entry, play, pause, rate, direct seek and rewind operate across its whole published range. Elapsed replay time never requests a wider feed or holds the clock for transport. The fixed first-48-hour opening from the earlier staging return was withdrawn after the Navigator’s correction.
 
-Entering from the overview or a direct link consumes the same owner-produced opening through Display. Replay and its controls work on receipt. Both ordinary playback reaching the end of coverage and a seek beyond coverage request complete history. While the request is pending the opening stays usable, including a return to a covered instant. On success a seek goes to its requested instant and continuous play carries the current walks forward. On failure expose a retry. Late arrival respects the currently mounted site, generation and latest intent. Preserve full public source and established replay semantics. Allocate simulation and lens splat capacity as geometry is needed. Measure a first visit with a fresh browser from the actual overview click to a populated Reef that responds to input.
+At publication, derive a replay index from the complete public source. It carries the encounter times and place references, Being and walk ranges, visit order, and address subdivisions needed by the existing dynamics. At a chosen instant the renderer resolves the occupied historical field, materializes candidate walks and their earned facts, and builds the visit history of a queried place on demand. Check arbitrary seeks and rewind against the full-source renderer, including actual positions, splats, address splits and visit counts. The index itself still scales with the source population.
+
+The witness is macro. Its focused address shares that macro level. Its four constituents are meso and their sixteen constituents are micro. Meta supplies the ground through the background. If the currently drawn material of several Beings shares a realized micro address, entering it focuses that address as a whole. Further contact resolves its constituents. Use the actual walk and occupied field cells to establish membership. A gap or unresolved overlap supplies no new address. Camera navigation and its return preserve the selected instant while paused. A visit accumulated at a place and the material carried by a moving Being retain their respective meanings.
+
+The provenance disclosure of a particular Bait reads the immutable evidence of its canonical address group. Its local encounter rows carry the original timestamp, method, status and source capture references where present. Read that Bait's own rows at the current clock. Changing playback time does not acquire another packet. Keep the complete canonical publication independently available. Verify cold entry, physical contact and actual source transfers in a browser before making a claim about per-view acquisition.

@@ -558,6 +558,10 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     return best||frontTile;
   }
   function contactAt(x,y,rect){
+    if(typeof module?.fieldContact==='function'){
+      const focus=container(),path=module.fieldContact({x,y,container:focus});
+      if(typeof path==='string'&&path.length>focus.length&&path.startsWith(focus)&&N.addressRecord(structure,path))return {kind:'address',path};
+    }
     const point=hasPoints?hitPoint(x,y,rect):null;if(point)return {kind:'point',point};
     const body=hitBody(x,y,rect);if(body)return {kind:'body',id:body};
     const path=hitChild(x,y,rect);return path?{kind:'cell',path}:null;
@@ -570,7 +574,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     if(contact.kind==='body'){
       const B=BODIES.get(contact.id);if(!B?.active){trace.clear();return}
       trace.tetra(N.V0.map(v=>project(v.map((x,j)=>B.pos[j]+x*B.place.k),r)),r.width,r.height,B.id);
-    }else if(contact.kind==='cell'){
+    }else if(contact.kind==='cell'||contact.kind==='address'){
       const a=N.addressRecord(structure,contact.path);if(!a){trace.clear();return}
       trace.tetra(a.tet.map(p=>project(p,r)),r.width,r.height,contact.path);
     }else{
@@ -1127,7 +1131,9 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
         const r=canvas.getBoundingClientRect(),hit=contactAt(e.clientX-r.left,e.clientY-r.top,r);
         clickContacts.push(!hit);clickContacts=clickContacts.slice(-2);
         if(touchReturn.contact(e,!hit)){clickContacts=[];dispatchEvent(new CustomEvent('sss:outside-doubleclick',{detail:{id}}))}
-        if(hit?.kind==='body')enterBody(hit.id,{x:e.clientX,y:e.clientY});
+        if(hit?.kind==='address'){
+          if(descendTo(hit.path,'contact:'+id))module.activateFieldPoint?.({point:hit,field:api});
+        }else if(hit?.kind==='body')enterBody(hit.id,{x:e.clientX,y:e.clientY});
         else if(hit?.kind==='point'&&hit.point.rec.pool)descendTo(hit.point.rec.path,'pool:'+id);
         else if(hit?.kind==='point')selectPoint(hit.point.rec.spec.id,true);
         else if(hit?.kind==='cell')descendTo(hit.path,'descent:'+id);
