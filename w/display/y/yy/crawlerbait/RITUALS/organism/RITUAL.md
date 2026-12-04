@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.23"
+version: "5.24"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -196,7 +196,7 @@ Baits are field content; Beings are content of those places. Two successive two-
 
 Riff/Reef carries actual geography. Beings is a distinct explanatory arrangement of the four kinds, with counts from unique visitors' earned prefixes on the same clock. Its representative bodies do not relocate recorded encounters. Type labels belong only to that arrangement. Crawlerbait remains the proper name in both languages. Short place names and current encounter counts are the default; full public paths and receipts are disclosed on request.
 
-Each earned visit contributes an opaque-genome-shaped unit to its place. Four equal-rank children compose a parent; their complex phases and shape coefficients add. The base-four forest retains every incomplete group, and a prefix query admits no future visit. A place prepares its composition index only on first resolution. Sculptures stay inside the current address cell and become more complex within its bounded span. The small 1/4/7/16 visual derivation is `_root/visit-growth-derivation-20261026.svg`, from actual admitted source events through the real Goo/Ink programs. This is presentation tissue, not a second semantic address tree.
+Each earned visit contributes an opaque-genome-shaped unit to its place. Four equal-rank constituents compose a whole. Their complex components and shape coefficients add. The base-four forest retains every incomplete group, and a prefix query admits no future visit. A place prepares its composition index only on first resolution. Sculptures stay inside the current address cell and become more complex within its bounded span. The small 1/4/7/16 visual derivation is `_root/visit-growth-derivation-20261026.svg`, from actual admitted source events through the real Goo/Ink programs. This is presentation tissue, not a second semantic address tree.
 
 At rest, the explanation inhabits an outward-facing triangular opening of the addressed tetrahedron's negative octahedron. The normal Reef keeps its whole frame. Where the complete opening sentence fits, it stays available at its source reading size; a smaller opening offers direct reading contact. The site’s reading control remains reachable when the projection supplies too little exposed area for that contact. Both controls enter the same reading encounter. The four authored paragraphs stay in order in the selected language and the visitor scrolls, touches or keys through them at their own pace. Their ink may have local contrast support. The source words occupy the visible opening clear of the actual local and shared controls.
 
@@ -209,6 +209,14 @@ The actual field entry and `shader.snapshot` supply the current container's two-
 The public projection is still acquired and indexed in full. The publisher removes only JSON structural whitespace for transport, preserving source facts and generation identity. Session edge geometry is prepared on its first temporal admission and retained, rather than preparing every future walk before the first frame. These reduce measured bytes and initial CPU work; they do not bound total source memory, eventual history preparation, remote-network latency or physical browser/GPU performance. Those measured native limits remain explicit in HOME; they are not a personal visitor-acceptance gate or an automatic obligation to acquire source parcels.
 
 The enclosing witness invokes `node <body>/z/render.test.cjs <recursive-fold> <navigation> <ui-grid>`, lending the capability explicitly so relocation needs no owner-internal host path. `z/render.test.cjs` witnesses exact real source at replay/rewind times, every small fixture birth (including simultaneous collisions), shared siblings, no flat-population query, fresh generation acquisition and unchanged-clock snapshot reuse. Exponentially increasing populations must leave overview visits constant; descent adds only its resolved spine. Source-exact fine placement and actual shared field transports are separate evidence. This earns only Cambium's work-locality distinction and Display's specimen-neutral folded-point coupling; Crawlerbait summaries and replay grammar remain here.
+
+## Composing a historical place lens
+
+The witness at the screen is Macro. The address in focus is its Macro counterpart. An address refines into constituent addresses in the same spatial frame. Composition describes what makes up a whole. A recorded visit, a Being crossing a place, and the ground indicated by a Lot each express their own relation. Meta can act through the background. The background and the selected address have distinct roles.
+
+The place-lens experiment in `z/lot-lens.witness.cjs` accepts an empty output directory and the Display navigation module, with an optional UTC instant and focus address. It uses the owner's existing visit composition and the spatial addresses valid at that instant. Its fixed footprint covers the focus, four immediate constituents and sixteen finer constituents. Each record contains the place count, exact distinct Being count, visit count, two complex components and four form sums. Keep strength through composition. Count distinct Beings across the actual union. A closed or unrealized constituent has no displayed interior. `z/lot-lens.browser.witness.py` opens the sample packets over HTTP and compares an inward shift against a directly prepared window.
+
+This experiment witnesses numeric place states and their bounded transport. The current visitor renderer still acquires the complete projection. Production adoption needs sparse persistent time lookup, exact replay and optical comparison, bounded Being movement, separate background information where required, and publication-generation consistency.
 
 ## Owner-local validation
 
