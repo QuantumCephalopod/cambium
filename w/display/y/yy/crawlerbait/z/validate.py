@@ -1,7 +1,5 @@
 """Crawlerbait owns projection acceptance and its explicit full-source witness."""
-from collections import defaultdict
 from datetime import datetime
-from math import floor, inf
 from pathlib import Path
 from types import SimpleNamespace
 import json
@@ -25,92 +23,57 @@ def validate(data, body, common):
     return data
 
 
-# Opening time is measured from the first encounter that can enter the walk.
-# LEAD and SESSION_GAP mirror the renderer's public walk law in render.js.
-OPENING_SECONDS = 48 * 3600
-LEAD = 1800
-SESSION_GAP = 8 * 3600
-
-
-def _time(value):
-    try:
-        return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
-    except (AttributeError, ValueError):
-        return inf
-
-
-def _walk_address(value):
-    return isinstance(value, str) and bool(value) and all(gene in 'wxzy' for gene in value)
-
-
 def opening_projection(data, body, common):
-    encounters = data['encounters']
-    groups = defaultdict(list)
-    times = [_time(e.get('t')) for e in encounters]
-    for i, e in enumerate(encounters):
-        if times[i] < inf and _walk_address(e.get('bait_address')):
-            groups[e.get('crawler')].append(i)
-    t0 = min((times[i] for group in groups.values() for i in group), default=inf)
-    cutoff = t0 + OPENING_SECONDS if t0 < inf else _time(data.get('raw_capture_start') or data.get('updated_at'))
-    keep = {i for i, t in enumerate(times) if t < inf and t <= cutoff}
-    for group in groups.values():
-        previous = -inf
-        for i in sorted(group, key=times.__getitem__):
-            t = floor(times[i] - t0 + 0.5)
-            if t - previous > SESSION_GAP and t > OPENING_SECONDS + LEAD:
-                break
-            keep.add(i)
-            previous = t
+    """Encode the renderer's entire source timeline in original publication order."""
+    routes, crawlers = data['routes'], data['crawlers']
+    places = {r['path']: i for i, r in enumerate(routes)}
+    beings = {c['id']: i for i, c in enumerate(crawlers)}
+    values = {}
+    def symbol(value):
+        if value not in values:
+            values[value] = len(values)
+        return values[value]
 
-    # A walker can already be heading towards a place whose birth is tomorrow.
-    # Its first visible address depends on the longest prefix shared with any
-    # earlier place. Carry one such earlier route and all simultaneous candidates
-    # so the native growth law resolves ties in exactly its usual locale order.
-    needed = {encounters[i].get('path') for i in keep}
-    by_time = defaultdict(list)
-    earliest = {}
-    routes = [r for r in data['routes'] if _walk_address(r.get('address'))]
-    births = {}
-    for r in routes:
-        birth = -inf if r.get('legacy_404_observations', 0) > 0 else (_time(r.get('first_seen')) or inf)
-        births[r['path']] = birth
-        by_time[birth].append(r)
-        a = r['address']
-        for n in range(1, len(a) + 1):
-            prefix = a[:n]
-            if prefix not in earliest or birth < earliest[prefix][0]:
-                earliest[prefix] = (birth, r['path'])
-    wanted = {r['path'] for r in routes if births[r['path']] <= cutoff}
-    for r in routes:
-        path, a = r['path'], r['address']
-        if path not in needed or births[path] <= cutoff:
-            continue
-        birth = births[path]
-        wanted.update(peer['path'] for peer in by_time[birth] if peer['address'][:1] == a[:1])
-        for n in range(len(a), 0, -1):
-            witness_time, witness_path = earliest[a[:n]]
-            if witness_time < birth:
-                wanted.add(witness_path)
-                break
+    # Repeated row fields are columns referencing the same public place, Being
+    # or literal. A historical noncanonical value remains literal at its row.
+    events = {key: [] for key in ('time', 'place', 'being', 'method', 'status', 'file', 'index')}
+    addresses = {}
+    previous_second = 0
+    for i, event in enumerate(data['encounters']):
+        t = event.get('t')
+        encoded_time = t
+        if isinstance(t, str) and len(t) == 20 and t.endswith('Z'):
+            try:
+                instant = datetime.fromisoformat(t.replace('Z', '+00:00'))
+                if instant.isoformat().replace('+00:00', 'Z') == t:
+                    second = int(instant.timestamp())
+                    encoded_time = second - previous_second
+                    previous_second = second
+            except ValueError:
+                pass
+        place = places.get(event.get('path'), event.get('path'))
+        if not isinstance(place, int) or routes[place].get('address') != event.get('bait_address'):
+            addresses[i] = event.get('bait_address')
+        events['time'].append(encoded_time)
+        events['place'].append(place)
+        events['being'].append(beings.get(event.get('crawler'), event.get('crawler')))
+        events['method'].append(symbol(event.get('method')))
+        events['status'].append(event.get('status'))
+        events['file'].append(symbol(event.get('source_file')))
+        events['index'].append(event.get('source_index'))
 
-    def fields(row, keys):
-        return {k: row[k] for k in keys if k in row}
-
-    ids = {encounters[i].get('crawler') for i in keep}
-    totals = dict.fromkeys('wxzy', 0)
-    for c in data['crawlers']:
-        kind = c.get('kind')
-        totals[kind if kind in totals else 'x'] += 1
+    # The receipt is owned by the route. Apply its common spelling only where
+    # the source matches it exactly, keeping exceptions (including the root).
+    receipts = {i: r.get('href') for i, r in enumerate(routes)
+                if r.get('href') != '/crawlerbait/bait' + r['path'] + '/'}
     return {
-        **fields(data, ('source', 'updated_at', 'summary', 'raw_capture_start', 'raw_capture_end')),
-        'opening': {'throughSeconds': OPENING_SECONDS, 'totals': totals},
-        'routes': [fields(r, ('path', 'address', 'href', 'first_seen', 'legacy_404_observations'))
-                   for r in routes if r['path'] in wanted],
-        'crawlers': [{**fields(c, ('id', 'kind', 'genome')),
-                      'events': c.get('events') or len(groups.get(c['id'], ()))}
-                     for c in data['crawlers'] if c['id'] in ids],
-        'encounters': [fields(encounters[i], ('t', 'path', 'bait_address', 'crawler', 'method', 'status'))
-                       for i in sorted(keep)],
+        'format': 'crawlerbait-replay-v1',
+        **{k: data[k] for k in ('source', 'updated_at', 'summary', 'raw_capture_start', 'raw_capture_end')
+           if k in data},
+        'places': [[r.get(k) for k in ('path', 'address', 'first_seen', 'legacy_404_observations')]
+                   for r in routes],
+        'beings': [[c.get(k) for k in ('id', 'kind', 'genome', 'events')] for c in crawlers],
+        'events': events, 'symbols': list(values), 'receipts': receipts, 'addresses': addresses,
     }
 
 

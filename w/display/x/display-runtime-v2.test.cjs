@@ -42,20 +42,17 @@ function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=f
   const cachedFailures=new Set();
   function fetchFeed(url,options){
     const opening=Object.keys(openingUrls).find(id=>String(url).endsWith(openingUrls[id]));
-    if(opening){
-      fetches.push(opening+'/opening');
-      return Promise.resolve({ok:true,text:async()=>JSON.stringify({...input[opening],opening:openingFeeds[opening]})});
-    }
-    const target=Object.keys(feedUrls).find(id=>String(url).endsWith(feedUrls[id]));
-    assert(target,'unexpected feed URL '+String(url));fetches.push(target);
+    const target=opening||Object.keys(feedUrls).find(id=>String(url).endsWith(feedUrls[id]));
+    assert(target,'unexpected feed URL '+String(url));fetches.push(opening?opening+'/opening':target);
+    const payload=opening?{...input[target],...openingFeeds[target]}:input[target];
     if(feedKinds[target]==='cacheable-503')cachedFailures.add(target);
     if(cachedFailures.has(target)){
       if(options.cache!=='reload')return Promise.resolve({ok:false,status:503});
       cachedFailures.delete(target);
     }
     if(feedKinds[target]==='fail')return Promise.reject(new Error('offline'));
-    if(feedKinds[target]==='hold')return new Promise(resolve=>held.push(()=>resolve({ok:true,text:async()=>JSON.stringify(input[target])})));
-    return Promise.resolve({ok:true,text:async()=>JSON.stringify(input[target])});
+    if(feedKinds[target]==='hold')return new Promise(resolve=>held.push(()=>resolve({ok:true,text:async()=>JSON.stringify(payload)})));
+    return Promise.resolve({ok:true,text:async()=>JSON.stringify(payload)});
   }
   const context={Map,URL,console,fetch:fetchFeed,innerWidth:1000,innerHeight:800,CSS:{escape:value=>value},document:{baseURI:'https://display.invalid/',getElementById:id=>elements.get(id),querySelector:selector=>{const id=selector.match(/data-interlocutor="([^"]+)"/)?.[1];return hosts.get(id)},documentElement:{dataset:{}}},location:{hash},history:{pushState(state,_,url){history.push({kind:'push',state,url});context.location.hash=url},replaceState(state,_,url){history.push({kind:'replace',state,url});context.location.hash=url}},addEventListener(name,fn){if(!events.has(name))events.set(name,[]);events.get(name).push(fn)},SSSDisplayNavigation:{...N,collectStructure(root){collected.push(root);return N.collectStructure(root)}},SSSUIGrid:UI,SSSDisplayMembraneGrid:membrane,SSSRepresentationHandoff:RH,SSSSiteHolon:H,SSSSiteFold:{createFold:()=>fold},SSSWorldView:W,SSSDisplaySafeArea:{start(){this.refresh()},refresh(){membrane.reconcile({width:context.innerWidth,height:context.innerHeight})},snapshot:()=>({insets})},SSSInterlocutorModules:Modules};
   vm.createContext(context);
@@ -302,27 +299,22 @@ async function feedHandoffWitness(){
   f.runtime.navigateGlobal('');f.runtime.navigateGlobal('w');
   assert.deepEqual(f.fetches,[feedId],'revisit reuses acquired immutable feed');
 
-  const fullModes={[feedId]:'cacheable-503'};
-  const cold=boot(1,'',{},fullModes,{},false,null,false,{}, {[feedId]:{throughSeconds:10}});
+  const entryModes={[feedId]:'cacheable-503'};
+  const cold=boot(1,'',{},entryModes,{},false,null,false,{}, {[feedId]:{format:'owner-encoding'}});
   assert.deepEqual(cold.fetches,[]);
   cold.runtime.navigateGlobal('w');await drain();
-  const first=cold.renders.at(-1),readFull=first.acquireFullProjection;
-  assert.equal(first.projection.opening.throughSeconds,10);
-  assert.deepEqual(cold.fetches,[feedId+'/opening'],'ordinary first encounter read only the opening');
-  await assert.rejects(readFull(),/HTTP 503/);
-  fullModes[feedId]='hold';
-  const full=readFull();
-  assert.strictEqual(readFull(),full,'concurrent owner requests share the same full feed');
-  cold.runtime.navigateGlobal('');
-  const beforeFull=cold.renders.length;
+  assert.equal(cold.runtime.state.activeAddress,'','failed opening preserves the prior scene');
+  assert.deepEqual(cold.fetches,[feedId+'/opening'],'a failed opening must not cause an archive fetch');
+  entryModes[feedId]='hold';
+  cold.runtime.navigateGlobal('w');
   cold.held.shift()();
-  assert.equal((await full).opening,undefined);
-  assert.equal(cold.renders.length,beforeFull,'late full arrival never remounts or changes the active owner');
-  assert.equal(cold.runtime.state.activeAddress,'');
+  await drain();
+  const first=cold.renders.at(-1);
+  assert.equal(first.projection.format,'owner-encoding');
+  cold.runtime.navigateGlobal('');
   cold.runtime.navigateGlobal('w');await drain();
   assert.strictEqual(cold.renders.at(-1).projection,first.projection);
-  assert.strictEqual(cold.renders.at(-1).acquireFullProjection(),full);
-  assert.deepEqual(cold.fetches,[feedId+'/opening',feedId,feedId]);
+  assert.deepEqual(cold.fetches,[feedId+'/opening',feedId+'/opening']);
 
   const sibling=boot(1,'',{}, {[feedId]:'hold'});
   sibling.runtime.navigateGlobal('y');sibling.runtime.navigateGlobal('w');

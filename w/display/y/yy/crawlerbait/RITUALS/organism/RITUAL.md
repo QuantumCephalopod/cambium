@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.24"
+version: "5.25"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -337,8 +337,10 @@ At a fixed replay instant, zoom preserves each Being’s world position, contact
 
 At coarse resolution, each Being contributes its anatomical density and complex phase at its own position. Nearby contributions can read as one drop. As the camera resolves a Being, the same optical spread applies to its authored material points and their contribution grows continuously. The recursive Bait-to-Being size relation sets the world scale. The four kinds retain their own anatomy. The owner regression in `z/microscope.test.cjs` witnesses the walk and material through the normal Crawlerbait validation.
 
-## First visit to the Reef — 2026-12-04
+## Replay clock and spatial resolution — 2026-12-04
 
-At publication, derive a working opening from the public projection. Its time origin is the first valid dated encounter. Preserve the initial places, historical address splits, actual moving Beings, walk lookahead, and global population denominators. The opening covers the first 48 replay hours. Carry already-admitted walks and their address dependencies through that horizon. Scope this duration to replay time. The number of records and bytes depends on the admitted source.
+The complete recorded clock belongs to the site. On entry, play, pause, rate, direct seek and rewind operate across its whole published range. Elapsed replay time never requests a wider feed or holds the clock for transport. The fixed first-48-hour opening from the earlier staging return was withdrawn after the Navigator’s correction.
 
-Entering from the overview or a direct link consumes the same owner-produced opening through Display. Replay and its controls work on receipt. Both ordinary playback reaching the end of coverage and a seek beyond coverage request complete history. While the request is pending the opening stays usable, including a return to a covered instant. On success a seek goes to its requested instant and continuous play carries the current walks forward. On failure expose a retry. Late arrival respects the currently mounted site, generation and latest intent. Preserve full public source and established replay semantics. Allocate simulation and lens splat capacity as geometry is needed. Measure a first visit with a fresh browser from the actual overview click to a populated Reef that responds to input.
+The current entry carrier stores repeated place, Being and encounter fields once or by reference. Decode the fields consumed by the ordinary renderer, with their original order, timestamps, source identity and receipts. Verify the first cold view and far seeks against an independent full-source replay, including negative movement through the replay timeline. Both acquisition and preparation of this encoding still scale with the publication.
+
+For the spatial lens, the witness is macro. Its focus is an address at macro, with its four constituents and their next four subdivisions. Meta is the ground expressed indirectly in the background. The replay clock is shared across these relations. A Lot for visits accumulated at a place and the material carried by a Being moving between places have distinct source meanings. Spatial transport must preserve both where the view uses them. Require a cold browser observation through the normal renderer before claiming bounded per-view acquisition.

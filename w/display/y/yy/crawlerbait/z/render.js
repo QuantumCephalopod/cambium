@@ -225,7 +225,7 @@ function* buildLifeSteps(projection,G=null){
   }
   for(const S of sessions){yield;S.t0=S.wps[0].t;S.size=.02*(1+Math.log10(Math.max(1,S.b.events))*.3)}
   sessions.sort((a,b)=>a.t0-b.t0);
-  return {key:projection.updated_at||'',t0,seconds:Math.max(1,Math.round((end-t0)/1000)),sessions,totals:projection.opening?.totals||totals,growth:G};
+  return {key:projection.updated_at||'',t0,seconds:Math.max(1,Math.round((end-t0)/1000)),sessions,totals,growth:G};
 }
 
 // Geometry is demanded by a session's first temporal admission, rather than
@@ -451,13 +451,7 @@ const grid=new Map(),cellKey=(x,y,z)=>((x*73856093)^(y*19349663)^(z*83492791))|0
 function step(dt,now,pxOf){
   const L=SIM.life;if(!L)return;
   SIM.paceCur+=(SIM.paceLog-SIM.paceCur)*Math.min(1,dt*2.5);
-  if(replayMount?.intent)dt=0;
-  let dts=SIM.playing?dt*Math.pow(10,SIM.paceCur):0;
-  const through=lastProjection?.opening?.throughSeconds;
-  if(through<L.seconds&&SIM.simT+dts>through){
-    dts=Math.max(0,through-SIM.simT);
-    if(replayMount&&!replayMount.intent)demandHistory(replayMount,{seek:null});
-  }
+  const dts=SIM.playing?dt*Math.pow(10,SIM.paceCur):0;
   if(SIM.playing){SIM.simT+=dts;if(SIM.simT>L.seconds)resetTo(0)}
   const T=SIM.simT,ss=L.sessions;
   // spawn by time: sessions are sorted by start, so only a window needs scanning
@@ -933,17 +927,47 @@ function el(tag,cls,text){
   if(text!==undefined)n.textContent=text;
   return n;
 }
-const preparedFields=new WeakMap();
-async function prepareFieldProjection(projection,{yieldControl=()=>new Promise(r=>setTimeout(r,0)),onProgress=()=>{}}={}){
- const prior=preparedFields.get(projection);if(prior)return prior;
+const decodedReplays=new WeakMap(),preparedFields=new WeakMap();
+function* decodeReplay(source){
+  if(source.format!=='crawlerbait-replay-v1')return source;
+  const cached=decodedReplays.get(source);if(cached)return cached;
+  const routes=[],crawlers=[],encounters=[],columns=source.events,words=source.symbols;
+  for(const [i,[path,address,first_seen,legacy_404_observations]] of source.places.entries()){
+    if(i%256===0)yield;
+    const href=Object.hasOwn(source.receipts,i)?source.receipts[i]:'/crawlerbait/bait'+path+'/';
+    routes.push({path,address,first_seen,legacy_404_observations,href});
+  }
+  for(const [i,[id,kind,genome,events]] of source.beings.entries()){
+    if(i%256===0)yield;
+    crawlers.push({id,kind,genome,events});
+  }
+  let second=0;
+  for(let i=0;i<columns.time.length;i++){
+    if(i%256===0)yield;
+    const pi=columns.place[i],bi=columns.being[i],place=typeof pi==='number'?routes[pi]:null;
+    let t=columns.time[i];
+    if(typeof t==='number'){second+=t;t=new Date(second*1000).toISOString().replace('.000Z','Z')}
+    encounters.push({t,path:place?place.path:pi,crawler:typeof bi==='number'?crawlers[bi].id:bi,
+      bait_address:Object.hasOwn(source.addresses,i)?source.addresses[i]:place.address,
+      method:words[columns.method[i]],status:columns.status[i],source_file:words[columns.file[i]],source_index:columns.index[i]});
+  }
+  const native={source:source.source,summary:source.summary,updated_at:source.updated_at,
+    raw_capture_start:source.raw_capture_start,raw_capture_end:source.raw_capture_end,routes,crawlers,encounters};
+  decodedReplays.set(source,native);
+  return native;
+}
+function replayProjection(source){return decodedReplays.get(source)||finish(decodeReplay(source))}
+async function prepareFieldProjection(source,{yieldControl=()=>new Promise(r=>setTimeout(r,0)),onProgress=()=>{}}={}){
+ const prior=preparedFields.get(source);if(prior)return prior;
  const run=(async()=>{
   async function drain(iterator){let start=performance.now(),step;do{step=iterator.next();if(!step.done&&performance.now()-start>=4){await yieldControl();start=performance.now()}}while(!step.done);return step.value}
+  const projection=await drain(decodeReplay(source));
   const visits=await drain(buildVisitsSteps(projection));onProgress(1/3);await yieldControl();
   const growth=await drain(buildGrowthSteps(projection.routes||[]));onProgress(2/3);await yieldControl();
   const life=await drain(buildLifeSteps(projection,growth));onProgress(1);
   return {visits,growth,life};
- })();preparedFields.set(projection,run);
- try{const ready=await run;preparedFields.set(projection,ready);return ready}catch(error){preparedFields.delete(projection);throw error}
+ })();preparedFields.set(source,run);
+ try{const ready=await run;preparedFields.set(source,ready);preparedFields.set(replayProjection(source),ready);return ready}catch(error){preparedFields.delete(source);throw error}
 }
 function installProjection(projection){
   lastProjection=projection;SIM.advancedAt=null;SIM.lastMs=0;fieldRevision=-1;fieldCache=null;
@@ -953,61 +977,12 @@ function installProjection(projection){
   SIM.life=ready?.life||null;
 }
 function fieldProjection(projection={}){
-  projection=completedOpenings.get(projection)||projection;
+  projection=replayProjection(projection);
   installProjection(projection);
   if(SIM.life)resetTo(0);
   const start=Date.parse(projection.raw_capture_start)||Date.parse(projection.updated_at)||Infinity;
   baitFold.seek(start);
   return baitFold.view('');
-}
-// The opening and full generation share time, identities and all admitted walks.
-const completedOpenings=new WeakMap(),replayMounts=new WeakMap();
-let replayMount=null;
-function promoteHistory(full,seek){
-  const before=SIM.life;
-  installProjection(full);
-  if(seek!==null){resetTo(seek);return}
-  // Continuous play and follow keep the actual moving bodies, trails and camera.
-  // Source ordering is identical for every session admitted through this instant.
-  for(let i=0;i<SIM.cursor;i++){
-    const old=before.sessions[i],next=SIM.life.sessions[i];
-    if(!old.prepared)continue;
-    const completeBeing=next.b;
-    Object.assign(next,old,{b:completeBeing});
-    if(old.o){old.o.S=next;old.o=null}
-  }
-}
-function historyStatus(){
-  const button=HUD.history,binding=replayMount;
-  if(!button)return;
-  button.hidden=!binding?.intent;button.disabled=!binding?.failed;
-  button.textContent=binding?.failed?word('Verlauf erneut laden','Retry history'):word('Verlauf wird geladen …','Loading history …');
-}
-function demandHistory(binding,intent){
-  binding.intent=intent;binding.failed=false;historyStatus();
-  if(binding.pending)return;
-  binding.pending=(async()=>{
-    try{
-      const full=completedOpenings.get(binding.opening)||await Promise.resolve().then(binding.acquire);
-      if(full.opening||full.updated_at!==binding.opening.updated_at||full.source!==binding.opening.source)
-        throw new Error('Crawlerbait replay generation changed');
-      await prepareFieldProjection(full);
-      completedOpenings.set(binding.opening,full);
-      if(replayMount===binding&&binding.intent&&lastProjection===binding.opening){
-        promoteHistory(full,binding.intent.seek);binding.intent=null;
-      }
-    }catch(error){
-      if(replayMount===binding&&binding.intent)binding.failed=true;
-    }finally{binding.pending=null;if(replayMount===binding)historyStatus()}
-  })();
-}
-function seekReplay(time){
-  const binding=replayMount;
-  if(binding&&lastProjection===binding.opening&&time>binding.opening.opening.throughSeconds){
-    demandHistory(binding,{seek:time});return;
-  }
-  if(binding){binding.intent=null;binding.failed=false;historyStatus()}
-  resetTo(time);
 }
 function visibleCell(path,project,viewport){
   const points=cellIn(V0,path).map(project);if(points.every(p=>p.front===false))return false;
@@ -1112,7 +1087,7 @@ function tickHud(){
   if(HUD.clock)HUD.clock.textContent=new Date(L.t0+SIM.simT*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
   if(HUD.paceLabel)HUD.paceLabel.textContent=paceText(SIM.paceCur);
   if(HUD.alive)HUD.alive.textContent=`${SIM.alive.size} ${word('unterwegs','alive')}`;
-  if(HUD.scrub&&document.activeElement!==HUD.scrub)HUD.scrub.value=String(Math.round((replayMount?.intent?.seek??SIM.simT)/L.seconds*1000));
+  if(HUD.scrub&&document.activeElement!==HUD.scrub)HUD.scrub.value=String(Math.round(SIM.simT/L.seconds*1000));
   if(CAM.on&&now-(CAM.cardAt||0)>1000){CAM.cardAt=now;camCard()}
 }
 /* the HUD gives each kind of information its own fixed place at the edges of the reef — no floating boxes */
@@ -1136,12 +1111,9 @@ function lifeParts(projection){
   HUD.pace.addEventListener('input',()=>{SIM.paceLog=+HUD.pace.value});
   HUD.paceLabel=el('span','crawlerbait-pace-label','');
   HUD.scrub=el('input','crawlerbait-scrub');Object.assign(HUD.scrub,{type:'range',min:'0',max:'1000',value:'0'});HUD.scrub.setAttribute('aria-label',word('Zeit','time'));
-  HUD.scrub.addEventListener('input',()=>{if(SIM.life)seekReplay(+HUD.scrub.value/1000*SIM.life.seconds)});
+  HUD.scrub.addEventListener('input',()=>{if(SIM.life)resetTo(+HUD.scrub.value/1000*SIM.life.seconds)});
   HUD.clock=el('span','crawlerbait-clock','');
-  HUD.history=el('button','crawlerbait-play');HUD.history.type='button';HUD.history.setAttribute('aria-live','polite');
-  HUD.history.addEventListener('click',()=>{if(replayMount?.failed)demandHistory(replayMount,replayMount.intent)});
-  historyStatus();
-  bar.append(play,el('span','crawlerbait-dim',word('Tempo','pace')),HUD.pace,HUD.paceLabel,HUD.scrub,HUD.clock,HUD.history);
+  bar.append(play,el('span','crawlerbait-dim',word('Tempo','pace')),HUD.pace,HUD.paceLabel,HUD.scrub,HUD.clock);
   camCard();
   return {legendBox,camBox,bar};
 }
@@ -1156,16 +1128,9 @@ function renderInspector(route){
   const receipt=el('a','crawlerbait-receipt',word('Beleg öffnen ↗','Open receipt ↗'));receipt.href=route.href;receipt.target='_blank';receipt.rel='noopener';facts.append(receipt);inspectorHost.append(facts);
 }
 
-function render({host,content,projection,ui=null,dependency=null,acquireFullProjection=null}={}){
+function render({host,content,projection,ui=null,dependency=null}={}){
   if(!host||!content||!projection?.summary)return false;
-  replayMount=null;
-  if(projection.opening&&acquireFullProjection){
-    if(!replayMounts.has(projection))replayMounts.set(projection,{opening:projection,acquire:acquireFullProjection,intent:null,pending:null,failed:false});
-    replayMount=replayMounts.get(projection);
-  }
-  const full=completedOpenings.get(projection);
-  if(full&&projection===lastProjection&&SIM.life)promoteHistory(full,null);
-  projection=full||projection;
+  projection=replayProjection(projection);
   if(projection!==lastProjection)fieldProjection(projection);
   host.hidden=false;
   content.className='interlocutor-content crawlerbait-content';
@@ -1215,9 +1180,6 @@ function activateFieldPoint({point}={}){
 function unmount({host,content}={}){
   if(host)host.hidden=true;
   if(content)content.replaceChildren();
-  const binding=replayMount;replayMount=null;
-  // Display can synchronously re-render the same owner after refreshing language.
-  if(binding)Promise.resolve().then(()=>{if(replayMount!==binding){binding.intent=null;binding.failed=false}});
   disposeInk();SIM.lastMs=0;CAM.on=false;CAM.o=null;
   inspectorHost=null;crawlerById=new Map();
   for(const k of Object.keys(HUD))HUD[k]=null;
