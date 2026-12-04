@@ -80,7 +80,8 @@ function create(layer){
    active=()=>resolve(false);
    const tick=now=>{raf=0;const s=state();
     if(s.error||s.cancelled){active=null;if(s.error)reject(s.error);else resolve(false);return}
-    const elapsed=Math.max(0,now-start),dt=Math.max(0,Math.min(100,now-previous));previous=now;
+    // The exponential response is stable over long gaps between presented frames.
+    const elapsed=Math.max(0,now-start),dt=Math.max(0,now-previous);previous=now;
     const work=s.done?1:Math.min(.62,Math.max(0,s.progress||0)*.62);
     smoothWork+=(work-smoothWork)*(1-Math.exp(-dt/100));if(s.done&&1-smoothWork<.0005)smoothWork=1;
     const next=Math.max(current,Math.min(smoothWork,ease(Math.min(1,elapsed/Math.max(1,duration)))));
