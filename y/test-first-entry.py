@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
+from urllib.parse import urlsplit
 import argparse, json, threading, hashlib, os
 
 p = argparse.ArgumentParser()
@@ -21,6 +22,7 @@ a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=True)
 gates = {}
 opening_name = 'site-organism-crawlerbait-opening.json'
 full_name = 'site-organism-crawlerbait-feed.json'
+detail_dir = 'site-organism-crawlerbait-detail'
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self, *args): pass
  def do_GET(self):
@@ -67,10 +69,21 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(a.ar
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}/index.html'
 results = []
-source = next(a.artifact.glob('assets/*/' + opening_name)).read_bytes()
+opening_file = next(a.artifact.glob('assets/*/' + opening_name))
+source = opening_file.read_bytes()
 identity = json.loads(source)
 source_record = dict(file=opening_name, bytes=len(source), sha256=hashlib.sha256(source).hexdigest(), format=identity['format'], updated_at=identity['updated_at'])
-assert source_record['format']=='crawlerbait-replay-v1'
+assert source_record['format']=='crawlerbait-index-v2'
+assert any((opening_file.parent/detail_dir).glob('*.json')),'artifact is missing its address evidence'
+def observe_replay_requests(context):
+ observed=[]
+ def on_request(request):
+  path=urlsplit(request.url).path
+  name=path.rsplit('/',1)[-1]
+  if name in (opening_name,full_name): observed.append(name)
+  elif '/'+detail_dir+'/' in path or path.startswith('/crawlerbait/bait/'): observed.append(path)
+ context.on('request',on_request)
+ return observed
 def canonical_clock():
  archive=json.loads(next(a.artifact.glob('assets/*/' + full_name)).read_bytes())
  starts=[]
@@ -137,8 +150,7 @@ try:
   for width,height in [(1280,800),(390,844)]:
    context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1)
    context.add_init_script('('+INIT+')()');page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-   feed_requests=[];opened=[]
-   context.on('request',lambda r:feed_requests.append(r.url.split('/')[-1]) if r.url.endswith((opening_name,full_name)) else None)
+   feed_requests=observe_replay_requests(context);opened=[]
    context.on('response',lambda r:opened.append(r) if r.url.endswith(opening_name) else None)
    try:
     page.goto(base,wait_until='domcontentloaded');scene(page,'organism:philosophy');enter(page,'organism:crawlerbait');scene(page,'organism:crawlerbait')
@@ -158,6 +170,7 @@ try:
    case=f'wait-{width}-{gesture}-{reduced}';gates[case]=threading.Event()
    context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=1,reduced_motion='reduce' if reduced else 'no-preference')
    context.add_init_script('('+INIT+')()');context.add_cookies([dict(name='entry_case',value=case,domain='127.0.0.1',path='/')]);page=context.new_page()
+   feed_requests=observe_replay_requests(context)
    try:
     page.goto(base,wait_until='domcontentloaded');scene(page,'organism:philosophy');enter(page,'organism:datenschutz');scene(page,'organism:datenschutz')
     prior=snapshot(page);enter(page,'organism:crawlerbait')
@@ -184,7 +197,8 @@ try:
     assert not gates[case].is_set(),'cancellation waited for body'
     gates[case].set();page.wait_for_function('__entry.marks.some(m=>m.name==="prepare_end")',timeout=180000)
     page.wait_for_timeout(200);assert snapshot(page)==prior,'late readiness committed cancelled successor'
-    results.append(dict(case=case,viewport=[width,height],reduced_motion=reduced,samples=samples,cancelled_before_body=True,late_source_retained_prior=True,transport=report(page)))
+    assert feed_requests==[opening_name],feed_requests
+    results.append(dict(case=case,viewport=[width,height],reduced_motion=reduced,samples=samples,cancelled_before_body=True,late_source_retained_prior=True,feeds=feed_requests,transport=report(page)))
    except Exception:
     failure=page.evaluate('()=>({state:SSSDisplayRuntime.state,pending:SSSDisplayRuntime.pendingEncounter,fold:{...document.getElementById("tetra-fold").dataset},aperture:{...document.getElementById("mini").dataset},status:document.getElementById("site-state").textContent,entry:window.__entry})')
     (a.out/(case+'-FAILED.json')).write_text(json.dumps(failure,indent=2)+'\n')
@@ -192,6 +206,7 @@ try:
    finally:gates[case].set();context.close()
   context=browser.new_context(viewport={'width':1280,'height':800},device_scale_factor=1,reduced_motion='reduce')
   context.add_init_script('('+INIT+')({refuse:true})');page=context.new_page()
+  feed_requests=observe_replay_requests(context)
   try:
    page.goto(base,wait_until='domcontentloaded');scene(page,'organism:philosophy');prior=snapshot(page);enter(page,'organism:crawlerbait')
    page.wait_for_function('document.getElementById("site-state").dataset.feedWound&&document.getElementById("tetra-fold").dataset.fold==="open"',timeout=180000)
@@ -199,7 +214,8 @@ try:
    assert page.locator('[data-interlocutor="organism:crawlerbait"]').get_attribute('hidden') is not None
    enter(page,'organism:crawlerbait');scene(page,'organism:crawlerbait');e=report(page)
    assert sum(m['name']=='request' for m in e['marks'])==1,'retry refetched already valid source'
-   results.append(dict(case='renderer-refusal-and-retry',retained_prior=True,reused_source=True,evidence=e))
+   assert feed_requests==[opening_name],feed_requests
+   results.append(dict(case='renderer-refusal-and-retry',retained_prior=True,reused_source=True,feeds=feed_requests,evidence=e))
   finally:context.close()
   browser.close()
 finally:

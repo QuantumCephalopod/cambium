@@ -2,6 +2,10 @@
 'use strict';
 const typeInk=(ctx,...args)=>{if(globalThis.SSSDisplayType?.fillText)return globalThis.SSSDisplayType.fillText(ctx,...args);ctx.fillText(...args)};
 const id='organism:crawlerbait';
+// Owner attachments and this renderer share the content-addressed asset directory.
+const scriptURL=globalThis.document?.currentScript?.src;
+const evidenceBase=scriptURL?new URL(scriptURL.replace(/\.js$/,'-detail/')):null;
+let evidenceRequest=null,evidenceView=null;
 const geometry=globalThis.SSSDisplayNavigation;
 if(!geometry?.cellTet||!geometry.childTet)throw new Error('Display cell geometry required');
 const GENES=geometry.GENES;
@@ -37,7 +41,7 @@ function* buildVisitsSteps(projection){
   const genomes=new Map((projection.crawlers||[]).map(c=>[c.id,String(c.genome||c.id)])),places=new Map();
   for(const [order,e]of (projection.encounters||[]).entries()){
     if(order%64===0)yield;
-    const t=Date.parse(e.t);if(!Number.isFinite(t))continue;
+    const t=typeof e.t==='number'&&projection.indexedTimes?e.t:Date.parse(e.t);if(!Number.isFinite(t))continue;
     let p=places.get(e.path);if(!p)places.set(e.path,p={events:[],levels:[],visitors:[]});
     p.events.push({t,id:e.crawler,order});
   }
@@ -150,11 +154,12 @@ function createBaitFold(G,carrier=globalThis.SSSRecursiveFold){
   function replace(path,value=tissue.empty){const change=tissue.replace(root,path,value);root=change.root;edits+=change.edits;if(change.edits||!path)revision++}
   function seek(t){
     const end=G.index(t);edits=0;
+    if(G.foldRoot){if(end!==cursor){root=G.foldRoot(tissue,end);cursor=end;revision++}return revision}
     while(cursor<end){for(const d of G.births[cursor++].changes){if(d.from)replace(d.from);replace(d.to,tissue.leaf(d.r))}}
     while(cursor>end){const ds=G.births[--cursor].changes;for(let i=ds.length-1;i>=0;i--){const d=ds[i];replace(d.to);if(d.from)replace(d.from,tissue.leaf(d.r))}}
     return revision;
   }
-  function routeAt(path){const n=tissue.at(root,path);return n?.value?{...n.value,address:path}:null}
+  function routeAt(path){const n=tissue.at(root,path);return n?.value?{...n.value,canonicalAddress:n.value.address,address:path}:null}
   function view(container='',{context=false,refine=null}={}){
     const v=tissue.view(root,{container,context,refine,project({path,count,value,open}){
       if(value)return {noun:value.path,de:value.path,en:value.path,bait:true,address:path};
@@ -162,7 +167,7 @@ function createBaitFold(G,carrier=globalThis.SSSRecursiveFold){
       return {noun:count?`${count} within ${path}`:'open',fold:true,count};
     }});visited=v.visited;
     const points=v.terminals.map(({path,count,value,within})=>{
-      if(value){const route={...value,address:path};return Object.freeze({id:`bait:${route.path}`,gene:path[0],path,kind:'bait',anchor:'cell',context:context||!within,label:placeName(route.path),
+      if(value){const route={...value,canonicalAddress:value.address,address:path};return Object.freeze({id:`bait:${route.path}`,gene:path[0],path,kind:'bait',anchor:'cell',context:context||!within,label:placeName(route.path),
         meta:word('Aus beobachteten Begegnungen gewachsen','Grown from recorded encounters'),address:path,route})}
       return Object.freeze({id:'fold:'+path,gene:path[0],path,kind:'holon',context:context||!within,fold:true,label:`${count} ${word('Orte','places')}`,
         meta:`${count} ${word('Orte · zum Erkunden öffnen','places · open to explore')}`,count});
@@ -179,8 +184,8 @@ function publicFacts(events){return finish(publicFactsSteps(events))}
 function* publicFactsSteps(events){
   const days=new Set(),baits=new Set();let feeder=false,prober=false;
   for(let i=0;i<events.length;i++){if(i%64===0)yield;const e=events[i],status=Number(e.status)||0,read=['GET','HEAD','OPTIONS'].includes(String(e.method||'').toUpperCase());
-    days.add(Math.floor(e.t/86400000));baits.add(e.path||e.a);feeder ||= !read&&status>0&&status<300;
-    prober ||= status>=400&&status<500||!read&&!(status>0&&status<300);
+    days.add(Math.floor(e.t/86400000));baits.add(e.path||e.a);feeder ||= e.act===undefined?!read&&status>0&&status<300:e.act===1;
+    prober ||= e.act===undefined?status>=400&&status<500||!read&&!(status>0&&status<300):e.act===2;
     e.facts={events:i+1,days:days.size,baits:baits.size,k:feeder?'w':prober?'z':days.size>1?'y':'x'};
   }return events;
 }
@@ -194,7 +199,7 @@ function walkGeometry(S){
 function syncWalk(o,T){
   const S=o.S,G=SIM.life.growth,revision=G.index(T);if(S.revision===revision)return;
   const i=Math.min(o.reached,S.wps.length-1),span=(S.wd[i+1]??S.wd[i])-S.wd[i],u=span>0?(o.dist-S.wd[i])/span:0;
-  for(const w of S.wps)w.a=G.address(w.path,T)||G.histories.get(w.path)?.[0].a||w.a;
+  for(const w of S.wps)w.a=G.address(w.path,T)||(G.firstAddress?G.firstAddress(w.path):G.histories.get(w.path)?.[0].a)||w.a;
   walkGeometry(S);o.dist=S.wd[i]+u*((S.wd[i+1]??S.wd[i])-S.wd[i]);o.seg=0;S.revision=revision;
 }
 
@@ -207,7 +212,7 @@ function* buildLifeSteps(projection,G=null){
   const crawlers=Array.isArray(projection?.crawlers)?projection.crawlers:[];
   if(!enc.length||!crawlers.length)return null;
   const by=new Map();let t0=Infinity;
-  for(const [index,e] of enc.entries()){if(index%64===0)yield;if(!e||typeof e.bait_address!=='string'||!/^[wxzy]+$/.test(e.bait_address))continue;const t=Date.parse(e.t);if(!isFinite(t))continue;if(t<t0)t0=t;let l=by.get(e.crawler);if(!l)by.set(e.crawler,l=[]);l.push({t,a:e.bait_address,path:e.path,method:e.method,status:e.status})}
+  for(const [index,e] of enc.entries()){if(index%64===0)yield;if(!e||typeof e.bait_address!=='string'||!/^[wxzy]+$/.test(e.bait_address))continue;const t=Date.parse(e.t);if(!isFinite(t))continue;if(t<t0)t0=t;let l=by.get(e.crawler);if(!l)by.set(e.crawler,l=[]);l.push({t,a:e.bait_address,path:e.path,method:e.method,status:e.status,act:e.act})}
   if(!Number.isFinite(t0))return null;
   const end=Date.parse(projection.raw_capture_end||projection.updated_at)||t0;
   G ||= buildGrowth(projection.routes||[]);
@@ -454,8 +459,13 @@ function step(dt,now,pxOf){
   const dts=SIM.playing?dt*Math.pow(10,SIM.paceCur):0;
   if(SIM.playing){SIM.simT+=dts;if(SIM.simT>L.seconds)resetTo(0)}
   const T=SIM.simT,ss=L.sessions;
-  // spawn by time: sessions are sorted by start, so only a window needs scanning
-  while(SIM.cursor<ss.length&&ss[SIM.cursor].t0-LEAD<=T){const S=prepareWalk(ss[SIM.cursor++]);if(T<=S.tEnd&&!S.o)spawn(S)}
+  const admit=S=>{prepareWalk(S);if(T<=S.tEnd&&!S.o)spawn(S)};
+  if(L.candidates){
+    const end=L.admitted(T);
+    if(!SIM.cursor){for(const i of L.candidates(T,end))admit(L.session(i))}
+    else for(let i=SIM.cursor;i<end;i++)admit(L.session(i));
+    SIM.cursor=end;
+  }else while(SIM.cursor<ss.length&&ss[SIM.cursor].t0-LEAD<=T)admit(ss[SIM.cursor++]);
   for(const o of SIM.alive)if(T>o.S.tEnd||T<o.S.t0-LEAD)despawn(o);
   const crowd=new Map();
   for(const o of SIM.alive){const S=o.S;o.facts=prefixFacts(S.b.history,L.t0+T*1000);syncWalk(o,L.t0+T*1000);const lim=S.wd[allowed(S,T,o)];
@@ -497,8 +507,9 @@ function step(dt,now,pxOf){
   if(SIM.playing||SIM.materialAt==null)SIM.materialAt=now;
   SIM.ns=0;const counts={w:0,x:0,z:0,y:0};let resolved=0,partial=0,blurred=0;
   for(const o of SIM.alive){
+    o.inkFirst=o.inkEnd=SIM.ns;
     counts[o.facts.k]++;if(o.fade<=0||MODE==='beings')continue;
-    const detail=opticalBody(o,SIM.materialAt,pxOf);
+    const detail=opticalBody(o,SIM.materialAt,pxOf);o.inkEnd=SIM.ns;
     if(detail===0)blurred++;else if(detail===1)resolved++;else partial++;
   }
   SIM.resolved=resolved;SIM.partial=partial;SIM.blurred=blurred;SIM.colonies=0;
@@ -572,7 +583,8 @@ function placeForms(now){
 function typeBodies(now,pxOf){
   const seen=new Set(),out=[],ids=new Set();SIM.ns=0;SIM.typeCounts={w:0,x:0,z:0,y:0};
   const t=SIM.life.t0+SIM.simT*1000;
-  for(const S of SIM.life.sessions){const facts=prefixFacts(S.b.history,t);if(!facts.events||ids.has(S.b.id))continue;ids.add(S.b.id);SIM.typeCounts[facts.k]++;if(seen.has(facts.k))continue;seen.add(facts.k);
+  const life=SIM.life,n=life.session?life.admitted(SIM.simT):life.sessions.length;
+  for(let i=0;i<n;i++){const S=life.session?life.session(i):life.sessions[i],facts=prefixFacts(S.b.history,t);if(!facts.events||ids.has(S.b.id))continue;ids.add(S.b.id);SIM.typeCounts[facts.k]++;if(seen.has(facts.k))continue;seen.add(facts.k);
     const p=colonyGeom(facts.k).cen,o={S,facts,p,head:[0,0,0],trail:[],radius:.065,fade:1,fine:1,hot:0,cell:''};out.push(o);body(o,now,pxOf);
   }
   return out;
@@ -860,6 +872,85 @@ function focusTarget(targetId,frame){
   paintLensWords(ctx,target,snap,INK.canvas.getBoundingClientRect(),frame.ms);
   return [c];
 }
+// In a regular tetrahedron the inward half at vertex i has barycentric weight
+// i >= 1/2. A second subdivision adds another 1/4 at its own vertex.
+// Read the body's actual world centre against the currently occupied cells.
+let microWindow=null,materialFrame=null;
+function occupiedMicro(root,focus){
+  if(microWindow&&microWindow.root===root&&microWindow.focus===focus)return microWindow;
+  let node=root;for(const digit of focus)node=node?.children?.[digit];
+  const cells=[];
+  for(const a of GENES)for(const b of GENES){
+    if(!node?.children?.[a]?.children?.[b]?.count)continue;
+    const floor=[0,0,0,0];floor[GI[a]]+=.5;floor[GI[b]]+=.25;
+    cells.push({path:focus+a+b,floor});
+  }
+  return microWindow={root,focus,cells,center:colonyGeom(focus).cen,scale:2**-focus.length};
+}
+function movingMicro(o,window){
+  if(!window.cells.length)return '';
+  const tolerance=8*Number.EPSILON/window.scale;
+  if(tolerance>=.25)return ''; // The carrier can no longer resolve two distinct cells.
+  const rel=o.p.map((x,i)=>(x-window.center[i])/window.scale);
+  if(rel.some(x=>Math.abs(x)>V0[0][0]+tolerance))return '';
+  const bary=V0.map(v=>(1+3*(v[0]*rel[0]+v[1]*rel[1]+v[2]*rel[2]))/4);
+  const matches=window.cells.filter(c=>c.floor.every((w,i)=>bary[i]>=w-tolerance));
+  if(matches.length<2)return matches[0]?.path||'';
+  const s=o.S,w=s.wps[o.reached];
+  const resting=w&&pointOf(w.a).every((x,i)=>Math.abs(x-o.p[i])<=8*Number.EPSILON);
+  if(resting){
+    const owner=matches.find(c=>w.a.startsWith(c.path));
+    if(owner)return owner.path;
+  }
+  // At a shared vertex an actual outgoing segment can belong to one cell.
+  // A body displaced into the gap, or exactly along an ambiguous edge, stays itself.
+  let segment=o.seg;
+  if(o.dist>=s.cum[segment+1])segment++;
+  const next=s.pts[segment+1];if(!next)return '';
+  const delta=next.map((x,i)=>x-s.pts[segment][i]);
+  const direction=V0.map(v=>v[0]*delta[0]+v[1]*delta[1]+v[2]*delta[2]);
+  const forward=matches.filter(c=>c.floor.every((w,i)=>bary[i]>w+tolerance||direction[i]>=0));
+  return forward.length===1?forward[0].path:'';
+}
+function materialContacts(focus,screen,d,canvas){
+  const window=occupiedMicro(baitFold?.root,focus),groups=new Map(),addresses=new Map();
+  let shared=false;
+  for(const o of SIM.alive){
+    if(!(o.inkEnd>o.inkFirst))continue;
+    const [x,y,z]=o.p,old=o.microContact;
+    if(!old||old.window!==window||old.x!==x||old.y!==y||old.z!==z||old.segment!==o.seg||old.reached!==o.reached){
+      o.microContact={window,x,y,z,segment:o.seg,reached:o.reached,path:movingMicro(o,window)};
+    }
+    const path=o.microContact.path;if(!path)continue;
+    addresses.set(o,path);
+    if(!groups.has(path))groups.set(path,[]);
+    if(groups.get(path).push(o)===2)shared=true;
+  }
+  return {focus,screen,d,canvas,groups,addresses,shared};
+}
+function fallbackKernelRadius(radius){return Math.max(.12,radius/2)}
+function fieldContact({x,y,container}){
+  const f=materialFrame;
+  if(!f||!INK.canvas||MODE!=='reef'||f.focus!==container||!f.shared)return '';
+  // Hit only the same circular kernels the current backend emitted. The
+  // fallback and the GL material have different native support radii.
+  const a=SIM.sPos,flat=f.canvas?.dataset.gooBackend==='canvas2d';
+  let hit='';
+  for(const o of SIM.alive){
+    for(let i=o.inkFirst;i<o.inkEnd;i++){
+      const j=i*7,P=[a[j],a[j+1],a[j+2]],q=f.screen(P);
+      if(!q.front)continue;
+      let radius=SIM.pxOf(P,a[j+3])/f.d;
+      if(flat)radius=fallbackKernelRadius(radius);
+      else if(LAYER?.fh)radius=Math.min(radius,Math.min(900,LAYER.maxPt)*f.canvas.height/(2*LAYER.fh*f.d));
+      if((x-q.x)**2+(y-q.y)**2>=radius**2)continue;
+      const path=f.addresses.get(o);
+      if(!path||f.groups.get(path).length<2||hit&&hit!==path)return '';
+      hit=path;break;
+    }
+  }
+  return hit;
+}
 function updateInk(screen,ms,w,h,d,fieldCanvas){
   const within=p=>p?.front;
   const c=INK.canvas;if(!c)return;INK.ms=ms;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
@@ -877,7 +968,11 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
       if(r&&r.width>0&&r.height>0)INK.storyReserved.push({left:r.left-rect.left,right:r.right-rect.left,top:r.top-rect.top,bottom:r.bottom-rect.top});
     }
   }
+  const focus=globalThis.SSSInterlocutorFields?.get(id)?.container??SIM.container;
+  materialFrame=MODE==='reef'?materialContacts(focus,screen,d,fieldCanvas):null;
   for(const o of SIM.alive){
+    const shared=materialFrame?.groups.get(materialFrame.addresses.get(o));
+    if(shared?.length>1&&o!==CAM.o&&o.S.b.id!==SIM.lockedId)continue;
     const id='crawlerbait:being:'+o.S.b.id,old=INK.offers.get(id);let point=screen(o.p);
     if(MODE!=='reef'||o.fade<.15||(o.fine<.2&&o!==CAM.o&&o.S.b.id!==SIM.lockedId)||!point.front||point.x<0||point.y<0||point.x>rect.width||point.y>rect.height)point=null;
     if(!old&&!point)continue;
@@ -888,6 +983,19 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
     const old=INK.offers.get(id);if(!old&&!point)return;seen.add(id);
     if(old){Object.assign(old,{point,text,color,narrative});return}
     INK.offers.set(id,{point,text,color,narrative});L?.offer?.(id,{kind:'body',foreground:frame=>focusTarget(id,frame),point:()=>{const p=INK.offers.get(id)?.point;return p?{x:rect.left+p.x,y:rect.top+p.y,r:Math.max(9,typePx(-1))}:null},frame:()=>{const t=INK.offers.get(id);return INK.pretext?targetFrame(t):null}});
+  }
+  const lens=L?.snapshot?.()?.lens;
+  if(lens&&materialFrame)for(const [path,members] of materialFrame.groups){
+    if(members.length<2)continue;
+    // The address is the identity. Its nearest actually printed member lends
+    // the liquid a contact position; no constituent becomes the selection.
+    let point=null,best=Infinity;
+    for(const o of members){
+      const p=screen(o.p);if(!p.front||p.x<0||p.y<0||p.x>rect.width||p.y>rect.height)continue;
+      const distance=(p.x+rect.left-lens.x)**2+(p.y+rect.top-lens.y)**2;
+      if(distance<best){point=p;best=distance}
+    }
+    offerWords('crawlerbait:address:'+path,point,path+' · '+members.length+' Beings','#ece5d3');
   }
   if(MODE==='beings')for(const k of GENES){const p=screen(colonyGeom(k).cen);offerWords('crawlerbait:type:'+k,within(p)?p:null,`${KIND[k].name}. ${word(KIND_DE[k],KIND[k].does)}. ${SIM.typeCounts?.[k]||0} ${word('Besucher an dieser Stelle des Verlaufs','visitors at this point in the record')}.`,KIND[k].ink)}
   // Narrative identity survives a grazing angle: only its world projection can disappear.
@@ -910,7 +1018,7 @@ function drawFallback(ctx,screen,renderDpr){
   const a=SIM.sPos,view=ctx.canvas?.getBoundingClientRect?.(),colors=[KIND.w.ink,KIND.x.ink,KIND.z.ink,KIND.y.ink];
   for(let i=0;i<(SIM.beingSplats||0);i++){
     const j=i*7,point=[a[j],a[j+1],a[j+2]],p=screen(point);if(!p.front)continue;
-    const radius=Math.max(.12,SIM.pxOf(point,a[j+3])/(2*renderDpr));
+    const radius=fallbackKernelRadius(SIM.pxOf(point,a[j+3])/renderDpr);
     if(!Number.isFinite(radius)||view&&(p.x+radius<0||p.y+radius<0||p.x-radius>view.width||p.y-radius>view.height))continue;
     const band=((Math.round(a[j+5]/(Math.PI*.5))%4)+4)%4;
     ctx.fillStyle=colors[band];ctx.globalAlpha=Math.min(.87,a[j+4]*.64);
@@ -927,10 +1035,165 @@ function el(tag,cls,text){
   if(text!==undefined)n.textContent=text;
   return n;
 }
+function upperIndex(length,at,t){
+  let lo=0,hi=length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(at(mid)<=t)lo=mid+1;else hi=mid}
+  return lo;
+}
+// The publication orders places by birth time. In each raw address its digit
+// sequence stably partitions that order among four constituents. A rank query
+// therefore answers membership at ANY clock without replaying intervening births.
+function indexedGrowth(source,work){
+  const packed=source.places,routes=new Map(),routeIds=new Map(packed.map((p,i)=>[p[0],i]));
+  const partitions=new Map(),firstOrdinals=new Map([['',0]]),firstAddresses=new Map();
+  const birth=i=>packed[i][3]>0?-Infinity:(Date.parse(packed[i][2])||Infinity);
+  const index=t=>upperIndex(packed.length,birth,t);
+  function route(i){
+    if(!routes.has(i)){
+      const [path,address,first_seen,legacy_404_observations]=packed[i];
+      const href=Object.hasOwn(source.receipts,i)?source.receipts[i]:'/crawlerbait/bait'+path+'/';
+      routes.set(i,{path,address,first_seen,legacy_404_observations,href});work.routes++;
+    }
+    return routes.get(i);
+  }
+  function partition(path){
+    if(!partitions.has(path)){
+      const groups={w:[],x:[],z:[],y:[]},digits=source.branches[path];
+      for(let i=0;i<digits.length;i++)groups[digits[i]].push(i);
+      partitions.set(path,groups);work.branches++;
+    }
+    return partitions.get(path);
+  }
+  function childCount(path,gene,n){
+    const members=partition(path)[gene];
+    return upperIndex(members.length,i=>members[i],n-1);
+  }
+  function ordinal(path,k){
+    for(let i=path.length-1;i>=0;i--)k=partition(path.slice(0,i))[path[i]][k];
+    return k;
+  }
+  function first(path){
+    if(!firstOrdinals.has(path))firstOrdinals.set(path,ordinal(path,0));
+    return firstOrdinals.get(path);
+  }
+  function firstAddress(path){
+    if(firstAddresses.has(path))return firstAddresses.get(path);
+    const id=routeIds.get(path);if(id===undefined)return null;
+    const raw=packed[id][1],t=birth(id);let p='';
+    for(const digit of raw){
+      p+=digit;
+      if(birth(first(p))<t)continue;
+      // Original buildGrowth uses native localeCompare for simultaneous births.
+      // Only a prior place sharing this prefix can push this entrant deeper.
+      const parent=p.slice(0,-1),n=partition(parent)[digit].length;
+      let earlier=false;
+      for(let k=0;k<n;k++){
+        const peer=ordinal(p,k);if(birth(peer)!==t)break;
+        const order=packed[peer][0].localeCompare(path);if(order<0||(!order&&peer<id)){earlier=true;break}
+      }
+      if(!earlier)break;
+    }
+    firstAddresses.set(path,p);return p;
+  }
+  let cachedTime=null,cachedEnd=0,addressCache=new Map();
+  function address(path,t){
+    const id=routeIds.get(path);if(id===undefined||birth(id)>t)return null;
+    const end=t===cachedTime?cachedEnd:index(t);
+    if(cachedEnd!==end){addressCache.clear();cachedEnd=end}
+    cachedTime=t;
+    if(addressCache.has(id))return addressCache.get(id);
+    let p='',n=end;
+    for(const g of packed[id][1]){n=childCount(p,g,n);p+=g;if(n===1)break}
+    addressCache.set(id,p);return p;
+  }
+  function foldRoot(tissue,end){
+    function node(path,count){
+      if(!count)return tissue.empty;
+      return tissue.deferred(()=>{
+        work.nodes++;
+        if(path&&count===1)return {count,value:route(first(path)),children:null};
+        const children={};for(const g of GENES)children[g]=node(path+g,childCount(path,g,count));
+        return {count,value:null,children};
+      });
+    }
+    return node('',end);
+  }
+  return {index,address,firstAddress,foldRoot,route,indexOfPath:path=>routeIds.get(path),routeForPath:path=>routeIds.has(path)?route(routeIds.get(path)):null};
+}
+function indexedField(source){
+  const work={routes:0,branches:0,nodes:0,profiles:0,sessions:0,visitPaths:0,visitRows:0};
+  const growth=indexedGrowth(source,work),people=source.beings,clock=source.elapsedMs,places=source.placeByEvent;
+  const time=slot=>source.origin+clock[slot],second=slot=>Math.round(clock[slot]/1000);
+  const creature=slot=>upperIndex(people.length,i=>people[i][5],slot);
+  const visitsByPath=new Map();
+  const visits={at(path,t){
+    const ri=growth.indexOfPath(path);
+    if(ri===undefined)return {count:0,beings:0,roots:[]};
+    if(!visitsByPath.has(path)){
+      const rows=source.visits[ri],members=new Map();work.visitPaths++;work.visitRows+=rows.length;
+      const events=rows.map(slot=>{const [id,,genome]=people[creature(slot)];members.set(id,{id,genome});return {path,crawler:id,t:time(slot)}});
+      visitsByPath.set(path,buildVisits({indexedTimes:true,encounters:events,crawlers:[...members.values()]}));
+    }
+    return visitsByPath.get(path).at(path,t);
+  }};
+  const defs=source.sessions,profiles=new Map(),walks=new Map();
+  const totals={w:0,x:0,z:0,y:0};
+  for(const [,kind] of people)totals[KIND[kind]?kind:'x']++;
+  function profile(bi){
+    if(profiles.has(bi))return profiles.get(bi);
+    const [id,kind,genome,events,start,end,feed,probe]=people[bi],days=new Set(),baits=new Set(),history=[];
+    for(let slot=start;slot<end;slot++){
+      const t=time(slot);days.add(Math.floor(t/86400000));baits.add(places[slot]);
+      const k=feed!==null&&slot>=feed?'w':probe!==null&&slot>=probe?'z':days.size>1?'y':'x';
+      history.push({t,facts:{events:slot-start+1,days:days.size,baits:baits.size,k}});
+    }
+    const b={id,k:KIND[kind]?kind:'x',events:events||end-start,days:days.size,baits:baits.size,history};
+    const result={b,g:bytesOf(String(genome||id).padEnd(64,'0'))};
+    profiles.set(bi,result);work.profiles++;return result;
+  }
+  function session(i){
+    if(walks.has(i))return walks.get(i);
+    const [bi,start,end]=defs[i],{b,g}=profile(bi),wps=[];
+    for(let slot=start;slot<end;slot++){
+      const [path,a]=source.places[places[slot]],w=wps.at(-1);
+      if(w&&w.a===a)w.n++;else wps.push({path,a,t:second(slot),n:1});
+    }
+    const s={b,g,wps,t0:second(start),tLast:second(end-1),size:.02*(1+Math.log10(Math.max(1,b.events))*.3)};
+    walks.set(i,s);work.sessions++;return s;
+  }
+  const cap=2**Math.ceil(Math.log2(Math.max(1,defs.length))),last=new Float64Array(2*cap);
+  for(let i=0;i<defs.length;i++)last[cap+i]=second(defs[i][2]-1);
+  for(let i=cap-1;i>0;i--)last[i]=Math.max(last[2*i],last[2*i+1]);
+  const start=i=>second(defs[i][1]);
+  function candidates(t,end){
+    const indexes=[];
+    function visit(node,lo,hi){
+      // v >= L / (1.5 * DAY) by prepareWalk, including stationary sessions.
+      if(lo>=end||last[node]+1.5*DAY+LINGER+DISS<t)return;
+      if(hi-lo===1){indexes.push(lo);return}
+      const mid=(lo+hi)/2;visit(node*2,lo,mid);visit(node*2+1,mid,hi);
+    }
+    visit(1,0,cap);return indexes;
+  }
+  const duration=(Date.parse(source.raw_capture_end||source.updated_at)||source.origin)-source.origin;
+  const life=defs.length?{t0:source.origin,seconds:Math.max(1,Math.round(duration/1000)),key:source.updated_at||'',totals,growth,
+    length:defs.length,session,start,candidates,admitted:t=>upperIndex(defs.length,start,t+LEAD)}:null;
+  return {visits,growth,life,work};
+}
+
 const decodedReplays=new WeakMap(),preparedFields=new WeakMap();
 function* decodeReplay(source){
-  if(source.format!=='crawlerbait-replay-v1')return source;
   const cached=decodedReplays.get(source);if(cached)return cached;
+  if(source.format==='crawlerbait-legacy-display-v1'){
+    const encounters=[];
+    for(const [i,[t,bi,ri,bait_address,act]] of source.records.entries()){
+      if(i%256===0)yield;
+      encounters.push({t,crawler:typeof bi==='number'?source.crawlers[bi].id:bi,
+        path:typeof ri==='number'?source.routes[ri].path:ri,bait_address,act});
+    }
+    const native={...source,encounters};decodedReplays.set(source,native);return native;
+  }
+  if(source.format!=='crawlerbait-replay-v1')return source;
   const routes=[],crawlers=[],encounters=[],columns=source.events,words=source.symbols;
   for(const [i,[path,address,first_seen,legacy_404_observations]] of source.places.entries()){
     if(i%256===0)yield;
@@ -960,6 +1223,7 @@ function replayProjection(source){return decodedReplays.get(source)||finish(deco
 async function prepareFieldProjection(source,{yieldControl=()=>new Promise(r=>setTimeout(r,0)),onProgress=()=>{}}={}){
  const prior=preparedFields.get(source);if(prior)return prior;
  const run=(async()=>{
+  if(source.format==='crawlerbait-index-v2'){await yieldControl();const ready=indexedField(source);onProgress(1);return ready}
   async function drain(iterator){let start=performance.now(),step;do{step=iterator.next();if(!step.done&&performance.now()-start>=4){await yieldControl();start=performance.now()}}while(!step.done);return step.value}
   const projection=await drain(decodeReplay(source));
   const visits=await drain(buildVisitsSteps(projection));onProgress(1/3);await yieldControl();
@@ -971,7 +1235,8 @@ async function prepareFieldProjection(source,{yieldControl=()=>new Promise(r=>se
 }
 function installProjection(projection){
   lastProjection=projection;SIM.advancedAt=null;SIM.lastMs=0;fieldRevision=-1;fieldCache=null;
-  const ready=preparedFields.get(projection);
+  let ready=preparedFields.get(projection);
+  if(!ready&&projection.format==='crawlerbait-index-v2'){ready=indexedField(projection);preparedFields.set(projection,ready)}
   VISITS=ready?.visits||buildVisits(projection);
   growth=ready?.growth||buildGrowth(projection.routes||[]);baitFold=createBaitFold(growth);
   SIM.life=ready?.life||null;
@@ -1082,7 +1347,7 @@ function paceText(x){const s=Math.pow(10,x);return s<1.5?word('Echtzeit','real t
 let hudTick=0;
 function tickHud(){
   const now=performance.now();if(now-hudTick<200)return;hudTick=now;
-  const L=SIM.life;if(!L||!HUD.legend)return;if(selectedAddress)updatePlaceSummary(selectedAddress);
+  const L=SIM.life;if(!L||!HUD.legend)return;if(selectedAddress){updatePlaceSummary(selectedAddress);updateEvidence()}
   for(const row of HUD.legend.children){const k=row.dataset.kind;row.querySelector('span').textContent=`${SIM.counts[k]||0} / ${L.totals[k]||0}`}
   if(HUD.clock)HUD.clock.textContent=new Date(L.t0+SIM.simT*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
   if(HUD.paceLabel)HUD.paceLabel.textContent=paceText(SIM.paceCur);
@@ -1118,14 +1383,71 @@ function lifeParts(projection){
   return {legendBox,camBox,bar};
 }
 function updatePlaceSummary(path){const n=inspectorHost?.querySelector('.crawlerbait-place-summary');if(!n)return;const t=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),v=placeVisits(path,t);n.textContent=`${v.count} ${word('Begegnungen','encounters')} · ${v.beings} ${word('Besucher','visitors')} · ${v.roots.length} ${word('gewachsene Formen','grown forms')}`}
+function updateEvidence(){
+  const view=evidenceView;if(!view?.details.open||!view.rows)return;
+  const now=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start);
+  let lo=0,hi=view.rows.length;
+  while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(view.rows[mid].time<=now)lo=mid+1;else hi=mid}
+  if(lo===view.shown)return;view.shown=lo;
+  if(!lo){view.line.textContent=word('Bis hierhin ist keine Anfrage an diesen Ort belegt.','No request to this place is recorded by this time.');return}
+  const [stamp,method,status,file,index]=view.rows[lo-1].row;
+  const capture=view.files[file];
+  const record=[stamp,method,status,capture,capture&&index!=null?word('Quellindex ','Source index ')+index:''].filter(v=>v!=null&&v!=='').join(' · ');
+  view.line.textContent=word('Letzte belegte Anfrage · ','Latest recorded request · ')+record;
+}
+async function fetchEvidence(focus,generation,controller,retry){
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(focus));
+  const key=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  const response=await fetch(new URL(key+'.json',evidenceBase),{signal:controller.signal,cache:retry?'reload':'default'});
+  if(!response.ok)throw new Error('Bait evidence unavailable');
+  const packet=await response.json();
+  if(packet.version!==1||packet.generation!==generation||packet.focus!==focus||!Array.isArray(packet.files))throw new Error('Bait evidence generation mismatch');
+  return packet;
+}
+async function openEvidence(view,retry=false){
+  if(view!==evidenceView||!view.details.open)return;
+  if(view.rows){updateEvidence();return}
+  view.retry.hidden=true;view.line.textContent=word('Beleg wird geladen …','Loading evidence …');
+  const {focus,generation}=view;
+  if(!evidenceRequest||evidenceRequest.focus!==focus||evidenceRequest.generation!==generation||retry){
+    evidenceRequest?.controller.abort();const controller=new AbortController();
+    evidenceRequest={focus,generation,controller,promise:fetchEvidence(focus,generation,controller,retry)};
+  }
+  const request=evidenceRequest;
+  try{
+    const packet=await request.promise;
+    if(view!==evidenceView||!view.details.open||request!==evidenceRequest)return;
+    const place=packet.places?.[view.address];
+    if(place?.path!==view.path||!Array.isArray(place.events))throw new Error('Bait identity mismatch');
+    view.files=packet.files;
+    view.rows=place.events.map(row=>({row,time:Date.parse(row[0])})).filter(e=>Number.isFinite(e.time)).sort((a,b)=>a.time-b.time);
+    updateEvidence();
+  }catch{
+    if(view!==evidenceView||!view.details.open||request!==evidenceRequest)return;
+    view.line.textContent=word('Der Einzelbeleg konnte nicht geladen werden.','The encounter evidence could not be loaded.');
+    view.retry.hidden=false;
+  }
+}
+function addEvidence(details,route){
+  if(!evidenceBase)return;
+  const address=route.canonicalAddress||route.address;
+  if(typeof address!=='string'||!/^[wxyz]+$/.test(address)||typeof route.path!=='string')return;
+  const line=el('p','crawlerbait-path crawlerbait-event-evidence'),retry=el('button','crawlerbait-play',word('Beleg erneut laden','Retry evidence'));
+  retry.type='button';retry.hidden=true;details.append(line,retry);
+  const view={details,line,retry,address,focus:address.slice(0,-2),path:route.path,generation:lastProjection.updated_at??null};
+  evidenceView=view;
+  details.addEventListener('toggle',()=>{if(details.open)openEvidence(view)});
+  retry.addEventListener('click',()=>openEvidence(view,true));
+}
 function renderInspector(route){
-  if(!inspectorHost)return;if(route&&inspectorHost.dataset.place===route.path){updatePlaceSummary(route.path);return}inspectorHost.replaceChildren();
+  if(!inspectorHost)return;if(route&&inspectorHost.dataset.place===route.path){updatePlaceSummary(route.path);return}evidenceView=null;inspectorHost.replaceChildren();
   if(!route){inspectorHost.dataset.place='';inspectorHost.append(el('span','crawlerbait-inspector-empty',word('Einen Ort im Riff berühren','Touch a place in the reef')));return}
   inspectorHost.dataset.place=route.path;inspectorHost.append(el('h2','crawlerbait-place-name',placeName(route.path)));
   const now=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),visits=placeVisits(route.path,now);
   inspectorHost.append(el('p','crawlerbait-place-summary',`${visits.count} ${word('Begegnungen','encounters')} · ${visits.beings} ${word('Besucher','visitors')} · ${visits.roots.length} ${word('gewachsene Formen','grown forms')}`));
   const facts=el('details','crawlerbait-details'),summary=el('summary','',word('Herkunft und Beleg','Provenance and receipt'));facts.append(summary,el('code','crawlerbait-path',route.path));
-  const receipt=el('a','crawlerbait-receipt',word('Beleg öffnen ↗','Open receipt ↗'));receipt.href=route.href;receipt.target='_blank';receipt.rel='noopener';facts.append(receipt);inspectorHost.append(facts);
+  addEvidence(facts,route);
+  if(route.href){const receipt=el('a','crawlerbait-receipt',word('Beleg öffnen ↗','Open receipt ↗'));receipt.href=route.href;receipt.target='_blank';receipt.rel='noopener';facts.append(receipt)}inspectorHost.append(facts);
 }
 
 function render({host,content,projection,ui=null,dependency=null}={}){
@@ -1138,8 +1460,7 @@ function render({host,content,projection,ui=null,dependency=null}={}){
   mountInk(content,dependency,ui);
 
   const routes=projection.routes||[];
-  crawlerById=new Map((projection.crawlers||[]).map(c=>[c.id,c]));
-  const maxDepth=routes.reduce((max,r)=>Math.max(max,String(r.address||'').length),0);
+  crawlerById=new Map();
   const fmt=n=>Number(n||0).toLocaleString('en').replace(/,/g,' ');
 
   // top line: identity and the whole reef in one breath
@@ -1159,7 +1480,7 @@ function render({host,content,projection,ui=null,dependency=null}={}){
   readButton.setAttribute('aria-controls','crawlerbait-narrative');readButton.setAttribute('aria-expanded','false');
   readButton.addEventListener('click',()=>setReading(!INK.narrating));readButton.hidden=MODE!=='reef';
   INK.storyButton=readButton;modes.append(readButton);rail.append(modes);
-  const life=Array.isArray(projection.encounters)&&projection.encounters.length?lifeParts(projection):null;
+  const life=(projection.format==='crawlerbait-index-v2'?projection.sessions.length:projection.encounters?.length)?lifeParts(projection):null;
   if(life)rail.append(life.legendBox);
   const side=el('div','crawlerbait-hud-side');
   if(life){life.camBox.hidden=MODE!=='reef';side.append(life.camBox)}
@@ -1168,23 +1489,26 @@ function render({host,content,projection,ui=null,dependency=null}={}){
 
   rail.append(side);content.append(rail);if(ui)ui.bind(rail,'description')
   if(life){const bottom=el('div','crawlerbait-hud-bottom');bottom.append(life.bar);content.append(bottom);if(ui)ui.bind(bottom,'timeline')}
-  const selected=selectedAddress?routes.find(r=>r.path===selectedAddress):null;
+  const selected=selectedAddress?(growth.routeForPath?growth.routeForPath(selectedAddress):routes.find(r=>r.path===selectedAddress)):null;
   renderInspector(selected||null);
   return true;
 }
 function activateFieldPoint({point}={}){
+  if(point?.kind==='address'&&CAM.on)camSet(false);
   const route=point?.route||null;
   selectedAddress=route?.path||'';
   renderInspector(route);
 }
 function unmount({host,content}={}){
+  evidenceRequest?.controller.abort();evidenceRequest=null;evidenceView=null;
+  materialFrame=null;microWindow=null;
   if(host)host.hidden=true;
   if(content)content.replaceChildren();
   disposeInk();SIM.lastMs=0;CAM.on=false;CAM.o=null;
   inspectorHost=null;crawlerById=new Map();
   for(const k of Object.keys(HUD))HUD[k]=null;
 }
-modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:()=>!!INK.narrating,escape:()=>{if(!INK.narrating)return false;setReading(false);return true},fieldProjection,prepareFieldProjection,activateFieldPoint,
+modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:()=>!!INK.narrating,escape:()=>{if(!INK.narrating)return false;setReading(false);return true},fieldProjection,prepareFieldProjection,fieldContact,activateFieldPoint,
   // pure witnesses for tests: the walk law, the life built from a projection, and the frame cost of living it
   _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,readingBox,triangleRows,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,KIND,
     simulate({projection,at=0,frames=120,dt=1/60,pace=3.2,container='',changeAt=null,nextContainer=''}){

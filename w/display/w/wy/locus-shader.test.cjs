@@ -10,7 +10,7 @@ const fragment=name=>`#version 300 es\n// ${name}\nprecision highp float;out vec
 /* The actual renderer is executed; only the browser/GL transport is replaced.
  * Clears obey WebGL write-mask/scissor rules and depth belongs to each target.
  * This catches a masked clear even when the frame has no composite canvases. */
-function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=false,composite=false,layer=false,preview=false,lens=null,order=['a','b','c','d','e'],tree=root,pointSpecs=null,inspectable=false,snapshot=null,afterDraw=null,fallbackAlpha=undefined,glassEntries=null,glassReference=false,glassParams=null,lensHome=null,bodyPlaceholder=false,fieldShader=null,fieldPalette=undefined,foreground=null,presentation=null,labelBox=null,navigation=N}={}){
+function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=false,composite=false,layer=false,preview=false,lens=null,order=['a','b','c','d','e'],tree=root,pointSpecs=null,inspectable=false,owner=null,snapshot=null,afterDraw=null,fallbackAlpha=undefined,glassEntries=null,glassReference=false,glassParams=null,lensHome=null,bodyPlaceholder=false,fieldShader=null,fieldPalette=undefined,foreground=null,presentation=null,labelBox=null,navigation=N}={}){
   let serial=0,currentProgram=null,currentVAO=null,drawTarget=null,readTarget=null,textureUnit=0,now=0;
   const calls=[],frames=[],queue=[],timers=[],events=[],resources={created:[],deleted:[]},enabled=new Set(),depths=new Map(),values={depth:true,color:[true,true,true,true],clearDepth:1};
   const gl={},constants=['VERTEX_SHADER','FRAGMENT_SHADER','COMPILE_STATUS','LINK_STATUS','ARRAY_BUFFER','FLOAT','DYNAMIC_DRAW','STATIC_DRAW','TRIANGLES','POINTS','COLOR_BUFFER_BIT','DEPTH_BUFFER_BIT','BLEND','DEPTH_TEST','SCISSOR_TEST','SRC_ALPHA','ONE_MINUS_SRC_ALPHA','ONE','FRAMEBUFFER','READ_FRAMEBUFFER','DRAW_FRAMEBUFFER','RENDERBUFFER','COLOR_ATTACHMENT0','DEPTH_ATTACHMENT','RGBA8','DEPTH_COMPONENT24','FRAMEBUFFER_COMPLETE','TEXTURE_2D','TEXTURE0','TEXTURE_BINDING_2D','ACTIVE_TEXTURE','MAX_SAMPLES','TEXTURE_MIN_FILTER','TEXTURE_MAG_FILTER','TEXTURE_WRAP_S','TEXTURE_WRAP_T','LINEAR','CLAMP_TO_EDGE','NEAREST','RGBA','UNSIGNED_BYTE','UNPACK_FLIP_Y_WEBGL','UNPACK_PREMULTIPLY_ALPHA_WEBGL','TEXTURE1','FRAMEBUFFER_BINDING','RENDERBUFFER_BINDING'];
@@ -72,6 +72,7 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   if(composite)shader.composite=()=>[{width:16,height:16}];
   if(layer)shader.afterDraw=()=>{gl.depthMask(false);gl.colorMask(false,false,false,false);gl.enable(gl.SCISSOR_TEST);gl.clearDepth(0)};
   const projection={root:tree,points:pointSpecs||(points?[{id:'point',gene:'w',kind:'source'}]:[])};
+  if(owner){context.SSSInterlocutorModules=vm.runInContext('new Map()',context);context.SSSInterlocutorModules.set('fixture',owner)}
   const api=context.SSSInterlocutorFields.create({id:'fixture',element:hostElement,canvas,labelHost,projection,palette:fieldPalette,shader,inspectable,localScope:'fixture',presentation,bodies:()=>order.map(k=>bodies[k]),environment:host?()=>({hostId:'host',path:'w',place:{center:[0,0,0],k:.125},shader:{id:'host:shader',fragment:fragment('host')},palette:[.1,.2,.3]}):null});
   function frame(ms){now=ms;const start=calls.length;assert(queue.length);queue.shift()(ms);frames.push(calls.slice(start));return frames.at(-1)}
   return {gl,canvas,api,world,shader,events,calls,frames,resources,frame,order,bodies,labels:labelHost,host:hostElement,resize(w,h){width=w;height=h},flushTimers(){while(timers.length)timers.shift()()},clickBody(index,accept=true){labelHost.children.filter(n=>n.className==='field-label field-body-label')[index].click({preventDefault(){},stopPropagation(){},clientX:0,clientY:0});if(accept)api.approachBody(events.at(-1).detail.id)}};
@@ -115,6 +116,25 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
  e.timeStamp=2100;tap();const p=f.api.projectBody('body:b'),body={...e,timeStamp:2200,clientX:p.x,clientY:p.y};
  f.canvas.pointerdown(body);f.canvas.pointerup(body);e.timeStamp=2300;tap();
  assert.equal(f.events.filter(x=>x.type==='sss:outside-doubleclick').length,1,'body contact left a live touch pair');
+}
+
+// A provider may locate a painted moving address. Display admits only a
+// realized inward address and uses its ordinary pointer/return walk.
+{
+ let path='ww',accepted=[];
+ const tree={noun:'test',children:{...root.children,w:root}};
+ const f=fixture({tree,inspectable:true,owner:{fieldContact:()=>path,activateFieldPoint:({point})=>accepted.push(point.path)}});
+ f.frame(0);
+ const tap=(type='pointerup')=>{
+   const e={button:0,pointerId:3,pointerType:'touch',clientX:1,clientY:1,preventDefault(){}};
+   f.canvas.pointerdown(e);f.canvas[type]({...e,type});
+ };
+ tap('pointercancel');assert.deepEqual(accepted,[]);
+ path='www';tap();assert.deepEqual(accepted,[],'unrealized address');
+ path='ww';tap();assert.deepEqual(accepted,['ww']);assert.deepEqual([...f.api.walk],['w','ww']);
+ path='x';tap();assert.deepEqual(accepted,['ww'],'a different branch is not an inward contact');
+ f.api.ascend('test');assert.equal(f.api.container,'w');
+ f.api.ascend('test');assert.equal(f.api.container,'');
 }
 
 function assertClears(f){

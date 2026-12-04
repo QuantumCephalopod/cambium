@@ -314,10 +314,10 @@ def _owner_build(site):
     module = _load_build_member(site, hook['module'])
     if not callable(module.get('validate')):
         raise ValueError(f"{site['id']}: owner build must expose validate")
-    for key in ('derive', 'opening_projection'):
+    for key in ('derive', 'opening_projection', 'detail_assets'):
         if key in module and not callable(module[key]):
             raise ValueError(f"{site['id']}: owner {key} is not callable")
-    return {key: module[key] for key in ('validate', 'derive', 'opening_projection') if key in module}
+    return {key: module[key] for key in ('validate', 'derive', 'opening_projection', 'detail_assets') if key in module}
 
 
 def witness_site_build(site):
@@ -438,6 +438,7 @@ def discover_sites():
             'projection_path': projection_path,
             'feed_preview_data': feed_preview,
             'opening_projection': opening,
+            'detail_assets': owner.get('detail_assets') if owner else None,
             'renderer_path': renderer_path,
             'style_path': style_path,
             'ui_grid_path': ui_grid_path,
@@ -569,6 +570,17 @@ def asset_sources(sites=None, dependencies=None, template_sources=None):
                 raise ValueError(f"{site['id']}: invalid opening projection")
             out[f'site-{_slug(site["id"])}-opening.json'] = json.dumps(
                 opening, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')
+        if site.get('detail_assets'):
+            attachments = site['detail_assets'](site['projection_data'], site['site_dir'], _build_common())
+            if not isinstance(attachments, dict):
+                raise ValueError(f"{site['id']}: detail assets must be a named collection")
+            for key, value in attachments.items():
+                if not isinstance(key, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', key):
+                    raise ValueError(f"{site['id']}: invalid detail asset key: {key!r}")
+                name = f'site-{_slug(site["id"])}-detail/{key}.json'
+                if name in out:
+                    raise ValueError(f'{site["id"]}: duplicate detail asset {name}')
+                out[name] = json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')
     for name,source in dependency_asset_sources(dependencies).items():
         if name in out:
             raise ValueError(f'Display dependency asset collides with membrane asset: {name}')

@@ -1,8 +1,9 @@
 """Crawlerbait owns projection acceptance and its explicit full-source witness."""
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import json
+import re
 
 
 def _local_module(body, member):
@@ -23,57 +24,129 @@ def validate(data, body, common):
     return data
 
 
-def opening_projection(data, body, common):
-    """Encode the renderer's entire source timeline in original publication order."""
+def _epoch(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        delta = dt.astimezone(timezone.utc)-datetime(1970,1,1,tzinfo=timezone.utc)
+        return (delta.days*86400+delta.seconds)*1000+delta.microseconds//1000
+    except (ValueError, OverflowError):
+        return None
+
+
+def _event_act(event):
+    try:
+        status = float(event.get('status') or 0)
+    except (ValueError, TypeError):
+        status = 0
+    read = str(event.get('method') or '').upper() in ('GET','HEAD','OPTIONS')
+    if not read and 0 < status < 300:
+        return 1
+    return 2 if not read or 400 <= status < 500 else 0
+
+
+def _legacy_replay(data):
+    # Older projections can have an unjoined event or a waypoint at an earlier
+    # address. Preserve those display inputs without publishing capture rows.
     routes, crawlers = data['routes'], data['crawlers']
-    places = {r['path']: i for i, r in enumerate(routes)}
-    beings = {c['id']: i for i, c in enumerate(crawlers)}
-    values = {}
-    def symbol(value):
-        if value not in values:
-            values[value] = len(values)
-        return values[value]
+    places = {r['path']: i for i,r in enumerate(routes)}
+    beings = {c['id']: i for i,c in enumerate(crawlers)}
+    def fields(row, keys):
+        return {k:row[k] for k in keys if k in row}
+    return {'format':'crawlerbait-legacy-display-v1',
+            **fields(data, ('source','summary','updated_at','raw_capture_start','raw_capture_end')),
+            'routes':[fields(r,('path','address','href','first_seen','legacy_404_observations')) for r in routes],
+            'crawlers':[fields(c,('id','kind','events','genome')) for c in crawlers],
+            'records':[[e.get('t'), beings.get(e.get('crawler'),e.get('crawler')),
+                        places.get(e.get('path'),e.get('path')), e.get('bait_address'),_event_act(e)]
+                       for e in data['encounters']]}
 
-    # Repeated row fields are columns referencing the same public place, Being
-    # or literal. A historical noncanonical value remains literal at its row.
-    events = {key: [] for key in ('time', 'place', 'being', 'method', 'status', 'file', 'index')}
-    addresses = {}
-    previous_second = 0
-    for i, event in enumerate(data['encounters']):
-        t = event.get('t')
-        encoded_time = t
-        if isinstance(t, str) and len(t) == 20 and t.endswith('Z'):
-            try:
-                instant = datetime.fromisoformat(t.replace('Z', '+00:00'))
-                if instant.isoformat().replace('+00:00', 'Z') == t:
-                    second = int(instant.timestamp())
-                    encoded_time = second - previous_second
-                    previous_second = second
-            except ValueError:
-                pass
-        place = places.get(event.get('path'), event.get('path'))
-        if not isinstance(place, int) or routes[place].get('address') != event.get('bait_address'):
-            addresses[i] = event.get('bait_address')
-        events['time'].append(encoded_time)
-        events['place'].append(place)
-        events['being'].append(beings.get(event.get('crawler'), event.get('crawler')))
-        events['method'].append(symbol(event.get('method')))
-        events['status'].append(event.get('status'))
-        events['file'].append(symbol(event.get('source_file')))
-        events['index'].append(event.get('source_index'))
 
-    # The receipt is owned by the route. Apply its common spelling only where
-    # the source matches it exactly, keeping exceptions (including the root).
-    receipts = {i: r.get('href') for i, r in enumerate(routes)
-                if r.get('href') != '/crawlerbait/bait' + r['path'] + '/'}
+def opening_projection(data, body, common):
+    """Publish all-time renderer indexes; capture receipts belong to their Baits."""
+    routes, crawlers = data['routes'], data['crawlers']
+    def birth_key(r):
+        t = _epoch(r.get('first_seen'))
+        if r.get('legacy_404_observations', 0) > 0:
+            return (0, 0)
+        return (1, t) if t else (2, 0)
+    routes = sorted(routes, key=birth_key)
+    by_path = {r['path']: i for i, r in enumerate(routes)}
+    by_id = {c['id']: i for i, c in enumerate(crawlers)}
+    if len(by_path)!=len(routes) or len(by_id)!=len(crawlers):
+        raise ValueError('Crawlerbait replay needs distinct public identities')
+    if any(not isinstance(r.get('address'), str) or not re.fullmatch('[wxzy]+', r['address']) for r in routes):
+        return _legacy_replay(data)
+    if len({r['address'] for r in routes})!=len(routes):
+        raise ValueError('Crawlerbait replay needs distinct final addresses')
+    rows, visits = [[] for _ in crawlers], [[] for _ in routes]
+    first = None
+    for order, e in enumerate(data['encounters']):
+        t, ri, bi = _epoch(e.get('t')), by_path.get(e.get('path')), by_id.get(e.get('crawler'))
+        if t is None or ri is None or bi is None or routes[ri]['address'] != e.get('bait_address'):
+            return _legacy_replay(data)
+        first = t if first is None else min(t, first)
+        act = _event_act(e)
+        fed, probed = act==1, act==2
+        rows[bi].append((t, order, ri, fed, probed))
+
+    first = first or 0
+    times, places, beings, sessions = [], [], [], []
+    for bi, group in enumerate(rows):
+        c = crawlers[bi]
+        group.sort(key=lambda row: row[0])
+        start = len(times)
+        feeder = prober = None
+        previous = None
+        for t, order, ri, fed, probed in group:
+            slot = len(times)
+            elapsed = t-first
+            second = (elapsed+500)//1000
+            if previous is None or second-previous > 8*3600:
+                sessions.append([second, bi, slot, slot+1])
+            else:
+                sessions[-1][3] = slot+1
+            previous = second
+            if fed and feeder is None:
+                feeder = slot
+            if probed and prober is None:
+                prober = slot
+            times.append(elapsed)
+            places.append(ri)
+            visits[ri].append((t, order, slot))
+        beings.append([c['id'], c.get('kind'), c.get('genome'), c.get('events'), start, len(times), feeder, prober])
+    sessions.sort(key=lambda row: row[0])
+    for group in visits:
+        group.sort()
+    # Children of a prefix keep the birth ordinals of its original places.
+    # A sole all-time occupant terminates the branch. Ordinals within a clock
+    # tie are not an ordering claim; an entering walk resolves that tie locally.
+    branches = {}
+    todo = [('', list(range(len(routes))))]
+    while todo:
+        prefix, members = todo.pop()
+        if prefix and len(members)==1:
+            continue
+        groups, digits = {}, []
+        for ordinal in members:
+            a = routes[ordinal]['address']
+            if not isinstance(a,str) or len(prefix)>=len(a) or a[len(prefix)] not in 'wxzy':
+                raise ValueError('Crawlerbait replay needs valid, prefix-free final addresses')
+            digit = a[len(prefix)]
+            digits.append(digit)
+            groups.setdefault(digit, []).append(ordinal)
+        branches[prefix] = ''.join(digits)
+        todo.extend((prefix+gene, group) for gene, group in groups.items())
     return {
-        'format': 'crawlerbait-replay-v1',
-        **{k: data[k] for k in ('source', 'updated_at', 'summary', 'raw_capture_start', 'raw_capture_end')
-           if k in data},
-        'places': [[r.get(k) for k in ('path', 'address', 'first_seen', 'legacy_404_observations')]
-                   for r in routes],
-        'beings': [[c.get(k) for k in ('id', 'kind', 'genome', 'events')] for c in crawlers],
-        'events': events, 'symbols': list(values), 'receipts': receipts, 'addresses': addresses,
+        'format': 'crawlerbait-index-v2',
+        **{k: data[k] for k in ('source','summary','updated_at','raw_capture_start','raw_capture_end') if k in data},
+        'origin': first, 'places': [[r['path'], r['address'], r.get('first_seen'), r.get('legacy_404_observations')] for r in routes],
+        'receipts': {i:r.get('href') for i,r in enumerate(routes) if r.get('href') != '/crawlerbait/bait'+r['path']+'/'},
+        'beings': beings, 'elapsedMs': times, 'placeByEvent': places,
+        'visits': [[slot for _,_,slot in group] for group in visits],
+        'sessions': [[bi,start,end] for _,bi,start,end in sessions],
+        'branches': branches,
     }
 
 
@@ -286,3 +359,7 @@ def validate_body(body, common):
         check({p.name for p in locus.iterdir()}=={'bait.json'},f'Crawlerbait bait-space locus {locus.name} contains non-bait tissue')
 
     return {'checks': count, 'traffic_captures': len(raw_captures)}
+
+
+def detail_assets(data, body, common):
+    return _local_module(body, 'z/address_evidence.py')['detail_assets'](data, body, common)

@@ -3,7 +3,7 @@ name: site-holon
 description: "Rank-invariant Display primitive for autonomous page-organism bodies physically addressed inside Population while identity remains independent of placement."
 organism: display
 geometry: tetrahedral
-version: "3.42"
+version: "3.43"
 ---
 
 # SITE-HOLON RITUAL — display local
@@ -118,6 +118,8 @@ The existing shared lens offer may lend foreground(frame), invoked only for the 
 An owner field point at a realized raw `path` may request `anchor: 'locus'`. Display uses that address record's existing quotient vertex for both drawing and contact, instead of the default identity-seeded interior sample. An absent/unrealized path does not earn an exact locus by falling back to a gene. An explicit `anchor: 'cell'` instead lends the realized containing-cell centre, allowing content to inhabit the address space while its entrance remains the quotient vertex. Folded population points retain their containing-cell centre and count. This optional spatial relation carries no source/body meaning and does not alter existing points, source identities, cell geometry or navigation.
 
 A site-holon may expose an optional bounded public `feed_preview` under its own `_feed`, while keeping the detailed projection and renderer body identity-owned. Its enclosing Display membrane represents the site through that preview until perceptual entry justifies acquiring detail. The public preview cannot claim private `_feed/current.json` or replace the actual site identity, source or root. Readiness belongs to the receiving browser's shared representation-continuity physiology; resolution/content thresholds and resource disposal stay with the child. The same relation holds inside a site at smaller rank, as in Schattenseiten's 64px→512px artwork. A failed higher representation preserves the last good low representation.
+
+An owner may lend the address of a moving contact in the field it currently renders. A pointer or tap on that material enters the realized address through the existing navigation and return operations. The owner establishes membership and contact from its published source and current frame. The common navigator owns focus, history and return. Existing controls and labels retain their interaction priority.
 
 A site with a deferred detailed feed may offer a smaller, functional opening through its publication module. Display carries it in the same immutable bundle as the detailed source. First entry reads the opening, prepares the site's own field, and exposes the ordinary controls. The owner determines which representation supplies the mounted site. Display carries it once on entry. The representation must support the site's declared controls and chronology. The full source remains independently addressable. Validate the first transition to a populated, interactive site in a new browser with an empty cache. Record any other observed transfer at its actual point of demand.
 

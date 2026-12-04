@@ -6,13 +6,14 @@ const source=JSON.parse(fs.readFileSync(path.join(__dirname,'projection.json')))
 const transport=fs.readFileSync(openingFile),opening=JSON.parse(transport),canonical=Buffer.from(JSON.stringify(source));
 assert(transport.length<canonical.length);
 assert(gzipSync(transport).length<gzipSync(canonical).length);
-assert.equal(opening.format,'crawlerbait-replay-v1');
+assert.equal(opening.format,'crawlerbait-index-v2');
+assert(!['encounters','symbols','events','files'].some(k=>k in opening),'global entry contains raw rows');
 const renderer=fs.readFileSync(path.join(__dirname,'render.js'),'utf8');
 const registration='modules.set(id,Object.freeze(';
 function enter(projection){
   const scope={performance,SSSRecursiveFold:require(path.resolve(fold)),SSSDisplayNavigation:require(path.resolve(navigation))};
   // Exercise the same native clock, simulation, buffers and shader as the browser.
-  vm.runInNewContext(renderer.replace(registration,'globalThis.replay={SIM,resetTo,step,advance,replayProjection,focusBytes:()=>focusSplats.byteLength};'+registration),scope);
+  vm.runInNewContext(renderer.replace(registration,'globalThis.replay={SIM,resetTo,step,advance,replayProjection,visit:placeVisits,work:()=>preparedFields.get(lastProjection)?.work,focusBytes:()=>focusSplats.byteLength};'+registration),scope);
   const owner=scope.SSSInterlocutorModules.get('organism:crawlerbait');
   assert.equal(scope.replay.SIM.sPos.byteLength,0,'inactive Reef reserved scene geometry');
   assert.equal(scope.replay.focusBytes(),0,'inactive Reef reserved focused geometry');
@@ -25,28 +26,22 @@ const duration=full.SIM.life.seconds;
 assert.equal(part.SIM.life.t0,full.SIM.life.t0);
 assert.equal(part.SIM.life.seconds,duration);
 assert.deepEqual(opening.summary,source.summary);
-const native=part.replayProjection(opening);
-assert.strictEqual(part.replayProjection(opening),native);
 assert.strictEqual(full.replayProjection(source),source,'native source compatibility');
-for(const [kind,fields] of [
-  ['routes',['path','address','first_seen','legacy_404_observations','href']],
-  ['crawlers',['id','kind','genome','events']],
-  ['encounters',['t','crawler','path','bait_address','status','method','source_index','source_file']]
-]){
-  assert.equal(native[kind].length,source[kind].length);
-  for(const [i,row] of native[kind].entries()){
-    for(const key of fields)assert.equal(row[key],source[kind][i][key],kind+' '+i+' '+key);
-  }
-}
 const json=value=>JSON.parse(JSON.stringify(value));
 assert.deepEqual(json(part.SIM.life.totals),json(full.SIM.life.totals));
-const exact=full.SIM.life.sessions,small=part.SIM.life.sessions;
-assert.equal(small.length,exact.length);
-for(let i=0;i<exact.length;i++){
-  const a=exact[i],b=small[i];
-  assert.deepEqual([b.b.id,b.b.k,b.b.events,b.t0,b.tLast],[a.b.id,a.b.k,a.b.events,a.t0,a.tLast]);
-  assert.deepEqual(json(b.wps),json(a.wps));
+const late=duration*.90;
+const lateOnly=enter(opening);
+assert(lateOnly.work().profiles<opening.beings.length);
+assert.deepEqual(frame(lateOnly,late),frame(full,late));
+const direct={...lateOnly.work()};
+assert(direct.sessions<opening.sessions.length/3 && direct.routes<opening.places.length/3);
+assert.equal(direct.visitPaths,0);
+const place=source.encounters[0].path;
+for(const t of [0,late,0]){
+ const utc=full.SIM.life.t0+t*1000;
+ assert.deepEqual(json(lateOnly.visit(place,utc)),json(full.visit(place,utc)));
 }
+assert.equal(lateOnly.work().visitPaths,1,'contact hydrated other places');
 function frame(site,t){
   const {SIM,owner}=site;
   site.resetTo(t);
@@ -72,5 +67,26 @@ for(const start of [48*3600-1,duration-1]){
   assert.equal(part.SIM.simT,full.SIM.simT);
   assert.equal(part.SIM.simT,start===duration-1?0:start+.05*10**5.54);
 }
+const stored=enter(opening),exact=enter(source);
+let eventFacts=0;const checkedBeings=new Set();
+for(const [i,s] of exact.SIM.life.sessions.entries()){
+ const indexed=stored.SIM.life.session(i);
+ assert.deepEqual([indexed.b.id,indexed.b.k,indexed.b.events,indexed.t0,indexed.tLast],[s.b.id,s.b.k,s.b.events,s.t0,s.tLast]);
+ assert.deepEqual(json(indexed.wps),json(s.wps));
+ if(!checkedBeings.has(s.b.id)){
+   checkedBeings.add(s.b.id);assert.equal(indexed.b.history.length,s.b.history.length);
+   for(const [at,row] of s.b.history.entries()){
+     const reconstructed=indexed.b.history[at];
+     assert.equal(reconstructed.t,row.t);assert.deepEqual(json(reconstructed.facts),json(row.facts));eventFacts++;
+   }
+ }
+}
+assert.equal(eventFacts,source.encounters.length);
+for(const r of source.routes){
+ const h=exact.SIM.life.growth.histories.get(r.path);
+ assert.equal(stored.SIM.life.growth.firstAddress(r.path),h[0].a,'native birth ties for '+r.path);
+ assert.equal(stored.SIM.life.growth.address(r.path,Infinity),r.address);
+}
 assert.equal(part.focusBytes(),0,'unfocused Reef reserved a second geometry buffer');
-console.log('PASS · full replay, all source identities, event receipts, field/material bytes, forward/reverse seeks and unrestricted clock');
+console.log(JSON.stringify({directLateSeek:direct,sessions:opening.sessions.length,places:opening.places.length,checkedBeingHistories:checkedBeings.size,eventFacts}));
+console.log('PASS · exact all-time trajectories, birth ties, visible field, local visit material, instant forward and reverse clock');

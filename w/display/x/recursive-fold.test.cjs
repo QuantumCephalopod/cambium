@@ -58,6 +58,41 @@ const acquired=Q.create(),fresh=acquired.replace(acquired.empty,'x',acquired.lea
 assert.equal(acquired.at(fresh,'x').value.pigment,'fresh');
 assert.throws(()=>ore.at(fresh,'x'),/foreign/);
 
+// An indexed owner can supply exact summaries at any rank without walking the
+// concealed population. Even a direct lookup does not read its target until used.
+{
+  const index=Q.create(),seen=new Set(),depth=50;
+  function node(path){
+    return index.deferred(()=>{
+      assert(!seen.has(path),'a resolved index node was read twice');seen.add(path);
+      if(path.length===depth)return {count:1n,value:path};
+      return {count:4n**BigInt(depth-path.length),children:Object.fromEntries(genes.map(g=>[g,node(path+g)]))};
+    });
+  }
+  const tree=node('');assert.equal(seen.size,0);assert(Object.isFrozen(tree));
+  assert.throws(()=>foreign.at(tree,''),/foreign/);assert.equal(seen.size,0);
+  const overview=index.view(tree);
+  assert.equal(overview.visited,21);assert.equal(seen.size,21);
+  assert.equal(overview.terminals.reduce((n,r)=>n+r.count,0n),4n**50n);
+  const already=seen.size;index.view(tree);assert.equal(seen.size,already);
+  const path='x'.repeat(depth),target=index.at(tree,path);
+  assert(!seen.has(path));assert.equal(target.value,path);assert(seen.has(path));
+  const kept=tree.children.w;
+  const updated=index.replace(tree,path,index.leaf('replacement',2n)).root;
+  assert.equal(updated.count,tree.count+1n);assert.strictEqual(updated.children.w,kept);
+  assert.equal(index.at(tree,path).value,path);
+
+  const handles={w:index.empty,x:index.empty,z:index.empty,y:foreign.empty};
+  const unready=index.deferred(()=>({count:0,children:handles}));
+  assert.throws(()=>unready.children,/foreign/);
+  handles.y=index.empty;assert.strictEqual(unready.children.y,index.empty);
+  handles.y=foreign.empty;assert.strictEqual(unready.children.y,index.empty);
+  assert(Object.isFrozen(unready.children));
+  for(const count of [-1,-1n,Infinity,.5,Number.MAX_SAFE_INTEGER+1])
+    assert.throws(()=>index.deferred(()=>({count})).count,/exact nonnegative/);
+  assert.throws(()=>index.deferred(null),/reader/);
+}
+
 // Exact source summaries can exceed Number precision without rounding or a
 // configured population ceiling. No hidden member list is needed to fold them.
 const mass=Q.create(),huge=1n<<512n;

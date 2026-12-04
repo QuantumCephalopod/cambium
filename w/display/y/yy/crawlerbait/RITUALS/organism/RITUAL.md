@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.25"
+version: "5.26"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -341,6 +341,8 @@ At coarse resolution, each Being contributes its anatomical density and complex 
 
 The complete recorded clock belongs to the site. On entry, play, pause, rate, direct seek and rewind operate across its whole published range. Elapsed replay time never requests a wider feed or holds the clock for transport. The fixed first-48-hour opening from the earlier staging return was withdrawn after the Navigator’s correction.
 
-The current entry carrier stores repeated place, Being and encounter fields once or by reference. Decode the fields consumed by the ordinary renderer, with their original order, timestamps, source identity and receipts. Verify the first cold view and far seeks against an independent full-source replay, including negative movement through the replay timeline. Both acquisition and preparation of this encoding still scale with the publication.
+At publication, derive a replay index from the complete public source. It carries the encounter times and place references, Being and walk ranges, visit order, and address subdivisions needed by the existing dynamics. At a chosen instant the renderer resolves the occupied historical field, materializes candidate walks and their earned facts, and builds the visit history of a queried place on demand. Check arbitrary seeks and rewind against the full-source renderer, including actual positions, splats, address splits and visit counts. The index itself still scales with the source population.
 
-For the spatial lens, the witness is macro. Its focus is an address at macro, with its four constituents and their next four subdivisions. Meta is the ground expressed indirectly in the background. The replay clock is shared across these relations. A Lot for visits accumulated at a place and the material carried by a Being moving between places have distinct source meanings. Spatial transport must preserve both where the view uses them. Require a cold browser observation through the normal renderer before claiming bounded per-view acquisition.
+The witness is macro. Its focused address shares that macro level. Its four constituents are meso and their sixteen constituents are micro. Meta supplies the ground through the background. If the currently drawn material of several Beings shares a realized micro address, entering it focuses that address as a whole. Further contact resolves its constituents. Use the actual walk and occupied field cells to establish membership. A gap or unresolved overlap supplies no new address. Camera navigation and its return preserve the selected instant while paused. A visit accumulated at a place and the material carried by a moving Being retain their respective meanings.
+
+The provenance disclosure of a particular Bait reads the immutable evidence of its canonical address group. Its local encounter rows carry the original timestamp, method, status and source capture references where present. Read that Bait's own rows at the current clock. Changing playback time does not acquire another packet. Keep the complete canonical publication independently available. Verify cold entry, physical contact and actual source transfers in a browser before making a claim about per-view acquisition.

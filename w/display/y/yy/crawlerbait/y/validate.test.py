@@ -134,17 +134,25 @@ def _witness_opening(opening, body):
                        {'path': '/p', 'address': 'w', 'href': '/crawlerbait/bait/p/'}],
             'crawlers': [{'id': 'a', 'kind': 'x'}], 'encounters': []}
     empty = opening(data, body, {})
-    assert empty['events']['time'] == [] and len(empty['places']) == 2 and len(empty['beings']) == 1
+    assert empty['sessions'] == [] and len(empty['places']) == 2 and len(empty['beings']) == 1
     for t, visitor, path, address in [
         ('2026-01-01T00:00:00Z', 'a', '/p', 'w'), ('2028-01-01T00:00:00Z', 'a', '/', 'y'),
-        ('2026-02-01T00:00:00Z', 'historical', '/unknown', 'x'),
-        ('2026-01-01T00:00:00.123Z', 'a', '/p', 'z')]:
+        ('2026-01-01T00:00:00.123Z', 'a', '/p', 'w')]:
         data['encounters'].append({'t': t, 'crawler': visitor, 'path': path, 'bait_address': address})
     packed = opening(data, body, {})
-    columns = packed['events']
-    assert columns['time'] == [1767225600, 730*86400, -699*86400, '2026-01-01T00:00:00.123Z']
-    assert columns['being'] == [0, 0, 'historical', 0] and columns['place'] == [1, 0, '/unknown', 1]
-    assert packed['addresses'] == {2: 'x', 3: 'z'} and packed['receipts'] == {0: '/crawlerbait/bait/'}
+    assert packed['elapsedMs'] == [0, 123, 730*86400000]
+    assert packed['sessions'] == [[0,0,2],[0,2,3]] and packed['receipts'] == {0:'/crawlerbait/bait/'}
+    data['encounters'][0].update(crawler='unjoined',method='POST',status=201,source_file='private-carrier',source_index=91)
+    fallback = opening(data, body, {})
+    assert fallback['format']=='crawlerbait-legacy-display-v1' and fallback['records'][0][1]=='unjoined'
+    assert fallback['records'][0][-1]==1 and 'private-carrier' not in json.dumps(fallback)
+    data['routes'][0]['address']=data['routes'][1]['address']
+    try:
+        opening(data, body, {})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('ambiguous final addresses were admitted')
 
 
 def witness(body, common, operations):
@@ -199,6 +207,7 @@ def integration(body, capabilities):
         ['node', str(body / 'z/render.test.cjs'), str(capabilities['recursive_fold']),
          str(capabilities['navigation']), str(capabilities['ui_grid'])],
         ['node', str(body / 'z/microscope.test.cjs'), str(capabilities['navigation'])],
+        [sys.executable, str(body / 'z/address_evidence.test.py'), str(openings[0])],
     ]
     grid_test = """const assert=require('node:assert/strict'),fs=require('node:fs'),G=require(process.argv[1]);
 const manifest=JSON.parse(fs.readFileSync(process.argv[2]+'/site.json'));
