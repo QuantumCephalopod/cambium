@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only software-GLES witness of actual earned place growth."""
+"""Read-only software-GLES witness of visit-shaped room walls."""
 import hashlib
 import importlib.util
 import json
@@ -17,10 +17,12 @@ for width, height in [(390, 844), (1280, 800)]:
             'node', str(here.with_name('meal.gles-capture.cjs')),
             str(width), str(height), str(visits)], text=True))
         images, programs = gles.replay(capture.pop('commands'), width, height, min_depth_clears=0)
-        assert programs == 3 and len(images) == 1
+        assert programs == 4 and len(images) == 1
+        assert capture['rooms'] == 1 and capture['beingSplats'] == 0
         pixels = images[0][0]
         assert len({pixels[i:i+4] for i in range(0, len(pixels), 4)}) > 100
         cases.append({'carrier': [width, height], **capture,
                       'pixels_sha256': hashlib.sha256(pixels).hexdigest()})
+    assert len({case['pixels_sha256'] for case in cases[-4:]}) == 4
 print(json.dumps({'status': 'PASS', 'cases': cases,
-                  'scope': 'Actual source visit prefixes, contained place geometry and real Goo/Ink programs; isolated place, not browser CSS or pointer interaction.'}))
+                  'scope': 'Actual source visit prefixes and room wall shader in an isolated software-GLES frame.'}))

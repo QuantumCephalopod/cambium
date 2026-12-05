@@ -163,31 +163,27 @@
 .crawlerbait-hud-rail .crawlerbait-hud-side{position:static;inline-size:100%;max-inline-size:100%;max-block-size:none;overflow:visible}
 .crawlerbait-hud-bottom[data-ui-bounded] .crawlerbait-transport{inline-size:100%;max-inline-size:100%;min-inline-size:0;box-sizing:border-box}
 
-/* A transparent native reading surface inside the projected octahedron. */
-.crawlerbait-narrative{
-  position:absolute;z-index:1;box-sizing:border-box;pointer-events:auto;touch-action:pan-y;
-  overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;
-  color:var(--ink);font:400 var(--type-r0)/1.4 Georgia,"Times New Roman",serif;
-  overflow-wrap:break-word;text-align:start;
+/* The explanation reads in the existing description field. Its rail supplies
+   scroll continuation on short carriers. */
+.crawlerbait-hud-rail[data-reading="true"]{
+  scrollbar-width:thin;
+  scrollbar-color:var(--dim) transparent;
+  overscroll-behavior:contain;
 }
-.crawlerbait-narrative[hidden]{display:none}
-.crawlerbait-narrative p{margin:0 0 .7em}
-.crawlerbait-narrative p:last-child{margin:0}
-.crawlerbait-narrative:focus-visible{outline:1px dotted currentColor;outline-offset:-1px}
-
-.crawlerbait-narrative[data-opening="compact"],.crawlerbait-narrative[data-opening="compact-first"] p:first-child{font-size:var(--type-rn1)}
-.crawlerbait-read-in-place{
-  position:absolute;z-index:1;overflow:hidden;padding:0;border:0;background:transparent;
-  color:var(--ink);font:400 var(--type-rn1)/1.4 Georgia,"Times New Roman",serif;
-  text-decoration:underline;text-underline-offset:.15em;cursor:pointer;
+.crawlerbait-hud-rail[data-reading="true"]::-webkit-scrollbar{display:block;width:.45rem}
+.crawlerbait-explanation{
+  flex:none;
+  box-sizing:border-box;
+  max-inline-size:40ch;
+  padding:.75rem .9rem;
+  border-inline-start:2px solid #a69e84;
+  background:#141c18;
+  color:#fff9e9;
+  font:400 var(--type-r0)/1.55 Georgia,"Times New Roman",serif;
+  text-shadow:none;
+  overflow-wrap:anywhere;
+  touch-action:pan-y;
 }
-.crawlerbait-read-in-place[hidden]{display:none}
-
-.crawlerbait-narrative p>span,.crawlerbait-read-in-place span{
-  color:#fff9e9;background-color:rgba(12,15,12,.8);
-  -webkit-box-decoration-break:clone;box-decoration-break:clone;
-}
-
-.crawlerbait-content[data-reading="true"]>.crawlerbait-hud-rail[data-ui-bounded]{
-  pointer-events:none;
-}
+.crawlerbait-explanation p{margin:0 0 .75em}
+.crawlerbait-explanation p:last-child{margin:0}
+.crawlerbait-explanation:focus-visible{outline:1px dotted currentColor;outline-offset:-3px}

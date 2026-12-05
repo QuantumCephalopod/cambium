@@ -125,18 +125,6 @@ const whole=law.buildGrowth(projection.routes);for(const r of projection.routes)
 const facts=law.publicFacts([{t:1,a:'w',method:'GET',status:200},{t:86400001,a:'x',method:'GET',status:200},{t:86400002,a:'z',method:'GET',status:404},{t:86400003,a:'y',method:'POST',status:201}]);
 assert.deepEqual(law.prefixFacts(facts,0),{events:0,days:0,baits:0,k:'x'});
 for(const [at,k,events,days]of [[1,'x',1,1],[86400001,'y',2,2],[86400002,'z',3,2],[86400003,'w',4,2]]){const f=law.prefixFacts(facts,at);assert.equal(f.k,k);assert.equal(f.events,events);assert.equal(f.days,days)}
-// The reader fits an outward-facing open triangle and never crosses an occupied surface.
-{
-  const opening=[{x:0,y:0,front:true},{x:0,y:512,front:true},{x:512,y:0,front:true}];
-  const safe={x:0,y:0,w:512,h:512},hud={left:0,right:110,top:0,bottom:512};
-  const box=law.readingBox(opening,safe,[hud],16);
-  assert(box&&box.x>=hud.right&&box.y>=0&&box.width>0&&box.height>0);
-  assert(box.x+box.width+box.y+box.height<512,'text rectangle leaves the negative opening');
-  assert.equal(law.readingBox(opening.toReversed(),safe,[],16),null,'back face cannot host reading ink');
-  assert.equal(law.readingBox(opening,safe,[{left:0,right:512,top:0,bottom:512}],16),null);
-}
-const rows=law.triangleRows([{x:0,y:0},{x:240,y:0},{x:120,y:240}],16);
-assert(rows.length>5);for(const r of rows){assert(r.w>0);assert(r.x>=0&&r.x+r.w<=240)}
 console.log('PASS · stable tissue, eligible self-child, all canonical addresses, temporal births and earned morphology');
 
 const blend=law.simulate({projection,at:.3,frames:91,container:'',changeAt:90,nextContainer:'w'});assert(blend.fineShares.every(x=>x>=0&&x<=1));assert.deepStrictEqual(blend.ids,law.simulate({projection,at:.3,frames:91}).ids,'container change removed a Being');
@@ -253,6 +241,20 @@ for(let n=0;n<=69;n++){
 }
 for(const n of [1,4,16,64])assert.equal(visits.at('/p',1700000000000+(n-1)*1000).roots.length,1);
 assert.deepStrictEqual(visits.at('/p',1699999999999),{count:0,beings:0,roots:[]});
+// Coarse rooms retain every admitted witness across a fold and a rewind.
+const rooms=law.roomHistory(160,i=>i,i=>i%2?'wy':'wx',i=>i%2?'89abcdef':'01234567');
+assert.equal(rooms.at('w',-1),null);
+const firstRoom=rooms.at('w',1),earlyWalls=law.roomWalls('w',firstRoom);
+const parent=rooms.at('w',159),left=rooms.at('wx',159),right=rooms.at('wy',159);
+assert.equal(parent.count,left.count+right.count);
+assert.deepStrictEqual(parent.sum,left.sum.map((value,i)=>value+right.sum[i]));
+assert.notDeepStrictEqual(law.roomWalls('w',left),law.roomWalls('w',right),'different visitors shaped the same space');
+const lateWalls=law.roomWalls('w',parent),corners=N.cellTet('w');
+assert.equal(lateWalls.length,12);
+assert(earlyWalls.every((wall,i)=>wall.alpha<lateWalls[i].alpha),'visits did not build up the walls');
+for(const wall of lateWalls)assert(wall.vertices.slice(0,2).every(p=>corners.some(v=>near(v,p))),'material detached from its room boundary');
+assert.deepStrictEqual(rooms.at('w',1),firstRoom,'rewind kept future material');
+assert.deepStrictEqual(rooms.at('w',159),parent,'seek changed the admitted wall material');
 const contextual=F.view('wx',{context:true});
 assert.equal(contextual.points.reduce((sum,p)=>sum+(p.fold?p.count:1),0),F.root.count);
 assert(contextual.points.some(p=>p.context));assert(contextual.points.length<=16+3*2);
@@ -283,19 +285,14 @@ try {
   assert(moduleRef.render({host,content,projection,ui:{bind:(el,name)=>bound.push(name)}}));
   assert.deepStrictEqual(bound,['header','description','timeline'],'selected context created a competing overlay');
   assert.equal(content.querySelector('h1').textContent,'Crawlerbait');
-  const reading=content.querySelector('.crawlerbait-narrative'),readButton=content.querySelector('.crawlerbait-modes').children[2];
+  const rail=content.querySelector('.crawlerbait-hud-rail'),reading=rail.querySelector('.crawlerbait-explanation'),readButton=rail.querySelector('.crawlerbait-modes').children[2];
   assert.equal(reading.tabIndex,0);assert.equal(reading.children.length,4);
-  assert.equal(reading.children[0].querySelector('span').textContent,language==='de'?'Jede Anfrage an diese Seite ist eine Begegnung.':'Every request to this site is an encounter.');
-  assert.equal(readButton.attributes['aria-expanded'],'false');readButton.listeners.click();assert(moduleRef.canEscape());
+  assert.equal(reading.children[0].textContent,language==='de'?'Jede Anfrage an diese Seite ist eine Begegnung.':'Every request to this site is an encounter.');
+  assert.equal(readButton.attributes['aria-controls'],reading.id);
+  assert(reading.hidden);assert.equal(readButton.attributes['aria-expanded'],'false');readButton.listeners.click();assert(moduleRef.canEscape());
   assert.equal(readButton.attributes['aria-expanded'],'true');
-  let addressed='';
-  const priorFields=global.SSSInterlocutorFields;
-  global.SSSInterlocutorFields={get:()=>({container:addressed})};
-  try{
-    assert(near(moduleRef.shader.focus().center,N.cellForPath('').center));
-    addressed='wx';assert(near(moduleRef.shader.focus().center,N.cellForPath('wx').center));
-  }finally{global.SSSInterlocutorFields=priorFields}
-  assert(moduleRef.escape());assert(!moduleRef.canEscape());
+  assert(!reading.hidden);assert.equal(moduleRef.shader.focus(),null,'reading took over the field camera');
+  assert(moduleRef.escape());assert(reading.hidden);assert(!moduleRef.canEscape());
   const scrub=content.querySelector('.crawlerbait-scrub');scrub.value='400';scrub.listeners.input();
   const before=moduleRef.shader.snapshot({container:''}),modes=content.querySelector('.crawlerbait-modes').children;
   modes[1].listeners.click();assert.equal(moduleRef.shader.snapshot({container:''}).revision,'being-types');
@@ -320,7 +317,6 @@ for(const [w,h] of [[390,844],[1280,800]]){
 }
 console.log('PASS · one immutable timeline geometry shared by Crawlerbait/Schattenseiten, with declared viewport/description/compass overlap');
 
-const clipped=law.triangleRows([{x:0,y:-1e9},{x:1e9,y:1e9},{x:-1e9,y:1e9}],16,5,{top:0,bottom:844});assert(clipped.length<=53,'near-camera narrative enumerated offscreen rows');
 // A large visible place in a sibling must retain its actual form, rather than
 // becoming a blank summary simply because a foreground cell was selected.
 moduleRef.fieldProjection(projection);
