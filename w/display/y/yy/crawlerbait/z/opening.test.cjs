@@ -13,7 +13,7 @@ const registration='modules.set(id,Object.freeze(';
 function enter(projection){
   const scope={performance,SSSRecursiveFold:require(path.resolve(fold)),SSSDisplayNavigation:require(path.resolve(navigation))};
   // Exercise the same native clock, simulation, buffers and shader as the browser.
-  vm.runInNewContext(renderer.replace(registration,'globalThis.replay={SIM,resetTo,step,advance,replayProjection,visit:placeVisits,work:()=>preparedFields.get(lastProjection)?.work,focusBytes:()=>focusSplats.byteLength};'+registration),scope);
+  vm.runInNewContext(renderer.replace(registration,'globalThis.replay={SIM,resetTo,step,advance,replayProjection,visit:placeVisits,room:(path,t,place)=>ROOMS.at(path,t,place),work:()=>preparedFields.get(lastProjection)?.work,focusBytes:()=>focusSplats.byteLength};'+registration),scope);
   const owner=scope.SSSInterlocutorModules.get('organism:crawlerbait');
   assert.equal(scope.replay.SIM.sPos.byteLength,0,'inactive Reef reserved scene geometry');
   assert.equal(scope.replay.focusBytes(),0,'inactive Reef reserved focused geometry');
@@ -56,6 +56,14 @@ function frame(site,t){
 }
 for(const t of [0,duration*.90,1800,duration*.319,duration,7,duration*.99,0]){
   assert.deepEqual(frame(part,t),frame(full,t),'frame at replay second '+t);
+  for(const path of ['w','x','y','z','wx','yz']){
+    const utc=full.SIM.life.t0+t*1000;
+    assert.deepEqual(json(part.room(path,utc)),json(full.room(path,utc)),'room prefix at '+path+' '+t);
+  }
+  const utc=full.SIM.life.t0+t*1000;
+  for(const {path,route} of part.owner.shader.snapshot({container:'w'}).points){
+    if(route)assert.deepEqual(json(part.room(path,utc,route.path)),json(full.room(path,utc)),'resolved room at '+path+' '+t);
+  }
 }
 // The actual clock crosses a former time boundary at maximum pace in one step,
 // then wraps at the native archive end. Neither operation has a readiness gate.

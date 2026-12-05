@@ -12,7 +12,7 @@ const GENES=geometry.GENES;
 const modules=globalThis.SSSInterlocutorModules||(globalThis.SSSInterlocutorModules=new Map());
 let inspectorHost=null,selectedAddress='',crawlerById=new Map(),lastProjection=null;
 let growth=null,fieldCache=null,fieldRevision=-1,baitFold=null;
-let VISITS=null;
+let VISITS=null,ROOMS=null,roomFrame=[];
 
 /* ============ KINDS — one exhaustive CCCC split of what a being did (y/tide.py) ============
  * Each kind owns one quarter of the complex phase circle, and one riso ink. */
@@ -31,6 +31,7 @@ const STORY=Object.freeze([
 const STORY_DE=Object.freeze(['Jede Anfrage an diese Seite ist eine Begegnung.','Wenn zum ersten Mal ein Pfad angefragt wird, entsteht ein Ort. Treffen zwei Orte aufeinander, teilt sich ihr Raum und beide sinken einen Rang tiefer.','Jeder Besucher wird zu einem Being. Private Erkennung verdichtet sich zu einem undurchsichtigen Körpergenom; die Messdaten selbst gelangen nie in die öffentliche Haut.','Sie gehen entlang der Kanten dieses Raums: hinauf auf lange Wege, hinunter in feine. Wer weiter muss, bekommt Vorfahrt.']);
 const stories=()=>globalThis.SSSWorldView?.language==='de'?STORY_DE:STORY;
 const KIND_DE={w:'schreibt erfolgreich in unsere offenen Schnittstellen',x:'liest in einem einzelnen Besuch',z:'trifft auf eine abgewiesene Anfrage',y:'kehrt an mehreren Tagen zurück'};
+const opaqueSeed=value=>Number.parseInt(String(value).slice(0,8),16)>>>0;
 
 /* Public encounters compose a place. Four equal-rank constituents become one
  * parent; incomplete groups remain independently present. Blocks are source
@@ -47,7 +48,7 @@ function* buildVisitsSteps(projection){
   }
   function prepare(p){
     if(p.ready)return;p.events.sort((a,b)=>a.t-b.t||a.order-b.order);const ids=new Set();
-    p.levels[0]=p.events.map(e=>{ids.add(e.id);p.visitors.push(ids.size);const g=genomes.get(e.id)||e.id,seed=parseInt(g.slice(0,8),16)>>>0,phase=seed/4294967296*Math.PI*2;return {count:1,rank:0,re:Math.cos(phase),im:Math.sin(phase),form:Array.from({length:4},(_,i)=>.6+.4*((seed>>>(i*8))&255)/255),children:null}});
+    p.levels[0]=p.events.map(e=>{ids.add(e.id);p.visitors.push(ids.size);const seed=opaqueSeed(genomes.get(e.id)||e.id),phase=seed/4294967296*Math.PI*2;return {count:1,rank:0,re:Math.cos(phase),im:Math.sin(phase),form:Array.from({length:4},(_,i)=>.6+.4*((seed>>>(i*8))&255)/255),children:null}});
     for(let rank=1;p.levels[rank-1].length>=4;rank++){
       const prev=p.levels[rank-1],next=[];
       for(let i=0;i+3<prev.length;i+=4){const children=prev.slice(i,i+4);next.push({count:children.reduce((n,c)=>n+c.count,0),rank,re:children.reduce((n,c)=>n+c.re,0),im:children.reduce((n,c)=>n+c.im,0),form:[0,1,2,3].map(i=>children.reduce((n,c)=>n+c.form[i],0)),children})}p.levels.push(next);
@@ -62,6 +63,74 @@ function* buildVisitsSteps(projection){
   return {at,places};
 }
 function placeVisits(path,t){return VISITS?.at(path,t)||{count:0,beings:0,roots:[]}}
+
+// Wall material is a sum of the visits to a realized address prefix. Later
+// subdivisions of an exact place don't erase its earlier witnesses. Ordered
+// checkpoints serve seeks and reverse playback without visiting hidden Baits.
+function roomHistory(size,timeOf,addressOf,genomeOf,rowsOfPlace){
+  const blockSize=4**3,signatures=new Map(),places=new Map();
+  let times,addresses,root;
+  const makeNode=rows=>({rows,children:null,checkpoints:[[0,0,0,0,0,0]],current:null});
+  function nodeAt(path){
+    if(!root){
+      times=Float64Array.from({length:size},(_,i)=>timeOf(i));
+      addresses=Array.from({length:size},(_,i)=>addressOf(i));
+      const rows=Uint32Array.from(times.keys()).sort((a,b)=>times[a]-times[b]);
+      root=makeNode(rows.filter(i=>Number.isFinite(times[i])&&addresses[i]));
+    }
+    let node=root;
+    for(let depth=0;depth<path.length;depth++){
+      if(!node.children){
+        const children={w:[],x:[],z:[],y:[]};
+        for(const row of node.rows)children[addresses[row][depth]]?.push(row);
+        node.children=Object.fromEntries(GENES.map(gene=>[gene,makeNode(Uint32Array.from(children[gene]))]));
+      }
+      node=node.children[path[depth]];
+      if(!node.rows.length)return node;
+    }
+    return node;
+  }
+  function add(sum,slot){
+    const seed=opaqueSeed(genomeOf(slot));
+    if(!signatures.has(seed)){
+      const phase=seed/4294967296*Math.PI*2;
+      // Integer moments make the sum independent of source ordering at a tie.
+      signatures.set(seed,[Math.round(Math.cos(phase)*32767),Math.round(Math.sin(phase)*32767),
+        ...GENES.map((_,i)=>(seed>>>(i*8))&255)]);
+    }
+    const signature=signatures.get(seed);
+    for(let i=0;i<sum.length;i++)sum[i]+=signature[i];
+  }
+  return {at(path,t,place){
+    let node;
+    if(place!==undefined&&rowsOfPlace){
+      // The opening already carries each place's exact chronological rows.
+      // A single visible Bait therefore needs no reef-wide clock preparation.
+      if(!places.has(place))places.set(place,makeNode(rowsOfPlace(place)));
+      node=places.get(place);
+    }else node=nodeAt(path);
+    const {rows,checkpoints}=node,time=i=>times?.[rows[i]]??timeOf(rows[i]);
+    const count=upperIndex(rows.length,time,t);
+    if(!count)return null;
+    if(node.current?.count===count)return node.current;
+    const block=Math.floor(count/blockSize);
+    while(checkpoints.length<=block){
+      const sum=checkpoints.at(-1).slice(),end=checkpoints.length*blockSize;
+      for(let i=end-blockSize;i<end;i++)add(sum,rows[i]);
+      checkpoints.push(sum);
+    }
+    const sum=checkpoints[block].slice();
+    for(let i=block*blockSize;i<count;i++)add(sum,rows[i]);
+    return node.current={count,first:time(0),sum};
+  }};
+}
+function nativeRoomHistory(projection){
+  const addresses=new Map((projection.routes||[]).map(route=>[route.path,route.address]));
+  const genomes=new Map((projection.crawlers||[]).map(being=>[being.id,being.genome||being.id]));
+  const visits=projection.encounters||[];
+  return roomHistory(visits.length,i=>Date.parse(visits[i].t),
+    i=>addresses.get(visits[i].path),i=>genomes.get(visits[i].crawler)||visits[i].crawler);
+}
 
 /* ============ field shader — the bait-space as paper: dark ground, faint halftone ink ============ */
 const shader={
@@ -323,8 +392,7 @@ const colonyCache=new Map();
 function colonyGeom(key){
   let g=colonyCache.get(key);
   if(!g){const t=cellIn(V0,key),cen=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k]+t[3][k])/4),edge=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1],t[0][2]-t[1][2]);
-    const inset=v=>v.map((x,k)=>cen[k]+(x-cen[k])*.52),corners=t.map(inset);
-    g={cen,edge,nodes:corners.concat(EDGES.map(([i,j])=>mid(corners[i],corners[j]))),seed:(key.length*7+[...key].reduce((s,ch)=>s*4+GI[ch],0))%997};
+    g={cen,edge};
     if(colonyCache.size>4096)colonyCache.clear();colonyCache.set(key,g)}
   return g;
 }
@@ -559,26 +627,106 @@ function sizeTarget(Lr,w,h){
   Lr.inkFbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,Lr.inkFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,Lr.inkTex,0);
   Lr.fw=fw;Lr.fh=fh;
 }
-function placeForms(now){
-  const t=SIM.life.t0+SIM.simT*1000;
-  for(const point of fieldCache?.points||[]){
-    const a=point.path,g=colonyGeom(a),span=Math.pow(2,-a.length);
-    if(point.fold){splat(...g.cen,span*.045,.34,0,0);continue}
-    const visits=placeVisits(point.route.path,t);if(!visits.count)continue;
-    const rank=Math.ceil(Math.log(visits.count)/Math.log(4)),scale=span*.23*(1-Math.pow(.5,rank+1));
-    for(const {node,offset}of visits.roots){
-      let tet=TETL.map(v=>v.map((x,j)=>g.cen[j]+x*scale));
-      const digits=rank-node.rank;let n=Math.floor(offset/(4**node.rank)),path='';
-      for(let i=0;i<digits;i++){path=GENES[n%4]+path;n=Math.floor(n/4)}tet=cellIn(tet,path);
-      const queue=[{node,tet,depth:0}];
-      while(queue.length){const q=queue.pop(),p=[0,1,2].map(j=>q.tet.reduce((sum,v)=>sum+v[j],0)/4),r=Math.hypot(...q.tet[0].map((v,j)=>v-p[j])),ph=Math.atan2(q.node.im,q.node.re),coh=Math.hypot(q.node.re,q.node.im)/q.node.count;
-        if(q.node.children&&q.depth<2){for(let i=0;i<4;i++)queue.push({node:q.node.children[i],tet:child(q.tet,i),depth:q.depth+1})}
-        else{const corners=q.tet.map((v,i)=>{const shape=q.node.form[i]/q.node.count;return v.map((x,j)=>p[j]+(x-p[j])*(.65+.35*shape))});corners.forEach((v,i)=>splat(...v,r*(.22+.12*q.node.form[i]/q.node.count),1,ph,coh));for(const [i,j]of EDGES)splat(...mid(corners[i],corners[j]),r*.25,.85,ph,coh);splat(...p,r*.4,1,ph,coh)}
+// Inward winding leaves the near side open and turns the actual address
+// tetrahedron into a room. Each wall recedes toward a visitor-shaped point.
+const ROOM_FACES=[[1,3,2],[0,2,3],[0,3,1],[0,1,2]];
+function roomWalls(path,{count,first,sum}){
+  const tet=cellIn(V0,path),center=geometry.centroid(tet);
+  const mass=1-Math.pow(1+count,-.32);
+  const phase=Math.atan2(sum[1],sum[0])+(first%127000)/127000*Math.PI*2;
+  const form=sum.slice(2).map(value=>value/(count*255));
+  return ROOM_FACES.flatMap((corners,face)=>{
+    const weights=corners.map(i=>.5+form[i]),total=weights.reduce((a,b)=>a+b,0);
+    const depth=mass*(.26+.5*form[face]);
+    const recess=center.map((v,axis)=>{
+      const surface=corners.reduce((s,i,j)=>s+tet[i][axis]*weights[j]/total,0);
+      return surface+(v-surface)*depth;
+    });
+    const hue=phase+(form[face]-.5)*3+face*.58;
+    const ink=[0,2.1,4.2].map(offset=>.52+.32*Math.cos(hue+offset));
+    const alpha=.30+.56*mass;
+    return corners.map((i,j)=>({vertices:[tet[i],tet[corners[(j+1)%3]],recess],
+      ink:ink.map(value=>value*(.79+.21*form[i])),alpha}));
+  });
+}
+function inhabitedRooms(points,t){
+  const previous=new Map(roomFrame.map(room=>[room.path,room])),next=[];
+  for(const {path,route} of points){
+    const history=ROOMS?.at(path,t,route?.path);
+    if(!history)continue;
+    const room=previous.get(path);
+    next.push(room?.history===history?room:{path,history,walls:roomWalls(path,history)});
+  }
+  if(next.length!==roomFrame.length||next.some((room,i)=>room!==roomFrame[i]))roomFrame=next;
+  return roomFrame;
+}
+const ROOM_V=`#version 300 es
+in vec3 aPos;
+in vec4 aInk;
+in float aRecess;
+uniform mat4 uProj,uView,uModel;
+out vec4 vInk;
+out float vRecess;
+void main(){vInk=aInk;vRecess=aRecess;gl_Position=uProj*uView*uModel*vec4(aPos,1.);}`;
+const ROOM_F=`#version 300 es
+precision highp float;
+in vec4 vInk;
+in float vRecess;
+out vec4 o;
+void main(){
+  float bands=.5+.5*cos(vRecess*26.);
+  float fine=1.-smoothstep(.15,.43,length(fract(gl_FragCoord.xy/3.2)-.5));
+  float rim=1.-smoothstep(.01,.08,vRecess);
+  float tone=.58+.30*(1.-vRecess)+.13*bands*fine+.23*rim;
+  o=vec4(vInk.rgb*tone,vInk.a);
+}`;
+let ROOM_LAYER=null;
+function drawRoomsGL(gl,rooms,proj,view,model){
+  if(!rooms.length)return;
+  if(ROOM_LAYER?.gl!==gl){
+    const p=link(gl,ROOM_V,ROOM_F),vao=gl.createVertexArray(),buffer=gl.createBuffer();
+    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    for(const [name,size,offset] of [['aPos',3,0],['aInk',4,12],['aRecess',1,28]]){
+      const at=gl.getAttribLocation(p,name);
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at,size,gl.FLOAT,false,32,offset);
+    }
+    ROOM_LAYER={gl,p,vao,buffer,uniforms:['uProj','uView','uModel'].map(name=>gl.getUniformLocation(p,name))};
+  }
+  const layer=ROOM_LAYER;
+  gl.useProgram(layer.p);gl.bindVertexArray(layer.vao);
+  if(layer.rooms!==rooms){
+    const data=new Float32Array(rooms.length*12*3*8);
+    let offset=0;
+    for(const room of rooms)for(const {vertices,ink,alpha} of room.walls){
+      for(const [i,vertex] of vertices.entries()){
+        data.set([...vertex,...ink,alpha,i===2?1:0],offset);
+        offset+=8;
       }
     }
-    // The path vertex is the entrance; its contained place is visibly connected.
-    const door=pointOf(a);for(let i=0;i<=6;i++){const u=i/6,p=door.map((v,j)=>v+(g.cen[j]-v)*u);splat(...p,span*.006,.32,0,0)}
+    gl.bindBuffer(gl.ARRAY_BUFFER,layer.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+    layer.count=offset/8;layer.rooms=rooms;
   }
+  for(const [i,matrix] of [proj,view,model].entries())gl.uniformMatrix4fv(layer.uniforms[i],false,matrix);
+  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.CULL_FACE);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.drawArrays(gl.TRIANGLES,0,layer.count);
+  gl.disable(gl.CULL_FACE);
+}
+function drawRooms2D(ctx,rooms,screen){
+  if(!ctx)return;
+  ctx.save();
+  for(const room of rooms)for(const {vertices,ink,alpha} of room.walls){
+    const [a,b,c]=vertices.map(screen);
+    if(!a.front||!b.front||!c.front||(b.x-a.x)*(c.y-a.y)>=(b.y-a.y)*(c.x-a.x))continue;
+    const material=ctx.createLinearGradient((a.x+b.x)/2,(a.y+b.y)/2,c.x,c.y);
+    for(const [stop,tone] of [[0,1],[.22,.81],[.56,.72],[1,.55]]){
+      material.addColorStop(stop,`rgb(${ink.map(value=>Math.round(value*tone*255)).join(',')})`);
+    }
+    ctx.fillStyle=material;ctx.globalAlpha=alpha;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
 }
 function typeBodies(now,pxOf){
   const seen=new Set(),out=[],ids=new Set();SIM.ns=0;SIM.typeCounts={w:0,x:0,z:0,y:0};
@@ -618,7 +766,7 @@ function paintGoo({gl,proj,view,model,width,height,dpr,clip=null,exact=false},di
   gl.canvas.dataset.gooLayer=MODE==='beings'?`${SIM.renderBodies?.length??0} class forms · ${SIM.ns} splats`:`${SIM.alive.size} alive · ${SIM.resolved} resolved · ${SIM.partial} mixed · ${SIM.blurred} blurred · ${SIM.ns} splats · ${SIM.perf.upd.toFixed(1)} ms`;}
   return true;
 }
-function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,height,dpr,frame,container,viewRect=null,rect=null}){
+function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,height,dpr,container}){
   if(!SIM.life&&lastProjection){SIM.life=buildLife(lastProjection,growth);resetTo(0)}
   if(!SIM.life)return;
   SIM.container=typeof container==='string'?container:'';
@@ -627,13 +775,14 @@ function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,heig
   const pxOf=(P,r)=>{const z=model[2]*P[0]+model[6]*P[1]+model[10]*P[2]+model[14];return r*pxBase/Math.max(.05,3.2-z)};
   SIM.pxOf=pxOf;advance(ms);
   SIM.renderBodies=MODE==='beings'?typeBodies(SIM.materialAt??ms,pxOf):null;
-  if(MODE==='beings')SIM.beingSplats=SIM.ns;SIM.placeStart=SIM.ns;if(MODE==='reef')placeForms(ms);
+  if(MODE==='beings')SIM.beingSplats=SIM.ns;
   const screen=screenFrame(proj,view,model,width/(dpr||1),height/(dpr||1));
+  const rooms=MODE==='reef'?inhabitedRooms(fieldCache?.points||[],SIM.life.t0+SIM.simT*1000):[];
   if(CAM.on&&CAM.o){const p=screen(CAM.o.p),r=canvas?.getBoundingClientRect?.();if(p.front)CAM.origin={x:(r?.left||0)+p.x,y:(r?.top||0)+p.y}}
   updateInk(screen,ms,width,height,dpr||1,canvas);
-  if(INK.narrating)frameReading({model,proj,view,frame,width:width/(dpr||1),height:height/(dpr||1)});
-  if(canvas){canvas.dataset.replayTime=String(Math.round(SIM.simT));canvas.dataset.opticalBodies=JSON.stringify({mode:MODE,alive:SIM.alive.size,resolved:MODE==='reef'?SIM.resolved:null,partial:MODE==='reef'?SIM.partial:null,blurred:MODE==='reef'?SIM.blurred:null,represented:MODE==='beings'?SIM.renderBodies?.length:SIM.resolved+SIM.partial+SIM.blurred,explicitColonies:0,beingKernels:SIM.beingSplats});canvas.dataset.gooBackend=gl?'webgl2':'canvas2d'}
-  if(!gl){drawFallback(context2D,screen,dpr||1);camFollow(ms);tickHud();return}
+  if(canvas){canvas.dataset.replayTime=String(Math.round(SIM.simT));canvas.dataset.opticalBodies=JSON.stringify({mode:MODE,alive:SIM.alive.size,resolved:MODE==='reef'?SIM.resolved:null,partial:MODE==='reef'?SIM.partial:null,blurred:MODE==='reef'?SIM.blurred:null,represented:MODE==='beings'?SIM.renderBodies?.length:SIM.resolved+SIM.partial+SIM.blurred,explicitColonies:0,beingKernels:SIM.beingSplats});canvas.dataset.gooBackend=gl?'webgl2':'canvas2d';canvas.dataset.reefRooms=String(rooms.length)}
+  if(!gl){drawRooms2D(context2D,rooms,screen);drawFallback(context2D,screen,dpr||1);camFollow(ms);tickHud();return}
+  drawRoomsGL(gl,rooms,proj,view,model);
   paintGoo({gl,proj,view,model,width,height,dpr});
   camFollow(ms);
   if(CAM.on&&CAM.o){const P=CAM.o.p,M=(m,v)=>[0,1,2,3].map(r=>m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3]);
@@ -642,7 +791,13 @@ function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,heig
   tickHud();if(CAM.on&&performance.now()-(CAM.cardAt||0)>1000){CAM.cardAt=performance.now();camCard()}
 }
 shader.afterDraw=afterDraw;
-shader.releaseContext=({gl})=>{if(LAYER?.gl===gl)LAYER=null};
+shader.releaseContext=({gl})=>{
+  if(LAYER?.gl===gl)LAYER=null;
+  if(ROOM_LAYER&&ROOM_LAYER.gl===gl){
+    gl.deleteBuffer(ROOM_LAYER.buffer);gl.deleteVertexArray(ROOM_LAYER.vao);gl.deleteProgram(ROOM_LAYER.p);
+    ROOM_LAYER=null;
+  }
+};
 shader.snapshot=temporalField;
 shader.composite=()=>INK.canvas?[INK.canvas]:[];
 shader.focus=camFocus;
@@ -656,146 +811,24 @@ const typePx=rank=>globalThis.SSSDisplayType?.rankPx?.(rank)??16*Math.pow(2,rank
 const typeFont=rank=>`400 ${typePx(rank)}px "SpriteSheet Mono", monospace`;
 function lockedBeing(){const id=globalThis.SSSDisplayLens?.snapshot?.()?.lens?.lock?.id||'';return id.startsWith('crawlerbait:being:')?id.slice(18):null}
 function mountInk(content,dependency,ui){
-  disposeInk();delete content.dataset.reading;INK.dependency=dependency;INK.ui=ui;const epoch=INK.epoch;
+  disposeInk();INK.ui=ui;const epoch=INK.epoch;
   const c=INK.retained||(INK.retained=el('canvas','crawlerbait-ink'));c.setAttribute('aria-hidden','true');content.append(c);INK.canvas=c;INK.reader=el('p','crawlerbait-reader');INK.reader.setAttribute('aria-live','polite');content.append(INK.reader);
-  const story=el('section','crawlerbait-narrative');story.tabIndex=0;story.hidden=true;
-  story.setAttribute('aria-label',word('Über Crawlerbait','About Crawlerbait'));
-  story.lang=globalThis.SSSWorldView?.language||'en';
-  for(const paragraph of stories()){
-    const line=el('p','');line.append(el('span','',paragraph));story.append(line);
-  }
-  story.id='crawlerbait-narrative';
-  const open=el('button','crawlerbait-read-in-place');open.type='button';open.append(el('span','',word('Lesen','Read')));
-  open.setAttribute('aria-controls',story.id);open.addEventListener('click',()=>setReading(true));
-  open.hidden=true;content.append(story,open);INK.story=story;INK.openStory=open;INK.storyKey=null;
   if(typeof dependency==='function')import(dependency('@chenglou/pretext','layout.js')).then(m=>{if(epoch===INK.epoch){INK.pretext=m;c.dataset.pretext='ready';INK.prepared.clear();INK.reading=null}}).catch(()=>{if(epoch===INK.epoch)c.dataset.pretext='unavailable'});
   document.fonts?.load?.(typeFont(-1)).then(()=>{if(epoch===INK.epoch){INK.pretext?.clearCache?.();INK.prepared.clear();INK.reading=null}}).catch(()=>{});
 }
-function disposeInk(){if(INK.layout&&INK.ui?.state){INK.ui.state.fields.bottom=INK.layout.base;INK.ui.refresh()}INK.layout=null;for(const id of INK.offers.keys())globalThis.SSSDisplayLens?.withdraw?.(id);INK.offers.clear();INK.prepared.clear();INK.reading=null;INK.canvas?.remove();INK.canvas=null;INK.reader?.remove();INK.reader=null;INK.story?.remove();INK.story=null;INK.openStory?.remove();INK.openStory=null;INK.storyButton=null;INK.narrating=false;INK.storyKey=null;INK.reserved=[];INK.reservedAt=0;INK.epoch++}
+function disposeInk(){if(INK.layout&&INK.ui?.state){INK.ui.state.fields.bottom=INK.layout.base;INK.ui.refresh()}INK.layout=null;for(const id of INK.offers.keys())globalThis.SSSDisplayLens?.withdraw?.(id);INK.offers.clear();INK.prepared.clear();INK.reading=null;INK.canvas?.remove();INK.canvas=null;INK.reader?.remove();INK.reader=null;INK.story?.remove();INK.story=null;INK.storyButton=null;INK.reserved=[];INK.reservedAt=0;INK.epoch++}
 function screenFrame(proj,view,model,w,h){
   const mul=(m,v)=>[0,1,2,3].map(r=>m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3]);
   return P=>{const q=mul(proj,mul(view,mul(model,[...P,1])));return {x:(q[0]/q[3]*.5+.5)*w,y:(.5-q[1]/q[3]*.5)*h,front:q[3]>0}};
 }
-function triangleRows(tri,lh,pad=5,clip=null){
-  const rows=[],top=Math.max(clip?.top??-Infinity,Math.min(...tri.map(p=>p.y))),bottom=Math.min(clip?.bottom??Infinity,Math.max(...tri.map(p=>p.y)));
-  const span=y=>{const xs=[];for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3];if(y>=Math.min(a.y,b.y)&&y<Math.max(a.y,b.y))xs.push(a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))}return xs.sort((a,b)=>a-b)};
-  for(let y=top+pad;y+lh<bottom-pad;y+=lh){const a=span(y),b=span(y+lh);if(a.length<2||b.length<2)continue;const x=Math.max(a[0],b[0])+pad,right=Math.min(a.at(-1),b.at(-1))-pad;if(right-x>Math.max(96,typePx(-1)*10))rows.push({x,y,w:right-x})}return rows;
-}
-// Only an outward-facing hole is open to this camera. A row inside the
-// octahedron silhouette alone can still be covered by a positive child.
-function readingBox(hull,safe,reserved,em){
-  if(hull.some(p=>!p.front))return null;
-  const [a,b,c]=hull;
-  if((b.x-a.x)*(c.y-a.y)>=(b.y-a.y)*(c.x-a.x))return null;
-  const pad=em/4;
-  const top=Math.max(safe.y,Math.min(...hull.map(p=>p.y)))+pad;
-  const bottom=Math.min(safe.y+safe.h,Math.max(...hull.map(p=>p.y)))-pad;
-  if(!(bottom>top))return null;
-  const rows=[];
-  // Sixteen subdivisions keep work independent of physical pixel density.
-  for(let i=0;i<=16;i++){
-    const y=top+(bottom-top)*i/16,xs=[];
-    for(let j=0;j<hull.length;j++){
-      const a=hull[j],b=hull[(j+1)%hull.length];
-      if(a.y!==b.y&&y>=Math.min(a.y,b.y)&&y<=Math.max(a.y,b.y))xs.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y));
-    }
-    rows.push({y,left:Math.max(safe.x,Math.min(...xs))+pad,right:Math.min(safe.x+safe.w,Math.max(...xs))-pad});
-  }
-  let best=null,score=0;
-  for(let i=0;i<16;i++)for(let j=i+1;j<=16;j++){
-    const a=rows[i],b=rows[j],height=b.y-a.y;
-    if(height<em*1.4)continue;
-    const left=Math.max(a.left,b.left),right=Math.min(a.right,b.right);
-    if(right-left<em*3)continue;
-    let gaps=[[left,right]];
-    for(const obstacle of reserved){
-      if(a.y>=obstacle.bottom+pad||b.y<=obstacle.top-pad)continue;
-      gaps=gaps.flatMap(([l,r])=>r<=obstacle.left-pad||l>=obstacle.right+pad?[[l,r]]:
-        [[l,Math.min(r,obstacle.left-pad)],[Math.max(l,obstacle.right+pad),r]].filter(([x,z])=>z>x));
-    }
-    for(const [x,end] of gaps){
-      const width=end-x,area=width*height*Math.min(1,width/(em*12));
-      if(width>=em*3&&area>score){score=area;best={x,y:a.y,width,height}}
-    }
-  }
-  return best;
-}
 function setReading(on){
-  if(INK.narrating===on)return;
-  if(on){camSet(false);INK.readKey=null;}
-  INK.narrating=on;INK.storyKey=null;INK.reservedAt=0;
-  if(INK.story?.parentNode)INK.story.parentNode.dataset.reading=String(on);
-  if(INK.storyButton){
-    INK.storyButton.setAttribute('aria-expanded',String(on));
-    INK.storyButton.textContent=on?word('Lesen beenden','Close reading'):word('Riff lesen','Read Reef');
-  }
-  if(on)INK.focusReading=true;
-  else {INK.focusReading=false;INK.storyButton?.focus?.({preventScroll:true})}
+  if(!INK.story)return;
+  INK.story.hidden=!on;
+  INK.story.parentNode.dataset.reading=String(on);
+  INK.storyButton.setAttribute('aria-expanded',String(on));
+  (on?INK.story:INK.storyButton).focus?.({preventScroll:true});
 }
-function openFaceBox(points,safe,obstacles,unit){
-  let best=null;
-  // EDGES holds 01,02,03,12,13,23. Each opening has outward winding.
-  for(const indices of [[1,3,0],[0,4,2],[2,5,1],[3,5,4]]){
-    const box=readingBox(indices.map(i=>points[i]),safe,obstacles,unit);
-    if(box&&(!best||box.width*box.height>best.width*best.height))best=box;
-  }
-  return best;
-}
-function frameReading({model,proj,view,frame,width,height}){
-  const path=SIM.container,center=colonyGeom(path).cen,tet=cellIn(V0,path);
-  const safe=INK.ui?.carrier||{x:0,y:0,w:width,h:height},obstacles=INK.storyReserved||[];
-  const em=typePx(0),key=[path,width,height,em,...(globalThis.SSSWorldView?.orientation||[]),
-    safe.x,safe.y,safe.w,safe.h,...obstacles.flatMap(r=>[r.left,r.right,r.top,r.bottom])].join('|');
-  if(INK.readKey===key)return;
-  INK.readKey=key;
-  const vertices=EDGES.map(([a,b])=>mid(tet[a],tet[b])),unit=typePx(-2);
-  let best=1,score=0;
-  // Compare a bounded sequence of dyadic gains at the same addressed centre.
-  // Divide the present gain out before projecting: a spring frame cannot
-  // feed back into its own destination. Rotation or occupancy earns a new fit.
-  for(let rank=0;rank<=8;rank++){
-    const gain=2**(rank/2),ratio=gain*2**path.length/(frame?.scale||1),m=Array.from(model);
-    for(let i=0;i<12;i++)m[i]*=ratio;
-    for(let i=0;i<3;i++)m[12+i]=-(m[i]*center[0]+m[4+i]*center[1]+m[8+i]*center[2]);
-    const screen=screenFrame(proj,view,m,width,height),box=openFaceBox(vertices.map(screen),safe,obstacles,unit);
-    if(!box)continue;
-    const fit=Math.min(em*18,box.width)*Math.min(em*8,box.height)*Math.min(1,box.width/(em*9))*Math.min(1,box.height/(em*5));
-    if(fit>score){best=gain;score=fit;}
-  }
-  INK.readScale=best;
-}
-function placeNarrative(screen,rect){
-  if(MODE!=='reef'){if(INK.story)INK.story.hidden=true;if(INK.openStory)INK.openStory.hidden=true;INK.storyKey=null;return null}
-  const tet=cellIn(V0,SIM.container),vertices=EDGES.map(([a,b])=>mid(tet[a],tet[b])),points=vertices.map(screen);
-  const safe=INK.ui?.carrier||{x:0,y:0,w:rect.width,h:rect.height};
-  const em=typePx(-2),key=[em,safe.x,safe.y,safe.w,safe.h,...points.flatMap(p=>[p.front,p.x,p.y]),
-    ...(INK.storyReserved||[]).flatMap(r=>[r.left,r.right,r.top,r.bottom])].join('|');
-  if(key!==INK.storyKey){
-    INK.storyKey=key;INK.storyBox=openFaceBox(points,safe,INK.storyReserved||[],em);
-    const story=INK.story,box=INK.storyBox;
-    if(story){
-      story.hidden=!box;INK.openStory.hidden=true;
-      if(box){
-        const position={left:box.x+'px',top:box.y+'px',width:box.width+'px',height:box.height+'px'};
-        Object.assign(story.style,position);
-        // Keep the opening sentence whole. When a small face cannot hold it,
-        // the visitor can approach that same physical opening at their own pace.
-        if(!INK.narrating){
-          story.dataset.opening='normal';
-          if(story.firstElementChild.offsetHeight>box.height)story.dataset.opening='compact';
-          if(story.firstElementChild.offsetHeight>box.height){
-            story.hidden=true;INK.openStory.hidden=false;Object.assign(INK.openStory.style,position);
-          }
-        }else{
-          story.dataset.opening='normal';
-          if(story.firstElementChild.offsetHeight>box.height)story.dataset.opening='compact-first';
-          if(INK.focusReading){story.focus({preventScroll:true});INK.focusReading=false}
-        }
-      }
-    }
-  }
-  return INK.storyBox;
-}
+function isReading(){return !!INK.story&&!INK.story.hidden}
 function textPages(text,font,rows){
   const P=INK.pretext;if(!P||!rows.length)return [];
   const key=font+'\0'+text;let prepared=INK.prepared.get(key);if(!prepared){prepared=P.prepareWithSegments(fold(text),font);if(INK.prepared.size>200)INK.prepared.clear();INK.prepared.set(key,prepared)}
@@ -811,7 +844,7 @@ function textLines(text,font,rows,page=0){const pages=textPages(text,font,rows);
 function freeRows(rows){return rows.flatMap(r=>{let spans=[[r.x,r.x+r.w]];for(const b of INK.reserved){if(r.y+typePx(-1)*1.4<=b.top||r.y>=b.bottom)continue;spans=spans.flatMap(([l,h])=>h<=b.left||l>=b.right?[[l,h]]:[[l,Math.min(h,b.left-6)],[Math.max(l,b.right+6),h]].filter(([a,z])=>z-a>=Math.max(96,typePx(-1)*10)))}spans.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));return spans.length?[{...r,x:spans[0][0],w:spans[0][1]-spans[0][0]}]:[]})}
 function paintWords(ctx,text,rows,color,ms=INK.ms,world=true){if(world)rows=freeRows(rows);ctx.font=typeFont(-1);ctx.fillStyle=color;ctx.textBaseline='top';const lines=textLines(text,ctx.font,rows,Math.floor(ms/8000));for(const r of lines)typeInk(ctx,r.text,r.x,r.y);return lines}
 // Fit source words to ellipse chords once per text/font/carrier generation.
-function lensLayout(text,narrative,maxWidth,maxHeight){
+function lensLayout(text,maxWidth,maxHeight){
   const font=`400 ${typePx(0)}px monospace`,lh=typePx(0)*1.4,pad=typePx(0)*.7,key=[text,font,maxWidth,maxHeight].join('|');
   if(INK.reading?.key===key)return INK.reading;
   let best=null,fallback=null;
@@ -829,13 +862,13 @@ function lensLayout(text,narrative,maxWidth,maxHeight){
   }
   const layout=best||fallback;if(!layout)return null;INK.reading={...layout,font,key};return INK.reading;
 }
-function lensFrame(point,narrative=false,text=''){
+function lensFrame(point,text){
   if(!point)return null;const c=INK.canvas;if(!c||!INK.pretext)return null;const r=c.getBoundingClientRect(),pad=16,carrier=INK.ui?.carrier;
-  const leftMin=r.left+(carrier?.x||0)+pad,topMin=r.top+(carrier?.y||0)+pad,maxWidth=Math.min(narrative?420:320,(carrier?.w||r.width)-2*pad),maxHeight=Math.min(narrative?420:260,(carrier?.h||r.height)-2*pad-44);
-  if(maxWidth<96||maxHeight<64)return null;const layout=lensLayout(text,narrative,maxWidth,maxHeight);if(!layout)return null;const {width,height}=layout;
+  const leftMin=r.left+(carrier?.x||0)+pad,topMin=r.top+(carrier?.y||0)+pad,maxWidth=Math.min(320,(carrier?.w||r.width)-2*pad),maxHeight=Math.min(260,(carrier?.h||r.height)-2*pad-44);
+  if(maxWidth<96||maxHeight<64)return null;const layout=lensLayout(text,maxWidth,maxHeight);if(!layout)return null;const {width,height}=layout;
   return {left:Math.max(leftMin,Math.min(leftMin+(carrier?.w||r.width)-2*pad-width,r.left+point.x-width/2)),top:Math.max(topMin,Math.min(topMin+(carrier?.h||r.height)-2*pad-44-height,r.top+point.y-height/2)),width,height,ellipse:true,layout};
 }
-function targetFrame(t){return t?.point?lensFrame(t.point,t.narrative,t.o?beingText(t.o):t.text):null}
+function targetFrame(t){return t?.point?lensFrame(t.point,t.o?beingText(t.o):t.text):null}
 function paintLensWords(ctx,target,snap,rect,ms){
   const f=targetFrame(target);if(!f||Math.abs(snap.hx*2-f.width)>=2||Math.abs(snap.hy*2-f.height)>=2)return false;
   const left=snap.x-snap.hx-rect.left,top=snap.y-snap.hy-rect.top;ctx.save();ctx.beginPath();ctx.ellipse(snap.x-rect.left,snap.y-rect.top,snap.hx,snap.hy,0,0,Math.PI*2);ctx.clip();ctx.font=f.layout.font;ctx.fillStyle=target.o?KIND[target.o.facts.k].ink:target.color;ctx.textBaseline='top';
@@ -961,12 +994,7 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
     fitHud();INK.reservedAt=ms;
     const bounds=selector=>[...(c.parentNode?.querySelectorAll(selector)||[])].map(n=>n.getBoundingClientRect())
       .filter(r=>r.width>1&&r.height>1).map(r=>({left:r.left-rect.left,right:r.right-rect.left,top:r.top-rect.top,bottom:r.bottom-rect.top}));
-    INK.reserved=bounds('.crawlerbait-hud-top,.crawlerbait-modes,.crawlerbait-cam-bar,.crawlerbait-cam,.crawlerbait-inspector,.crawlerbait-transport');
-    const localReadingSurfaces=INK.narrating?'.crawlerbait-modes,.crawlerbait-hud-block,.crawlerbait-cam-bar,.crawlerbait-cam,.crawlerbait-inspector':'.crawlerbait-hud-rail';
-    INK.storyReserved=bounds('.crawlerbait-hud-header,.crawlerbait-hud-bottom,'+localReadingSurfaces);
-    for(const {rect:r} of globalThis.SSSDisplaySafeArea?.snapshot?.()?.occupied||[]){
-      if(r&&r.width>0&&r.height>0)INK.storyReserved.push({left:r.left-rect.left,right:r.right-rect.left,top:r.top-rect.top,bottom:r.bottom-rect.top});
-    }
+    INK.reserved=bounds('.crawlerbait-hud-top,.crawlerbait-modes,.crawlerbait-explanation,.crawlerbait-cam-bar,.crawlerbait-cam,.crawlerbait-inspector,.crawlerbait-transport');
   }
   const focus=globalThis.SSSInterlocutorFields?.get(id)?.container??SIM.container;
   materialFrame=MODE==='reef'?materialContacts(focus,screen,d,fieldCanvas):null;
@@ -979,10 +1007,10 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
     seen.add(id);if(old){Object.assign(old,{o,point});continue}
     const target={o,point};INK.offers.set(id,target);L?.offer?.(id,{kind:'body',foreground:frame=>focusTarget(id,frame),point:()=>{const p=INK.offers.get(id)?.point,r=c.getBoundingClientRect();return p?{x:r.left+p.x,y:r.top+p.y,r:Math.max(7,typePx(-1))}:null},frame:()=>{const t=INK.offers.get(id);return INK.pretext?targetFrame(t):null}});
   }
-  function offerWords(id,point,text,color,narrative=false){
+  function offerWords(id,point,text,color){
     const old=INK.offers.get(id);if(!old&&!point)return;seen.add(id);
-    if(old){Object.assign(old,{point,text,color,narrative});return}
-    INK.offers.set(id,{point,text,color,narrative});L?.offer?.(id,{kind:'body',foreground:frame=>focusTarget(id,frame),point:()=>{const p=INK.offers.get(id)?.point;return p?{x:rect.left+p.x,y:rect.top+p.y,r:Math.max(9,typePx(-1))}:null},frame:()=>{const t=INK.offers.get(id);return INK.pretext?targetFrame(t):null}});
+    if(old){Object.assign(old,{point,text,color});return}
+    INK.offers.set(id,{point,text,color});L?.offer?.(id,{kind:'body',foreground:frame=>focusTarget(id,frame),point:()=>{const p=INK.offers.get(id)?.point;return p?{x:rect.left+p.x,y:rect.top+p.y,r:Math.max(9,typePx(-1))}:null},frame:()=>{const t=INK.offers.get(id);return INK.pretext?targetFrame(t):null}});
   }
   const lens=L?.snapshot?.()?.lens;
   if(lens&&materialFrame)for(const [path,members] of materialFrame.groups){
@@ -998,11 +1026,6 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
     offerWords('crawlerbait:address:'+path,point,path+' · '+members.length+' Beings','#ece5d3');
   }
   if(MODE==='beings')for(const k of GENES){const p=screen(colonyGeom(k).cen);offerWords('crawlerbait:type:'+k,within(p)?p:null,`${KIND[k].name}. ${word(KIND_DE[k],KIND[k].does)}. ${SIM.typeCounts?.[k]||0} ${word('Besucher an dieser Stelle des Verlaufs','visitors at this point in the record')}.`,KIND[k].ink)}
-  // Narrative identity survives a grazing angle: only its world projection can disappear.
-  const box=placeNarrative(screen,rect);
-  const storyPoint=box?{x:box.x+box.width/2,y:box.y+box.height/2,front:true}:null;
-  const pinned=L?.snapshot?.()?.lens?.lock?.id==='crawlerbait:narrative',storyAnchor=MODE==='reef'&&storyPoint?storyPoint:pinned?INK.offers.get('crawlerbait:narrative')?.point:null;
-  offerWords('crawlerbait:narrative',storyAnchor,stories().join(' '),'#ece5d3',true);
   for(const id of INK.offers.keys())if(!seen.has(id)){L?.withdraw?.(id);INK.offers.delete(id)}
   if(!INK.pretext)return;
   if(MODE==='beings')for(const k of GENES){const p=screen(colonyGeom(k).cen);if(p.front)paintWords(ctx,`${KIND[k].name} · ${SIM.typeCounts?.[k]||0}. ${word(KIND_DE[k],KIND[k].does)}.`,[{x:p.x-90,y:p.y+35,w:180},{x:p.x-90,y:p.y+55,w:180},{x:p.x-90,y:p.y+75,w:180}],KIND[k].ink,ms)}
@@ -1024,7 +1047,6 @@ function drawFallback(ctx,screen,renderDpr){
     ctx.fillStyle=colors[band];ctx.globalAlpha=Math.min(.87,a[j+4]*.64);
     ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();
   }
-  for(let i=SIM.placeStart||0;i<SIM.ns;i++){const at=i*7,a=SIM.sPos,p=screen([a[at],a[at+1],a[at+2]]),q=screen([a[at]+a[at+3]/2.2,a[at+1],a[at+2]]);if(!p.front)continue;const r=Math.hypot(q.x-p.x,q.y-p.y);ctx.fillStyle='#ece5d3';ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}
   ctx.restore();
 }
 
@@ -1125,6 +1147,10 @@ function indexedField(source){
   const growth=indexedGrowth(source,work),people=source.beings,clock=source.elapsedMs,places=source.placeByEvent;
   const time=slot=>source.origin+clock[slot],second=slot=>Math.round(clock[slot]/1000);
   const creature=slot=>upperIndex(people.length,i=>people[i][5],slot);
+  const rooms=roomHistory(clock.length,time,slot=>source.places[places[slot]][1],slot=>{
+    const [id,,genome]=people[creature(slot)];
+    return genome||id;
+  },path=>source.visits[growth.indexOfPath(path)]||[]);
   const visitsByPath=new Map();
   const visits={at(path,t){
     const ri=growth.indexOfPath(path);
@@ -1178,7 +1204,7 @@ function indexedField(source){
   const duration=(Date.parse(source.raw_capture_end||source.updated_at)||source.origin)-source.origin;
   const life=defs.length?{t0:source.origin,seconds:Math.max(1,Math.round(duration/1000)),key:source.updated_at||'',totals,growth,
     length:defs.length,session,start,candidates,admitted:t=>upperIndex(defs.length,start,t+LEAD)}:null;
-  return {visits,growth,life,work};
+  return {visits,rooms,growth,life,work};
 }
 
 const decodedReplays=new WeakMap(),preparedFields=new WeakMap();
@@ -1238,6 +1264,7 @@ function installProjection(projection){
   let ready=preparedFields.get(projection);
   if(!ready&&projection.format==='crawlerbait-index-v2'){ready=indexedField(projection);preparedFields.set(projection,ready)}
   VISITS=ready?.visits||buildVisits(projection);
+  ROOMS=ready?.rooms||nativeRoomHistory(projection);roomFrame=[];
   growth=ready?.growth||buildGrowth(projection.routes||[]);baitFold=createBaitFold(growth);
   SIM.life=ready?.life||null;
 }
@@ -1300,11 +1327,7 @@ function camFocus({ms}={}){
   if(Number.isFinite(ms))advance(ms);
   if(MODE==='beings')return {center:[0,0,0],scale:1};
   const o=CAM.on?CAM.o:null;
-  if(!o||!SIM.alive.has(o)){
-    if(!INK.narrating)return null;
-    const path=globalThis.SSSInterlocutorFields?.get(id)?.container??SIM.container;
-    return {center:colonyGeom(path).cen,scale:(INK.readScale||2)*2**path.length,stiffness:5};
-  }
+  if(!o||!SIM.alive.has(o))return null;
   const P=o.p,frame=beingFrame(o);
   return {id:'crawlerbait:being:'+o.S.b.id,attached:true,center:[...P],scale:frame.scale,stiffness:3.4};
 }
@@ -1318,7 +1341,7 @@ function camPick(dir=1){const l=camCandidates();if(!l.length)return CAM.o&&SIM.a
   const i=CAM.o?pool.indexOf(CAM.o):-1;return i<0?pool[dir>0?0:pool.length-1]:pool[(i+dir+pool.length)%pool.length]}
 // riding with a being means travelling at its pace: engaging the cam slows time to about ×60 (the slider still rules)
 const CAM_PACE=1.8;
-function camEngage(){if(INK.narrating)setReading(false);if(!CAM.on){CAM.on=true;if(SIM.paceLog>CAM_PACE){SIM.paceLog=CAM_PACE;if(HUD.pace)HUD.pace.value=String(CAM_PACE)}}}
+function camEngage(){if(!CAM.on){CAM.on=true;if(SIM.paceLog>CAM_PACE){SIM.paceLog=CAM_PACE;if(HUD.pace)HUD.pace.value=String(CAM_PACE)}}}
 function camSet(on){if(on)camEngage();else CAM.on=false;CAM.target=null;if(on&&(!CAM.o||!SIM.alive.has(CAM.o)))camRide(camPick(1));if(!on)CAM.o=null;camCard()}
 function camFollow(ms){
   if(!CAM.on)return;
@@ -1382,7 +1405,7 @@ function lifeParts(projection){
   camCard();
   return {legendBox,camBox,bar};
 }
-function updatePlaceSummary(path){const n=inspectorHost?.querySelector('.crawlerbait-place-summary');if(!n)return;const t=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),v=placeVisits(path,t);n.textContent=`${v.count} ${word('Begegnungen','encounters')} · ${v.beings} ${word('Besucher','visitors')} · ${v.roots.length} ${word('gewachsene Formen','grown forms')}`}
+function updatePlaceSummary(path){const n=inspectorHost?.querySelector('.crawlerbait-place-summary');if(!n)return;const t=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),v=placeVisits(path,t);n.textContent=`${v.count} ${word('Begegnungen','encounters')} · ${v.beings} ${word('Besucher','visitors')}`}
 function updateEvidence(){
   const view=evidenceView;if(!view?.details.open||!view.rows)return;
   const now=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start);
@@ -1444,8 +1467,8 @@ function renderInspector(route){
   if(!inspectorHost)return;if(route&&inspectorHost.dataset.place===route.path){updatePlaceSummary(route.path);return}evidenceView=null;inspectorHost.replaceChildren();
   if(!route){inspectorHost.dataset.place='';inspectorHost.append(el('span','crawlerbait-inspector-empty',word('Einen Ort im Riff berühren','Touch a place in the reef')));return}
   inspectorHost.dataset.place=route.path;inspectorHost.append(el('h2','crawlerbait-place-name',placeName(route.path)));
-  const now=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),visits=placeVisits(route.path,now);
-  inspectorHost.append(el('p','crawlerbait-place-summary',`${visits.count} ${word('Begegnungen','encounters')} · ${visits.beings} ${word('Besucher','visitors')} · ${visits.roots.length} ${word('gewachsene Formen','grown forms')}`));
+  inspectorHost.append(el('p','crawlerbait-place-summary'));
+  updatePlaceSummary(route.path);
   const facts=el('details','crawlerbait-details'),summary=el('summary','',word('Herkunft und Beleg','Provenance and receipt'));facts.append(summary,el('code','crawlerbait-path',route.path));
   addEvidence(facts,route);
   if(route.href){const receipt=el('a','crawlerbait-receipt',word('Beleg öffnen ↗','Open receipt ↗'));receipt.href=route.href;receipt.target='_blank';receipt.rel='noopener';facts.append(receipt)}inspectorHost.append(facts);
@@ -1476,11 +1499,16 @@ function render({host,content,projection,ui=null,dependency=null}={}){
   // left — who the reef is and who lives in it; right — the one being you ride with and the bait you chose; bottom-left — time
   const rail=el('div','crawlerbait-hud-rail'),header=el('div','crawlerbait-hud-header');
   header.append(top);content.append(header);if(ui)ui.bind(header,'header');
-  const modes=el('div','crawlerbait-modes');for(const [mode,label]of [['reef',word('Riff','Reef')],['beings',word('Beings','Beings')]]){const button=el('button','crawlerbait-play',label);button.type='button';button.setAttribute('aria-pressed',String(MODE===mode));button.addEventListener('click',()=>{MODE=mode;if(INK.narrating)setReading(false);camSet(false);if(life)life.camBox.hidden=mode!=='reef';if(inspectorHost)inspectorHost.hidden=mode!=='reef';for(const b of modes.children)if(b!==INK.storyButton)b.setAttribute('aria-pressed',String(b===button));if(INK.storyButton)INK.storyButton.hidden=mode!=='reef';});modes.append(button)}
-  const readButton=el('button','crawlerbait-play',word('Riff lesen','Read Reef'));readButton.type='button';
-  readButton.setAttribute('aria-controls','crawlerbait-narrative');readButton.setAttribute('aria-expanded','false');
-  readButton.addEventListener('click',()=>setReading(!INK.narrating));readButton.hidden=MODE!=='reef';
-  INK.storyButton=readButton;modes.append(readButton);rail.append(modes);
+  const modes=el('div','crawlerbait-modes');for(const [mode,label]of [['reef',word('Riff','Reef')],['beings',word('Beings','Beings')]]){const button=el('button','crawlerbait-play',label);button.type='button';button.setAttribute('aria-pressed',String(MODE===mode));button.addEventListener('click',()=>{MODE=mode;camSet(false);if(life)life.camBox.hidden=mode!=='reef';if(inspectorHost)inspectorHost.hidden=mode!=='reef';for(const b of modes.children)if(b!==INK.storyButton)b.setAttribute('aria-pressed',String(b===button));});modes.append(button)}
+  const title=word('Über Crawlerbait','About Crawlerbait');
+  const readButton=el('button','crawlerbait-play',title);readButton.type='button';
+  const story=el('section','crawlerbait-explanation');
+  story.id='crawlerbait-explanation';story.lang=globalThis.SSSWorldView?.language||'en';
+  story.tabIndex=0;story.hidden=true;story.setAttribute('aria-label',title);
+  for(const paragraph of stories())story.append(el('p','',paragraph));
+  readButton.setAttribute('aria-controls',story.id);readButton.setAttribute('aria-expanded','false');
+  readButton.addEventListener('click',()=>setReading(!isReading()));
+  INK.storyButton=readButton;INK.story=story;modes.append(readButton);rail.append(modes,story);
   const life=(projection.format==='crawlerbait-index-v2'?projection.sessions.length:projection.encounters?.length)?lifeParts(projection):null;
   if(life)rail.append(life.legendBox);
   const side=el('div','crawlerbait-hud-side');
@@ -1509,9 +1537,9 @@ function unmount({host,content}={}){
   inspectorHost=null;crawlerById=new Map();
   for(const k of Object.keys(HUD))HUD[k]=null;
 }
-modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:()=>!!INK.narrating,escape:()=>{if(!INK.narrating)return false;setReading(false);return true},fieldProjection,prepareFieldProjection,fieldContact,activateFieldPoint,
+modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:isReading,escape:()=>{if(!isReading())return false;setReading(false);return true},fieldProjection,prepareFieldProjection,fieldContact,activateFieldPoint,
   // pure witnesses for tests: the walk law, the life built from a projection, and the frame cost of living it
-  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,readingBox,triangleRows,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,KIND,
+  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,KIND,
     simulate({projection,at=0,frames=120,dt=1/60,pace=3.2,container='',changeAt=null,nextContainer=''}){
       SIM.life=buildLife(projection);resetTo(at*SIM.life.seconds);SIM.paceLog=SIM.paceCur=pace;SIM.playing=true;SIM.container=container;
       const pxOf=(P,r)=>r*900;let worst=0,sum=0;
