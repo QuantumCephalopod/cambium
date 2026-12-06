@@ -1,0 +1,24 @@
+{
+  "kind": "WITNESS",
+  "event_id": "display-deformed-field-witness-20261206",
+  "organism": "display",
+  "observed_at_utc": "2026-12-06T15:55:57.385417+00:00",
+  "act_revision": "4d4c2342b90a863a4092c1caa8ec8370ffc0ba4a",
+  "act_tree": "d01d27822921f01ba0147429dda6b7d6027bf09a",
+  "artifact": {
+    "bundle": "ad2d671f5d073d0d",
+    "file_count": 30778,
+    "exact_artifact": "python3 y/site-public.py --artifact <candidate> --check",
+    "enclosing_check": {
+      "command": "python3 y/check.py --artifact <candidate>",
+      "checks": 199
+    },
+    "address_assertions": 12335,
+    "crawlerbait_owner_checks": 814049
+  },
+  "shared_geometry": {
+    "command": "node w/display/w/wy/locus-shader.test.cjs",
+    "scope": "Nonlinear coordinates agree with the drawn 3D camera and picking through root focus, descent and return at both wide and portrait dimensions, using perspective and orthographic matrices on WebGL command and Canvas2D carriers. Site-owned paint omits the shared cell fill."
+  },
+  "source_witness": "w/display/y/yy/crawlerbait/_root/crawlerbait-continuous-reef-witness-20261206.json"
+}

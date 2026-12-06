@@ -576,26 +576,28 @@ console.log('PASS — independently lent target draw, carrier ownership and with
  for(const [width,height]of [[390,844],[1280,800]])for(const webgl of [false,true])for(const projection of ['perspective','orthographic']){
   const box={x:width*.05,y:height*.25,width:width*.4,height:height*.5};
   let frame;
+  const deformPoint=([x,y,z])=>[x-.13*y*y,y+.32*x*x,z+.21*x];
   const f=fixture({width,height,webgl,glass:false,order:[],presentation:()=>box,
-    fieldShader:{id:'centroid',fragment:fragment('centroid'),view:{projection}},afterDraw:args=>{frame=args}});
+    fieldShader:{id:'centroid',fragment:fragment('centroid'),view:{projection},deformPoint,cellInk:false},afterDraw:args=>{frame=args}});
   f.world.orientation=[Math.cos(.31),Math.sin(.31),0,0];
   function check(path){
     const layout=f.api.presentationRect(),camera=frame.viewRect;
     assert.equal(layout.x,box.x);assert.equal(layout.y,box.y);
     assert.equal(camera.width,box.width);assert.equal(camera.height,box.height);
     assert.equal(camera.x+camera.width/2,width/2);assert.equal(camera.y+camera.height/2,height/2);
-    const centroid=N.centroid(N.cellTet(path)),v=M(frame.proj,M(frame.view,M(frame.model,[...centroid,1])));
+    const centroid=deformPoint(N.centroid(N.cellTet(path))),v=M(frame.proj,M(frame.view,M(frame.model,[...centroid,1])));
     assert(Math.abs(v[0]/v[3])<1e-6&&Math.abs(v[1]/v[3])<1e-6,'3D centroid missed the optical axis');
     const p=f.api.projectAddressCenter(path);assert(Math.abs(p.x-width/2)<.001&&Math.abs(p.y-height/2)<.001);
     // The ordinary pick/label projection agrees with the actual rendered matrix away from its origin too.
-    const other='x',q=M(frame.proj,M(frame.view,M(frame.model,[...N.cellForPath(other).center,1]))),hit=f.api.projectAddressCenter(other);
+    const other='x',q=M(frame.proj,M(frame.view,M(frame.model,[...deformPoint(N.cellForPath(other).center),1]))),hit=f.api.projectAddressCenter(other);
     assert(Math.abs((q[0]/q[3]*.5+.5)*width-hit.x)<.001&&Math.abs((.5-q[1]/q[3]*.5)*height-hit.y)<.001);
+    assert(!f.frames.at(-1).some(call=>call.type==='fill2d'||call.type==='draw'&&call.name.includes('// centroid')));
   }
   f.frame(0);check('');
   assert(f.api.descendTo('w','centroid-witness'));f.frame(1);f.frame(500);check('w');
   assert(f.api.ascend('centroid-witness'));f.frame(501);f.frame(1000);check('');
  }
- console.log('PASS — rotated root and descended 3D cell centroids stay at screen center across layouts, transports and lenses');
+ console.log('PASS — owner-deformed cell centroids and contact agree with the shared camera, including a site-painted field');
 }
 
 {

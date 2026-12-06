@@ -106,7 +106,7 @@ function program(gl,fragment,vertex=VERTEX){
   }catch(error){gl.deleteProgram(p);throw error}
   finally{for(const stage of stages)gl.deleteShader(stage)}
 }
-function geometry(cells){const data=[];function tri(a,b,c,region){const no=nrm(cross(sub(b,a),sub(c,a)));for(const v of [a,b,c])data.push(...v,...no,region)}for(const cell of cells){const r=geneIndex[cell.path[0]]??0;for(const f of faceIx)tri(cell.tet[f[0]],cell.tet[f[1]],cell.tet[f[2]],r)}return new Float32Array(data)}
+function geometry(cells,point){const data=[];function tri(a,b,c,region){const no=nrm(cross(sub(b,a),sub(c,a)));for(const v of [a,b,c])data.push(...v,...no,region)}for(const cell of cells){const r=geneIndex[cell.path[0]]??0,tet=point?cell.tet.map(point):cell.tet;for(const f of faceIx)tri(tet[f[0]],tet[f[1]],tet[f[2]],r)}return new Float32Array(data)}
 /* Geometry is always drawn at full realized resolution: a Sierpinski body is cheap.
  * LOD governs content only (pools), never the shape of a body. */
 const CAMERA_MS=330;
@@ -156,6 +156,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
   const trace=createTrace(element);
   const module=globalThis.SSSInterlocutorModules instanceof Map?globalThis.SSSInterlocutorModules.get(id):null;
   shader=shaderContract(shader||module?.shader);
+  const fieldPosition=typeof shader.deformPoint==='function'?p=>shader.deformPoint(p):p=>p;
   const navigateCells=shader.navigation?.cells!==false,drawPointInk=shader.navigation?.pointInk!==false;
   if(typeof shader.preload==='function')shader.preload();
   /* optional identity-owned rest view: {rest:[w,x,y,z], projection:'orthographic'} */
@@ -347,7 +348,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const c=container(),moved=shownFor!==c;if(!moved&&!shapeDirty)return;shownFor=c;shapeDirty=false;
     cells=structure.leaves;
     if(moved)cam={from:currentFrame(),to:frameFor(c),start:performance.now()};
-    if(gl&&GL){const data=geometry(cells);gl.bindBuffer(gl.ARRAY_BUFFER,GL.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);GL.count=data.length/7}
+    if(gl&&GL){const data=geometry(cells,shader.deformPoint?fieldPosition:null);gl.bindBuffer(gl.ARRAY_BUFFER,GL.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);GL.count=data.length/7}
     const hint=c.length+2,pools=new Map();visible=[];
     for(const rec of pointRecords){
       if(rec.spec.context===true){visible.push(rec);continue}
@@ -405,7 +406,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const data=[];
     for(const p of visible){
       const hot=(p.spec.id===selectedPointId||p.spec.id===hoverPointId)?1:0;
-      data.push(...p.world,geneIndex[p.spec.gene]??0,p.spec.kind==='holon'?1:0,hot);
+      data.push(...fieldPosition(p.world),geneIndex[p.spec.gene]??0,p.spec.kind==='holon'?1:0,hot);
     }
     return new Float32Array(data);
   }
@@ -445,7 +446,10 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
       if(attached)follow.c=want.center.map((v,i)=>v+follow.offset[i]);
     }else if(follow){cam={from:{center:[...follow.c],scale:Math.exp(follow.l)},to:frameFor(container()),start:performance.now()};follow=null}
   }
-  function target(){return follow?{center:follow.c,scale:Math.exp(follow.l)}:currentFrame()}
+  function target(){
+    const frame=follow?{center:follow.c,scale:Math.exp(follow.l)}:currentFrame();
+    return {center:fieldPosition(frame.center),scale:frame.scale};
+  }
   let viewCache=null;
   function fieldFrame(rect){
     if(viewCache?.width===rect.width&&viewCache?.height===rect.height)return viewCache;
@@ -465,7 +469,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const tangent=Math.tan(Math.PI/6.6)*rect.height/Math.max(1,span),aspect=rect.width/rect.height;
     return ORTHO?orthographic(3.2*tangent,aspect,.1,20):perspective(2*Math.atan(tangent),aspect,.1,20);
   }
-  function project(point,rect,t=target()){const b=viewBox(rect),q=qRot(W.orientation,sub(point,t.center)),scale=(b.width<560?1.42:1.75)*t.scale,camZ=3.2,z=ORTHO?camZ:camZ-q[2]*scale,f=((b.bounded?Math.min(b.width,b.height):b.height)/2)/Math.tan(Math.PI/6.6);return {x:b.x+b.width/2+q[0]*scale*f/z,y:b.y+b.height/2-q[1]*scale*f/z,z:q[2],front:z>0,clipW:z};}
+  function project(point,rect,t=target()){const b=viewBox(rect),q=qRot(W.orientation,sub(fieldPosition(point),t.center)),scale=(b.width<560?1.42:1.75)*t.scale,camZ=3.2,z=ORTHO?camZ:camZ-q[2]*scale,f=((b.bounded?Math.min(b.width,b.height):b.height)/2)/Math.tan(Math.PI/6.6);return {x:b.x+b.width/2+q[0]*scale*f/z,y:b.y+b.height/2-q[1]*scale*f/z,z:q[2],front:z>0,clipW:z};}
   function pointInTriangle(x,y,a,b,c){
     const area=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
     const p={x,y},s1=area(a,b,p),s2=area(b,c,p),s3=area(c,a,p);
@@ -527,7 +531,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
   let tileView=null;
   function tileFrame(rect){
     const camera=target(),box=viewBox(rect);
-    const key=[rect.width,rect.height,box.x,box.y,box.width,box.height,...W.orientation,...camera.center,camera.scale];
+    const key=[rect.width,rect.height,box.x,box.y,box.width,box.height,...W.orientation,...camera.center,camera.scale,fieldRevision];
     if(!tileView||!key.every((value,i)=>value===tileView.key[i])){
       tileView={key,camera,shapes:new WeakMap()};
     }
@@ -1000,7 +1004,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       gl.uniformMatrix4fv(GL.U.proj,false,proj);gl.uniformMatrix4fv(GL.U.view,false,view);gl.uniformMatrix4fv(GL.U.model,false,mdl);
       gl.uniform1f(GL.U.time,ms*.001);gl.uniform1f(GL.U.focus,focus);if(GL.U.resolution)gl.uniform2f(GL.U.resolution,w,h);gl.uniform3fv(GL.pal,new Float32Array(colors.flat()));
       if(typeof shader.beforeDraw==='function')shader.beforeDraw({gl,program:GL.p,ms,focus,width:w,height:h,orientation:W.orientation});
-      gl.bindVertexArray(GL.vao);gl.drawArrays(gl.TRIANGLES,0,GL.count);
+      if(shader.cellInk!==false){gl.bindVertexArray(GL.vao);gl.drawArrays(gl.TRIANGLES,0,GL.count)}
       // Natural bodies remain themselves unless their owner offers a finer draw.
       for(const B of fb)if(!placeholder||!B.reveal)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h);
       // Snapshot the world before plain rich-body covers. Transparent interiors
@@ -1023,7 +1027,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       const clear=Array.isArray(shader.clear)&&shader.clear.length>=3?shader.clear:[.014,.019,.027,1],alpha=Number(shader.fallbackAlpha??.12);
       ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle=`rgb(${clear.slice(0,3).map(v=>Math.round(clamp(v)*255)).join(',')})`;ctx.fillRect(0,0,r.width,r.height);
       ctx.save();
-      if(alpha>0)for(const cell of cells){const pts=cell.tet.map(p=>project(p,r)),c=colors[geneIndex[cell.path[0]]??0];for(const f of faceIx){ctx.beginPath();ctx.moveTo(pts[f[0]].x,pts[f[0]].y);ctx.lineTo(pts[f[1]].x,pts[f[1]].y);ctx.lineTo(pts[f[2]].x,pts[f[2]].y);ctx.closePath();ctx.fillStyle=`rgba(${c.map(v=>Math.round(v*255)).join(',')},${alpha})`;ctx.fill();ctx.strokeStyle='rgba(241,239,233,.08)';ctx.stroke()}}
+      if(shader.cellInk!==false&&alpha>0)for(const cell of cells){const pts=cell.tet.map(p=>project(p,r)),c=colors[geneIndex[cell.path[0]]??0];for(const f of faceIx){ctx.beginPath();ctx.moveTo(pts[f[0]].x,pts[f[0]].y);ctx.lineTo(pts[f[1]].x,pts[f[1]].y);ctx.lineTo(pts[f[2]].x,pts[f[2]].y);ctx.closePath();ctx.fillStyle=`rgba(${c.map(v=>Math.round(v*255)).join(',')},${alpha})`;ctx.fill();ctx.strokeStyle='rgba(241,239,233,.08)';ctx.stroke()}}
       drawBodies2D(fb,r);
       if(typeof shader.afterDraw==='function'){try{shader.afterDraw({gl:null,context2D:ctx,canvas,proj,view,model:mdl,ms,width:w,height:h,dpr:d,frame:{center:[...t.center],scale:t.scale},following:Boolean(follow),container:cur,orientation:W.orientation,rect:r,viewRect:viewBox(r)})}catch(err){canvas.dataset.layerError=String(err?.message||err)}}
       drawPoints2D(r);ctx.restore();
