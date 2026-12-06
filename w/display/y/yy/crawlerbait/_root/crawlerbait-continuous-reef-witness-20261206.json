@@ -1,0 +1,189 @@
+{
+  "kind": "WITNESS",
+  "event_id": "crawlerbait-continuous-reef-witness-20261206",
+  "organism": "crawlerbait",
+  "observed_at_utc": "2026-12-06T15:55:57.385417+00:00",
+  "act_revision": "4d4c2342b90a863a4092c1caa8ec8370ffc0ba4a",
+  "act_tree": "d01d27822921f01ba0147429dda6b7d6027bf09a",
+  "artifact": {
+    "bundle": "ad2d671f5d073d0d",
+    "file_count": 30778,
+    "exact_artifact": "python3 y/site-public.py --artifact <candidate> --check",
+    "enclosing_check": {
+      "command": "python3 y/check.py --artifact <candidate>",
+      "checks": 199
+    },
+    "address_assertions": 12335,
+    "crawlerbait_owner_checks": 814049
+  },
+  "source": {
+    "encounters": 109510,
+    "places": 22985,
+    "growth_assets": 17,
+    "encoded_growth_bytes": 7007401
+  },
+  "replay_browser": {
+    "scope": "Isolated Chromium served the complete candidate. WebGL2 used software SwiftShader at 960×650. Canvas2D fallback used 1363×936. Timing samples are headless observations with concurrent checks, not hardware performance evidence.",
+    "procedure": "Open and pause, seek to the recorded end, sample moving descent to xww, compare the architecture throughout, rewind, seek into the record and attach Crawlercam.",
+    "observations": {
+      "webgl2 overview": {
+        "backend": "webgl2",
+        "bend": "0.10817:0.11263:0.12147:0.10506",
+        "cut": "109510|17|1796541107000|22985",
+        "deepest": 15,
+        "depth": "-3.20000",
+        "error": null,
+        "focus": "ε",
+        "fps": 0.9,
+        "mount_and_end_ms": 13062,
+        "ms": 466.6,
+        "packets": 17,
+        "point": "480:325",
+        "ready": "ready",
+        "rooms": 22985,
+        "source": "address",
+        "stems": 182119,
+        "t": 7212724
+      },
+      "webgl2 moving": {
+        "distinct_architectures": [
+          "109510|17|1796541107000|22985/22985/182119/15"
+        ],
+        "frames": 11,
+        "max_ms": 366.6000000000022,
+        "median_ms": 83.30000000000291,
+        "positions": 4
+      },
+      "webgl2 xww": {
+        "backend": "webgl2",
+        "bend": "0.10817:0.11263:0.12147:0.10506",
+        "cut": "109510|17|1796541107000|22985",
+        "deepest": 15,
+        "depth": "-3.20000",
+        "error": null,
+        "focus": "xww",
+        "fps": 6.7,
+        "ms": 150,
+        "packets": 17,
+        "point": "480:325",
+        "ready": "ready",
+        "rooms": 22985,
+        "source": "address",
+        "stems": 182119,
+        "t": 7212724
+      },
+      "webgl2 rewind": {
+        "backend": "webgl2",
+        "bend": "0.00000:0.00000:0.00000:0.00000",
+        "cut": "1|17|0|528",
+        "deepest": 9,
+        "depth": "-3.20000",
+        "error": null,
+        "focus": "xww",
+        "point": "480:325",
+        "ready": "ready",
+        "rooms": 528,
+        "source": "address",
+        "stems": 0,
+        "t": 0
+      },
+      "webgl2 follow": {
+        "backend": "webgl2",
+        "bend": "0.11703:0.05296:0.04863:0.04789",
+        "cut": "36174|17|1792465793000|12132",
+        "deepest": 15,
+        "depth": "-13.65570",
+        "error": null,
+        "focus": "zzwwzz",
+        "point": "215:96",
+        "ready": "ready",
+        "rooms": 12132,
+        "source": "crawler",
+        "stems": 64182,
+        "t": 3137535
+      },
+      "canvas2d overview": {
+        "backend": "canvas2d",
+        "bend": "0.10817:0.11263:0.12147:0.10506",
+        "cut": "109510|17|1796541107000|22985",
+        "deepest": 15,
+        "depth": "-3.20000",
+        "error": null,
+        "focus": "ε",
+        "fps": 58.0,
+        "mount_and_end_ms": 5145,
+        "ms": 16.7,
+        "packets": 17,
+        "point": "682:468",
+        "ready": "ready",
+        "rooms": 22985,
+        "source": "address",
+        "stems": 182119,
+        "t": 7212724
+      },
+      "canvas2d moving": {
+        "distinct_architectures": [
+          "109510|17|1796541107000|22985/22985/182119/15"
+        ],
+        "frames": 4,
+        "max_ms": 1083.2999999999993,
+        "median_ms": 983.3000000000011,
+        "positions": 2
+      },
+      "canvas2d xww": {
+        "backend": "canvas2d",
+        "bend": "0.10817:0.11263:0.12147:0.10506",
+        "cut": "109510|17|1796541107000|22985",
+        "deepest": 15,
+        "depth": "-3.20000",
+        "error": null,
+        "focus": "xww",
+        "fps": 53.3,
+        "ms": 16.7,
+        "packets": 17,
+        "point": "681:468",
+        "ready": "ready",
+        "rooms": 22985,
+        "source": "address",
+        "stems": 182119,
+        "t": 7212724
+      },
+      "canvas2d rewind": {
+        "backend": "canvas2d",
+        "bend": "0.00000:0.00000:0.00000:0.00000",
+        "cut": "1|17|0|528",
+        "deepest": 9,
+        "depth": "-3.20000",
+        "error": null,
+        "focus": "xww",
+        "point": "681:468",
+        "ready": "ready",
+        "rooms": 528,
+        "source": "address",
+        "stems": 0,
+        "t": 0
+      },
+      "canvas2d follow": {
+        "backend": "canvas2d",
+        "bend": "0.11703:0.05296:0.04863:0.04789",
+        "cut": "36174|17|1792465793000|12132",
+        "deepest": 15,
+        "depth": "-7.89558",
+        "error": null,
+        "focus": "zzwwzz",
+        "point": "388:230",
+        "ready": "ready",
+        "rooms": 12132,
+        "source": "crawler",
+        "stems": 64182,
+        "t": 3137535
+      }
+    }
+  },
+  "source_geometry": {
+    "fixed_cut": "22,985 rooms, 182,119 branch segments and a deepest occupied rank of 15 through the overview and xww descent, with the same 17 growth assets already acquired.",
+    "load": "Owner fixture checks nonzero exterior movement, outer corner anchorage, coincident shared seams, changed-batch reuse, rewind, and continuous depth weighting.",
+    "raster": "Eight software-GLES frames at actual 1, 4, 7 and 16 visit prefixes, each preserving the full admitted room population at its clock. Distinct content hashes at both 390×844 and 1280×800."
+  },
+  "limit": "The complete growth generation is loaded on entry. Full-density zooming still costs visible frames on the measured software renderers."
+}
