@@ -202,6 +202,7 @@ def integration(body, capabilities):
     commands = [
         ['node', str(body / 'z/opening.test.cjs'), str(capabilities['recursive_fold']),
          str(capabilities['navigation']), str(openings[0])],
+        ['node', str(body / 'z/growth.test.cjs'), str(capabilities['navigation']), str(openings[0])],
         [sys.executable, str(body / 'y/path_privacy.py')],
         [sys.executable, str(body / 'y/migrate_path_privacy.py'), '--self-test'],
         ['node', str(body / 'z/render.test.cjs'), str(capabilities['recursive_fold']),

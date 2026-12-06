@@ -18,7 +18,8 @@ def published(opening):
     paths = {r['path']: r['address'] for r in source['routes']}
     seen = set()
     rows = 0
-    for attachment in directory.iterdir():
+    # Growth and receipts share transport, while owning distinct schemas.
+    for attachment in directory.glob('[0-9a-f]*.json'):
         packet = json.loads(attachment.read_bytes())
         assert packet['version'] == 1 and packet['generation'] == source.get('updated_at')
         focus = packet['focus']

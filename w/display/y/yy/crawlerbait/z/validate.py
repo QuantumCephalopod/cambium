@@ -1,9 +1,11 @@
 """Crawlerbait owns projection acceptance and its explicit full-source witness."""
+from bisect import bisect_right
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import json
 import re
+import subprocess
 
 
 def _local_module(body, member):
@@ -117,8 +119,17 @@ def opening_projection(data, body, common):
             visits[ri].append((t, order, slot))
         beings.append([c['id'], c.get('kind'), c.get('genome'), c.get('events'), start, len(times), feeder, prober])
     sessions.sort(key=lambda row: row[0])
+    ends = [being[5] for being in beings]
+    reef_first = None
     for group in visits:
         group.sort()
+        if len(group) < 2:
+            continue
+        founder = bisect_right(ends, group[0][2])
+        for t, _, slot in group[1:]:
+            if bisect_right(ends, slot) != founder:
+                reef_first = t if reef_first is None else min(reef_first, t)
+                break
     # Children of a prefix keep the birth ordinals of its original places.
     # A sole all-time occupant terminates the branch. Ordinals within a clock
     # tie are not an ordering claim; an entering walk resolves that tie locally.
@@ -141,7 +152,7 @@ def opening_projection(data, body, common):
     return {
         'format': 'crawlerbait-index-v2',
         **{k: data[k] for k in ('source','summary','updated_at','raw_capture_start','raw_capture_end') if k in data},
-        'origin': first, 'places': [[r['path'], r['address'], r.get('first_seen'), r.get('legacy_404_observations')] for r in routes],
+        'origin': first, 'reefFirst': reef_first, 'places': [[r['path'], r['address'], r.get('first_seen'), r.get('legacy_404_observations')] for r in routes],
         'receipts': {i:r.get('href') for i,r in enumerate(routes) if r.get('href') != '/crawlerbait/bait'+r['path']+'/'},
         'beings': beings, 'elapsedMs': times, 'placeByEvent': places,
         'visits': [[slot for _,_,slot in group] for group in visits],
@@ -362,4 +373,13 @@ def validate_body(body, common):
 
 
 def detail_assets(data, body, common):
-    return _local_module(body, 'z/address_evidence.py')['detail_assets'](data, body, common)
+    assets = _local_module(body, 'z/address_evidence.py')['detail_assets'](data, body, common)
+    opening = opening_projection(data, body, common)
+    if opening.get('reefFirst') is not None:
+        compiled = subprocess.run(
+            ['node', str(body / 'z/growth-index.cjs')],
+            input=json.dumps(opening, ensure_ascii=False, separators=(',', ':')).encode(),
+            capture_output=True, check=True,
+        )
+        assets.update(json.loads(compiled.stdout))
+    return assets
