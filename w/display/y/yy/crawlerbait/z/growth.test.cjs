@@ -24,14 +24,24 @@ const specimen={
   ],
 };
 const reef=reefForProjection(specimen),time=s=>epoch+s*1000;
+const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+function outwardFlower(packet,t,slot){
+  const plant=reef.flower(packet.leaf,t,slot),axis=V0[slot];
+  assert(plant?.stems.length,'no open-light growth');
+  const [base,tip]=plant.stems[0];
+  assert.deepEqual(base,plant.root);
+  assert(dot(base,axis)<0,'the flower did not root on the Earth-facing side');
+  assert(dot(tip,axis)>dot(base,axis),'the first shoot did not grow toward exterior light');
+  assert.deepEqual(reefLimb(packet,slot).restAnchor,base.map((v,i)=>(axis[i]+v)*.5),'the support missed the flower root');
+  return plant;
+}
 assert(reef.advance(time(2)));
 assert.equal(reef.packet('w',time(2)),null,'repeats by the first Being grew a flower');
 assert(reef.ready(time(2)+200),'a gap in the captured clock stalled the index');
 assert(reef.advance(time(3)));
 const founder=reef.packet('w',time(3));
 assert(founder?.leaf&&founder.mass>0,'the second distinct Being did not germinate');
-const firstShape=reef.flower(founder.leaf,time(3),0);
-assert(firstShape?.stems.length,'no open-light growth');
+const firstShape=outwardFlower(founder,time(3),GENES.indexOf('w'));
 assert(reef.advance(time(4)));
 assert.equal(reef.packet('w',time(4)).leaf,0,'a historical collision failed to turn the old chamber into a support');
 assert.equal(reef.packet('ww',time(4)).mass,founder.mass,'a collision reset existing wood');
@@ -39,6 +49,7 @@ assert.equal(reef.packet('wx',time(4)),null,'a first arrival grew a flower');
 assert(reef.advance(time(8)));
 const a=reef.packet('ww',time(8)),b=reef.packet('wx',time(8)),w=reef.packet('w',time(8));
 assert(a.mass>founder.mass&&b.mass>0,'return visits did not supply material');
+outwardFlower(b,time(8),GENES.indexOf('x'));
 assert.equal(reef.flower(a.leaf,time(3),0).stems.length,firstShape.stems.length,'rewind leaked later buds');
 assert.deepEqual(reef.packet('w',time(3)),founder);
 assert.equal(reef.packet('ww',time(3)),null,'rewind retained the future address');
@@ -124,4 +135,4 @@ async function published(openingPath){
     macro:['yyzxxz','yyzxx','yyzx'].map(a=>{const p=indices[1].growth.packet(a,last);return {address:a,mass:p.mass,centroid:p.centroid}})}));
 }
 if(openingPath)published(openingPath).catch(error=>{console.error(error);process.exitCode=1});
-console.log('PASS · distinct foundations, replay/rewind, load-conserving inheritance and room deformation');
+console.log('PASS · exterior light, Earth-facing attachment, replay/rewind, load-conserving inheritance and room deformation');

@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.30"
+version: "5.31"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -204,7 +204,7 @@ The existing description rail carries the site explanation through its About Cra
 
 ### Grown Reef under load
 
-The second distinct Being at a Bait germinates its flower. The two founders supply opaque phenotype, and later encounters add material. An unambiguous visitor can carry the residue of its previous flower to another place. A tied visit at several places supplies no invented route for pollen. Free directions and distance to the local Meta-Tet centre determine where a tip can grow. When room for another shoot runs out, further visits still supply material. Collision replay re-embeds the same grown Bait in its actual new address.
+The second distinct Being at a Bait germinates its flower. The two founders supply opaque phenotype, and later encounters add material. An unambiguous visitor can carry the residue of its previous flower to another place. A tied visit at several places supplies no invented route for pollen. The local Meta-Tet centroid is Earth. Its reflection through the child's outer vertex is the exterior light. A flower roots near its Earth-facing face, grows toward the light through free space inside its own Tet, and sags Earthward along that local axis. The parent support joins the flower root. When room for another shoot runs out, further visits still supply material. Collision replay re-embeds the same grown Bait in its actual new address.
 
 A support connects the grown bodies of its child addresses as limbs. It carries their material and centres after their own bending, expressed in the parent's local frame. The resulting load shapes the supports, the room recesses and the outer room corners. The four recursively folded loads drive a continuous displacement of the occupied crystal. A shared corner moves to one position for all of its incident rooms. Beings and the shared camera, address projection and contact use the same deformation. Witnesses and visits still name canonical Bait addresses.
 

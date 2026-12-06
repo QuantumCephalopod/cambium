@@ -305,8 +305,13 @@ function reefTurn(p,axis,angle){
 }
 const reefCorner=(p,i)=>p.map((v,j)=>v*Math.sign(V0[0][j]*V0[i][j]));
 const reefClamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+// In child coordinates the Meta centroid is -V0[0]. Its reflection through
+// the outer tip V0[0] is the exterior light. The root sits near the inner face.
+const FLOWER_SUN=reefMul(V0[0],3);
+const FLOWER_ROOT=-.83/3;
+const FLOWER_DOWN=V0.map(corner=>reefMul(corner,-1));
 function seedFlower(seed){
-  const origin=reefMul(V0[0],.83);
+  const origin=reefMul(V0[0],FLOWER_ROOT);
   return {seed,origin,points:[origin],material:0,moment:reefZero,parents:[],length:0,ink:[0,0,0]};
 }
 function reefGenome(value){return opaqueSeed(value)%3}
@@ -327,7 +332,7 @@ function visitFlower(flower,traits){
     const tops=flower.tips??=[{index:0,depth:0,buds:0}];
     for(const tip of tops){
       if(tip.buds>=3)continue;
-      const p=points[tip.index],toward=reefUnit(reefSub(reefMul(V0[0],-1),p));
+      const p=points[tip.index],toward=reefUnit(reefSub(FLOWER_SUN,p));
       const first=reefUnit(reefCross(Math.abs(toward[1])>.86?[1,0,0]:[0,1,0],toward));
       const phase=(seed%1021)/1021*Math.PI*2+tip.index*2.399963+tip.buds*2.08;
       const lateral=reefAdd(reefMul(first,Math.cos(phase)),reefMul(reefCross(toward,first),Math.sin(phase)));
@@ -367,13 +372,13 @@ function visitFlower(flower,traits){
 }
 function bloomPacket(flower,slot){
   const {material,moment,origin,length,parents}=flower;
-  const root=reefCorner(origin,slot);
+  const root=reefCorner(origin,slot),down=FLOWER_DOWN[slot];
   const mean=reefSub(reefCorner(reefMul(moment,1/material),slot),root);
   // A bounded shear about the stem's base gives a linear map of its first
   // moment. The same map bends every grown centreline and its load centre.
-  const lever=reefUnit(reefSub(mean,reefMul(reefGravity,reefDot(mean,reefGravity))));
+  const lever=reefUnit(reefSub(mean,reefMul(down,reefDot(mean,down))));
   const sag=.23*material/(material+.00075);
-  const push=p=>reefAdd(p,reefMul(reefGravity,sag*reefDot(reefSub(p,root),lever)));
+  const push=p=>reefAdd(p,reefMul(down,sag*reefDot(reefSub(p,root),lever)));
   const centroid=push(reefAdd(root,mean));
   return {mass:material,centroid,length,stems:parents.length,lever,sag};
 }
@@ -387,7 +392,7 @@ function reefLimb(packet,slot){
   const torque=reefMul(reefCross(C,reefGravity),mass);
   const bend=Math.sqrt(reefNorm(torque)/.0000008);
   const axis=reefUnit(torque),angle=.32*bend/(1+bend);
-  const anchor=packet.leaf?reefAdd(rest,reefMul(V0[slot],.415)):rest;
+  const anchor=packet.leaf?reefAdd(rest,reefMul(V0[slot],FLOWER_ROOT*.5)):rest;
   const link={axis,angle,mass,centroid:reefTurn(C,axis,angle),restAnchor:anchor};
   reefLimbs.set(packet,{slot,link});
   return link;
@@ -419,10 +424,10 @@ function reefTape(stride){
   }};
 }
 function rootedFlower(points,parents,row,slot){
-  const [,,length,count,sag,x,y,z,ink]=row,root=reefCorner(points[0],slot),lever=[x,y,z];
+  const [,,length,count,sag,x,y,z,ink]=row,root=reefCorner(points[0],slot),lever=[x,y,z],down=FLOWER_DOWN[slot];
   const position=p=>{
     const q=reefCorner(p,slot);
-    return reefAdd(q,reefMul(reefGravity,sag*reefDot(reefSub(q,root),lever)));
+    return reefAdd(q,reefMul(down,sag*reefDot(reefSub(q,root),lever)));
   };
   return {root,ink,diameter:Math.min(.075,Math.sqrt(row[1]/Math.max(.09,length))*.9),
     stems:Array.from({length:count},(_,i)=>[position(points[parents[i]]),position(points[i+1])])};
@@ -1044,7 +1049,7 @@ function buildReefPart(start,t,reef,visits,open){
       if(load){
         const link=reefLimb(load,i),direction=REEF_DIRECTIONS[i];
         const radius=(.009+.034*Math.sqrt(load.mass/(load.mass+.000044)))*scale;
-        const target=load.leaf?reefAdd(childCenter,reefMul(V0[i],.83*childScale)):childCenter;
+        const target=reefAdd(center,reefMul(link.restAnchor,scale));
         const arch=reefAdd(reefMul(direction,.09*scale),reefMul(reefGravity,link.angle*.4*scale));
         let a=center;
         for(let segment=1;segment<=5;segment++){
