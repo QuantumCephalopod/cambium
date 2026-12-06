@@ -1,0 +1,31 @@
+{
+  "kind": "HOME",
+  "event_id": "crawlerbait-exterior-light-return-20261206",
+  "home_at_utc": "2026-12-06T16:37:29.296554+00:00",
+  "organism": "crawlerbait",
+  "entrypoint": "RITUALS/organism/RITUAL.md",
+  "outcome": "The Meta-Tet centroid defines Earth and the local down direction. Its reflection through the outer tip gives each flower exterior light. Flowers grow from the Earth-facing side, sag Earthward and attach to their parent support at their new root.",
+  "changed_scope": [
+    "RITUALS/organism/RITUAL.md",
+    "z/render.js",
+    "z/growth.test.cjs"
+  ],
+  "context": {
+    "base_revision": "edf25fd2b6b08698965f80a01cc596073690d031",
+    "act_revision": "6282ccb77293eac2112a1eea5c684677b90d5f19",
+    "source_witness": {
+      "path": "w/display/y/yy/crawlerbait/_root/crawlerbait-exterior-light-witness-20261206.json",
+      "sha256": "2a3fd968cca6957cd5dcd0e3997e363b888be1d2d570adc08f407562214d992b"
+    },
+    "spent": [
+      {
+        "admitted": "933095b03fdf4c941dfad3fac084dbfdc8638dea",
+        "source": "w/display/y/yy/crawlerbait/_stomach/NUTRIENT__exterior-light-polarity__20261206.md",
+        "spent": "w/display/y/yy/crawlerbait/_waste/NUTRIENT__exterior-light-polarity__20261206.md",
+        "sha256": "630ecf8651ee2a5abe2597d6151877a8a6ceef12c36eee6f17bd3b2037eed645"
+      }
+    ],
+    "boundary": "Crawlerbait owns the polarity, the replayed growth and the support attachment. Promotion concerns the existing public Display artifact."
+  },
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE"
+}
