@@ -7,7 +7,7 @@ const path=require('node:path');
 const [navigation,openingPath]=process.argv.slice(2);
 globalThis.SSSDisplayNavigation=require(path.resolve(navigation));
 require('./render.js');
-const {reefForProjection,reefLimb,foldReef,roomWalls,decodeReef,reefRead}=globalThis.SSSInterlocutorModules.get('organism:crawlerbait')._law;
+const {reefForProjection,reefLimb,foldReef,roomWalls,decodeReef,reefRead,reefWitness,reefVisibleRooms}=globalThis.SSSInterlocutorModules.get('organism:crawlerbait')._law;
 const {GENES}=globalThis.SSSDisplayNavigation;
 
 const epoch=Date.parse('2026-09-10T00:00:00Z');
@@ -51,6 +51,20 @@ const history={count:8,first:epoch,sum:[32767,16384,600,700,400,1300]};
 const before=roomWalls('w',history),after=roomWalls('w',history,w);
 assert.notDeepEqual(before.map(x=>x.vertices[2]),after.map(x=>x.vertices[2]));
 assert.deepEqual(before.map(x=>x.vertices.slice(0,2)),after.map(x=>x.vertices.slice(0,2)),'the load moved the canonical room aperture');
+
+const focusPlaces=['xwwwyz','xwwwzw','xwzyww','xywx','wxy','wzz'].map(path=>({path}));
+const focusRooms=reefVisibleRooms(focusPlaces,'xww');
+assert.deepEqual(focusRooms.sharp.map(p=>p.path),['xwwwy','xwwwz','xwz']);
+assert.deepEqual(focusRooms.soft.map(p=>p.path),['xy','w']);
+assert.deepEqual(focusRooms.neighbours,['xwz','xy','w']);
+const ridden={reached:0,p:[.3,.17,-.35],S:{wps:[{path:'/a',a:'w'},{path:'/c',a:'x'}]}};
+const witnessAt=(t)=>reefWitness('yyz',ridden,path=>path==='/a'&&t>=time(4)?'ww':null);
+assert.equal(reefWitness('yyz',null).container,'yyz');
+assert.equal(witnessAt(time(8)).container,'w','focus follows the current replay address of the observed Being');
+assert.strictEqual(witnessAt(time(8)).position,ridden.p,'focus must use the observed Being position');
+assert.equal(witnessAt(time(3)).container,'','rewind must restore the earlier focus rank');
+ridden.reached=1;
+assert.equal(witnessAt(time(8)).container,'','focus must follow the Being into its next actual frame');
 
 async function published(openingPath){
   const source=JSON.parse(fs.readFileSync(path.join(__dirname,'projection.json')));
