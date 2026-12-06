@@ -1,0 +1,221 @@
+{
+  "kind": "WITNESS",
+  "event_id": "crawlerbait-macro-focus-witness-20261206",
+  "organism": "crawlerbait",
+  "observed_at_utc": "2026-12-06T13:13:20.417790+00:00",
+  "act_revision": "f5ac86a93fe7fa69e7408004147604759b734f06",
+  "act_tree": "95d3a41bbbe1ce267cc6c6a6f132cf5d147fee22",
+  "artifact": {
+    "bundle": "fce051ae18a98d00",
+    "file_count": 30778,
+    "exact_artifact": "python3 y/site-public.py --artifact <candidate> --check",
+    "enclosing_check": {
+      "command": "python3 y/check.py --artifact <candidate>",
+      "checks": 198
+    },
+    "address_assertions": 12335,
+    "crawlerbait_owner_checks": 814049,
+    "encounters": 109510,
+    "places": 22985,
+    "overview_growth_bytes": 365597,
+    "xww_additional_growth_bytes": 392819
+  },
+  "replay_browser": {
+    "viewport_css": [
+      1363,
+      936
+    ],
+    "scope": "Isolated Chromium. Canvas2D supplies timing. Software WebGL2 supplies the focus and rendering witness.",
+    "procedure": "Open the Reef, pause, seek to End, enter xww through the live field, rewind, seek into the record, attach Crawlercam and detach at the same clock.",
+    "overview_and_xww": {
+      "canvas2d overview": {
+        "backend": "canvas2d",
+        "branches": 160,
+        "context": 0,
+        "error": null,
+        "field": "ε",
+        "focus": "ε",
+        "follow": null,
+        "packets": [
+          "reef-root.json"
+        ],
+        "point": "682:468",
+        "rooms": 16,
+        "source": "address",
+        "t": 7212724
+      },
+      "canvas2d xww": {
+        "backend": "canvas2d",
+        "branches": 793,
+        "context": 6,
+        "error": null,
+        "field": "xww",
+        "focus": "xww",
+        "follow": null,
+        "packets": [
+          "reef-root.json",
+          "reef-xw.json"
+        ],
+        "point": "682:468",
+        "rooms": 25,
+        "source": "address",
+        "t": 7212724
+      },
+      "webgl2 overview": {
+        "backend": "webgl2",
+        "branches": 160,
+        "context": 0,
+        "error": null,
+        "field": "ε",
+        "focus": "ε",
+        "follow": null,
+        "packets": [
+          "reef-root.json"
+        ],
+        "point": "682:468",
+        "rooms": 16,
+        "source": "address",
+        "t": 7212724
+      },
+      "webgl2 xww": {
+        "backend": "webgl2",
+        "branches": 793,
+        "context": 6,
+        "error": null,
+        "field": "xww",
+        "focus": "xww",
+        "follow": null,
+        "packets": [
+          "reef-root.json",
+          "reef-xw.json"
+        ],
+        "point": "682:468",
+        "rooms": 25,
+        "source": "address",
+        "t": 7212724
+      }
+    },
+    "rewind_and_follow": {
+      "canvas2d rewind": {
+        "backend": "canvas2d",
+        "branches": 0,
+        "context": 1,
+        "error": null,
+        "field": "xww",
+        "focus": "xww",
+        "follow": null,
+        "point": "682:468",
+        "rooms": 1,
+        "source": "address",
+        "t": 0
+      },
+      "canvas2d attached": {
+        "backend": "canvas2d",
+        "branches": 374,
+        "context": 15,
+        "error": null,
+        "field": "xww",
+        "focus": "zzwwzz",
+        "follow": null,
+        "point": "279:119",
+        "rooms": 21,
+        "source": "crawler",
+        "t": 3137535
+      },
+      "canvas2d detached": {
+        "backend": "canvas2d",
+        "branches": 615,
+        "context": 6,
+        "error": null,
+        "field": "xww",
+        "focus": "xww",
+        "follow": null,
+        "point": "682:468",
+        "rooms": 25,
+        "source": "address",
+        "t": 3137535
+      },
+      "webgl2 rewind": {
+        "backend": "webgl2",
+        "branches": 0,
+        "context": 1,
+        "error": null,
+        "field": "xww",
+        "focus": "xww",
+        "follow": null,
+        "point": "682:468",
+        "rooms": 1,
+        "source": "address",
+        "t": 0
+      },
+      "webgl2 attached": {
+        "backend": "webgl2",
+        "branches": 96,
+        "context": 15,
+        "error": null,
+        "field": "xww",
+        "focus": "zzwwzz",
+        "follow": "296,134 · blurred · fade 1.00",
+        "point": "296:134",
+        "rooms": 21,
+        "source": "crawler",
+        "t": 3137535
+      },
+      "webgl2 detached": {
+        "backend": "webgl2",
+        "branches": 615,
+        "context": 6,
+        "error": null,
+        "field": "xww",
+        "focus": "xww",
+        "follow": null,
+        "point": "682:468",
+        "rooms": 25,
+        "source": "address",
+        "t": 3137535
+      }
+    },
+    "webgl2_xww_pixels_sha256": "ecdbb8a39737ddf986e89b1e935558ebfd84fa9eff312138841ea4ea2a2ffd56",
+    "canvas2d_xww_pixels_sha256": "13a302cc3fb19ab741e0c0c205b8c661a0652b7f597f0eb1e5940ab84014c264",
+    "observed_crawler_walk": {
+      "before": {
+        "room": "zzwwzz",
+        "t": 3137849,
+        "position": [
+          -0.34281179734473616,
+          0.5593537071616548,
+          -0.3609488169124023
+        ],
+        "reached": 3
+      },
+      "after": {
+        "room": "xxxxxxzy",
+        "t": 3142673,
+        "position": [
+          -0.5773702288363932,
+          -0.5088935867162494,
+          0.5087761770293825
+        ],
+        "reached": 4
+      },
+      "matched": 20,
+      "sameBeing": true
+    }
+  },
+  "canvas2d_late_clock": {
+    "previous_bundle": "e855eef03dfa4bd6",
+    "before": {
+      "overview_segments": 3804,
+      "xww_segments": 24439,
+      "xww_fps_range": [
+        3.3,
+        4.1
+      ]
+    },
+    "candidate": {
+      "overview_segments": 160,
+      "xww_segments": 793,
+      "xww_fps": 30.7
+    }
+  }
+}
