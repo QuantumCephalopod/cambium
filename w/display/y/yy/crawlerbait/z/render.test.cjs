@@ -328,6 +328,10 @@ const visibleBait=nearby.points.find(p=>p.id==='bait:'+neighbour.path);assert(vi
 assert.strictEqual(moduleRef.shader.snapshot(request),nearby,'unchanged projected frontier rebuilt GPU tissue');
 const away=moduleRef.shader.snapshot({...request,project:p=>({x:1e8+p[0],y:1e8+p[1],front:true})});
 assert(away.points.length<nearby.points.length);assert.equal(nearby.points.reduce((n,p)=>n+(p.fold?p.count:1),0),visibleSource.length);
+const deeper=moduleRef.shader.snapshot({...request,container:'ww'});
+const enclosing=deeper.points.find(p=>p.path===neighbour.address[0]);
+assert(enclosing?.context&&enclosing.fold,'a different Macro expanded wider context');
+assert.equal(enclosing.count,visibleSource.filter(r=>r.address.startsWith(enclosing.path)).length);
 console.log('PASS · a visible fine sibling survives foreground selection; offscreen context remains folded and unchanged geometry is reused');
 
 (async()=>{

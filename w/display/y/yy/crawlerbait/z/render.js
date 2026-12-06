@@ -12,7 +12,7 @@ const GENES=geometry.GENES;
 const modules=globalThis.SSSInterlocutorModules||(globalThis.SSSInterlocutorModules=new Map());
 let inspectorHost=null,selectedAddress='',crawlerById=new Map(),lastProjection=null;
 let growth=null,fieldCache=null,fieldRevision=-1,baitFold=null;
-let VISITS=null,ROOMS=null,REEF=null,roomFrame=[];
+let VISITS=null,ROOMS=null,REEF=null;
 
 /* ============ KINDS — one exhaustive CCCC split of what a being did (y/tide.py) ============
  * Each kind owns one quarter of the complex phase circle, and one riso ink. */
@@ -637,6 +637,16 @@ function beingFrame(o){
   const span=Math.pow(2,-(a.length+(b.length-a.length)*u));
   return {container:a.slice(0,-1),unit:span/Math.pow(2,CONTENT_RANKS*2),scale:1.02/(2*span)};
 }
+function followedCrawler(){return CAM.on&&SIM.alive.has(CAM.o)?CAM.o:null}
+function reefWitness(container,crawler,addressAt){
+  if(!crawler)return {container,position:colonyGeom(container).cen,source:'address'};
+  const stop=crawler.S.wps[crawler.reached];
+  const address=addressAt?.(stop.path)||stop.a;
+  return {container:address.slice(0,-1),position:crawler.p,source:'crawler'};
+}
+function currentReefWitness(container,t){
+  return reefWitness(container,followedCrawler(),path=>growth?.address(path,t));
+}
 function bodySize(o){return beingFrame(o).unit*(1+Math.log10(Math.max(1,o.facts.events))*.3)}
 function body(o,now,pxOf){
   const S=o.S,g=S.g,k=o.facts.k,sz=o.radius,f=o.fade*o.fine,t=now*.001,P=o.p;
@@ -943,83 +953,126 @@ function roomWalls(path,{count,first,sum},load=null){
       ink:ink.map(value=>value*(.79+.21*form[i])),alpha}));
   });
 }
-function inhabitedRooms(points,t){
+function inhabitedRooms(points,t,roomFrame){
   const previous=new Map(roomFrame.map(room=>[room.path,room])),next=[];
+  const sampled=REEF?.sample(t);
   for(const {path,route} of points){
     const history=ROOMS?.at(path,t,route?.path);
     if(!history)continue;
     const room=previous.get(path);
-    const load=REEF?.packet(path,REEF.sample(t))??null;
+    const load=REEF?.packet(path,sampled,false)??null;
     const same=room?.load?.mass===load?.mass&&(!load||reefNorm(reefSub(room.load.centroid,load.centroid))<1e-12);
     next.push(room?.history===history&&same?room:{path,history,load,walls:roomWalls(path,history,load)});
   }
-  if(next.length!==roomFrame.length||next.some((room,i)=>room!==roomFrame[i]))roomFrame=next;
-  return roomFrame;
+  return next.length===roomFrame.length&&next.every((room,i)=>room===roomFrame[i])?roomFrame:next;
 }
 const REEF_INK=[[.79,.65,.95],[.42,.84,.74],[.92,.74,.43]];
-let reefPaint=null,reefFrame=[];
-function reefFrameAt(points,t,container,screen,width,height){
-  if(!REEF)return [];
+const REEF_CHILD_INK=GENES.map(gene=>reefMix(hexRgb(KIND[gene].ink),[.91,.80,.69],.42));
+const EMPTY_REEF_LAYER={rooms:[],branches:[]};
+let reefFrontier=null,reefPaint=null,reefFrame={sharp:EMPTY_REEF_LAYER.branches,soft:EMPTY_REEF_LAYER.branches};
+let reefRooms={sharp:EMPTY_REEF_LAYER.rooms,soft:EMPTY_REEF_LAYER.rooms};
+
+// Neighbourhood comes from the current address. Other visible addresses close
+// at the first sibling across its boundary. Siblings at its own rank share
+// the focus, while their folds can be painted from already acquired material.
+function reefVisibleRooms(points,container){
+  const inside=new Map(),outside=new Map();
+  const depth=container.length+CONTENT_RANKS;
+  for(const point of points){
+    const full=point.path;
+    let path=full;
+    const within=full.startsWith(container);
+    if(within)path=full.slice(0,depth);
+    else {
+      let common=0;
+      while(common<full.length&&full[common]===container[common])common++;
+      path=full.slice(0,common+1);
+    }
+    const paths=within?inside:outside;
+    if(!paths.has(path))paths.set(path,{path,route:path===full?point.route:null});
+  }
+  const sharp=[...inside.values()],soft=[];
+  for(const point of outside.values())(point.path.length===container.length?sharp:soft).push(point);
+  return {sharp,soft,neighbours:[...outside.keys()]};
+}
+function reefSpan(project,screen,width,height){
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity,front=false;
+  for(const corner of V0){
+    const p=screen(project(corner));
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+    front||=p.front;
+    left=Math.min(left,p.x);top=Math.min(top,p.y);right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);
+  }
+  return front&&right>=0&&left<=width&&bottom>=0&&top<=height?Math.max(right-left,bottom-top):0;
+}
+function reefFrameAt(frontier,t,container,screen,width,height,camera){
   REEF.request(t);
   t=REEF.sample(t);
-  const roots=new Set(points.filter(p=>!p.path.startsWith(container)).map(p=>p.path));
-  const resolved=new Set(points.map(p=>p.path)),opened=new Set([container]);
-  for(const path of resolved)for(let end=0;end<path.length;end++)opened.add(path.slice(0,end));
-  roots.add(container);
-  const stack=[],strokes=[],keys=[],frontier=[];
-  for(const path of roots){
-    const packet=REEF.packet(path,t);
+  const clock=REEF.cut(t);
+  if(reefPaint?.frontier===frontier&&reefPaint.clock===clock&&reefPaint.camera===camera)return reefFrame;
+  const keys=[],work=[];
+  for(const path of [container,...frontier.neighbours]){
+    const inside=path===container,demand=inside&&container.length>0;
+    // The opening resolves the ranks carried in the root packet. At a local
+    // focus the terminal folds show their immediate children as rooted limbs.
+    const limit=inside?container.length+CONTENT_RANKS+Number(demand):path.length+1;
+    const layer=path.length<container.length?'soft':'sharp',pixel=layer==='soft'?2:1;
+    const center=colonyGeom(path).cen,scale=.5**path.length;
+    const project=p=>reefAdd(center,reefMul(p,scale));
+    const size=reefSpan(project,screen,width,height);
+    if(size<2*pixel)continue;
+    const packet=REEF.packet(path,t,demand);
     if(!packet)continue;
-    const tet=cellIn(V0,path),center=geometry.centroid(tet),scale=.5**path.length;
-    stack.push({path,packet,ink:null,project:p=>reefAdd(center,reefMul(p,scale)),scale,ranks:Infinity});
-  }
-  while(stack.length){
-    const {path,packet,ink,project,scale,ranks}=stack.pop(),corners=V0.map(p=>screen(project(p)));
-    const xs=corners.map(v=>v.x),ys=corners.map(v=>v.y),maxX=Math.max(...xs),minX=Math.min(...xs),maxY=Math.max(...ys),minY=Math.min(...ys);
-    if(corners.every(v=>!v.front)||maxX<0||minX>width||maxY<0||minY>height)continue;
-    const size=Math.max(maxX-minX,maxY-minY);
-    if(size<2)continue;
-    const subdivisions=size>=96?8:size>=32?5:3;
-    keys.push(path+':'+subdivisions);
-    frontier.push({path,packet,ink,project,scale,size});
-    if(packet.leaf||!ranks)continue;
-    // At a folded field terminal, the two relative ranks supply its visible
-    // branch detail. An opened field cell can expose its own two ranks again.
-    const remaining=resolved.has(path)?2:!opened.has(path)&&ranks===Infinity?1:ranks;
-    for(const [slot,gene] of GENES.entries()){
-      const address=path+gene,child=REEF.packet(address,t);
-      if(!child)continue;
-      const link=reefLimb(child,slot);
-      const childInk=reefMix(hexRgb(KIND[gene].ink),[.91,.80,.69],.42);
-      const tint=ink?reefMix(ink,childInk,.27):childInk;
-      const embed=p=>project(reefTurn(reefAdd(reefMul(V0[slot],.5),reefMul(p,.5)),link.axis,link.angle));
-      const next={path:address,packet:child,ink:tint,project:embed,scale:scale*.5,ranks:remaining-1};
-      const root=child.leaf?reefMul(V0[slot],.83):reefZero;
-      if(size>=9)stack.push(next);
-      // The visible seam meets the child's own root, even if its tips are
-      // smaller than a pixel. Such closed tissue still carries all its load.
-      frontier.push({bridge:true,link,root,next,tint,project,packet:child,scale,slot,subdivisions});
+    const stack=[{path,packet,ink:null,project,scale,size}];
+    while(stack.length){
+      const {path,packet,ink,project,scale,size}=stack.pop();
+      const density=size/pixel,subdivisions=density>=96?8:density>=32?5:3;
+      keys.push(layer+':'+path+':'+subdivisions);
+      if(packet.leaf){
+        // Request the flower only inside the admitted spatial focus. A folded
+        // branch already reaches the actual root of its child.
+        if(demand&&density>=9){keys.push(path+'+flower');work.push({path,packet,ink,project,scale,layer})}
+        continue;
+      }
+      if(path.length>=limit)continue;
+      for(const [slot,gene] of GENES.entries()){
+        const address=path+gene;
+        const rest=p=>project(reefAdd(reefMul(V0[slot],.5),reefMul(p,.5)));
+        if(reefSpan(rest,screen,width,height)<pixel)continue;
+        const child=REEF.packet(address,t,demand);
+        if(!child)continue;
+        const link=reefLimb(child,slot),childInk=REEF_CHILD_INK[slot];
+        const tint=ink?reefMix(ink,childInk,.27):childInk;
+        const embed=p=>project(reefTurn(reefAdd(reefMul(V0[slot],.5),reefMul(p,.5)),link.axis,link.angle));
+        const span=reefSpan(embed,screen,width,height);
+        if(span>=2*pixel)stack.push({path:address,packet:child,ink:tint,project:embed,scale:scale*.5,size:span});
+        const root=child.leaf?reefMul(V0[slot],.83):reefZero;
+        work.push({bridge:true,link,root,embed,tint,project,packet:child,scale,slot,subdivisions,layer});
+        keys.push(address+'~');
+      }
     }
   }
-  const clock=REEF.cut(t),key=clock+'|'+keys.join('|');
-  if(reefPaint?.key===key)return reefFrame;
-  reefPaint={key};
-  for(const entry of frontier){
+  const key=container+'|'+clock+'|'+keys.join('|'),same=reefPaint?.key===key;
+  reefPaint={key,frontier,clock,camera};
+  if(same)return reefFrame;
+  const frame={sharp:[],soft:[]};
+  for(const entry of work){
+    const strokes=frame[entry.layer];
     const {packet,project,scale}=entry;
     if(entry.bridge){
-      const {link,slot,tint,next,root,subdivisions}=entry,axis=reefUnit(link.restAnchor);
+      const {link,slot,tint,embed,root,subdivisions}=entry,axis=reefUnit(link.restAnchor);
       const side=reefUnit(reefCross(axis,V0[(slot+1)%4]));
       const radius=(.009+.034*Math.sqrt(packet.mass/(packet.mass+.000044)))*scale;
       let a=project(reefZero);
       for(let i=1;i<=subdivisions;i++){
         const f=i/subdivisions;
         const p=reefAdd(reefMul(link.restAnchor,f),reefMul(side,.09*Math.sin(Math.PI*f)));
-        const b=i===subdivisions?next.project(root):project(reefTurn(p,link.axis,link.angle*f*f));
+        const b=i===subdivisions?embed(root):project(reefTurn(p,link.axis,link.angle*f*f));
         strokes.push({a,b,ra:radius*(1-.55*(i-1)/subdivisions),rb:radius*(1-.55*f),ink:tint});
         a=b;
       }
-    }else if(packet.leaf){
-      const plant=REEF.flower(packet.leaf,t,GI[entry.path.at(-1)]);
+    }else{
+      const plant=REEF.flower(packet.leaf,t,GI[entry.path.at(-1)],true);
       if(!plant)continue;
       const tint=entry.ink?reefMix(entry.ink,REEF_INK[plant.ink],.32):REEF_INK[plant.ink];
       for(const [i,[a,b]] of plant.stems.entries()){
@@ -1028,7 +1081,7 @@ function reefFrameAt(points,t,container,screen,width,height){
       }
     }
   }
-  reefFrame=strokes;
+  reefFrame=frame;
   return reefFrame;
 }
 function drawReef2D(ctx,branches,screen,pxOf){
@@ -1066,21 +1119,26 @@ void main(){
   o=vec4(vInk.rgb*tone,vInk.a);
 }`;
 let ROOM_LAYER=null;
-function drawRoomsGL(gl,rooms,branches,proj,view,model){
-  if(!rooms.length&&!branches.length)return;
-  if(ROOM_LAYER?.gl!==gl){
-    const p=link(gl,ROOM_V,ROOM_F),vao=gl.createVertexArray(),buffer=gl.createBuffer();
+function roomLayerFor(gl){
+  if(ROOM_LAYER?.gl===gl)return ROOM_LAYER;
+  const p=link(gl,ROOM_V,ROOM_F);
+  function mesh(){
+    const vao=gl.createVertexArray(),buffer=gl.createBuffer();
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     for(const [name,size,offset] of [['aPos',3,0],['aInk',4,12],['aRecess',1,28]]){
       const at=gl.getAttribLocation(p,name);
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at,size,gl.FLOAT,false,32,offset);
     }
-    ROOM_LAYER={gl,p,vao,buffer,uniforms:['uProj','uView','uModel'].map(name=>gl.getUniformLocation(p,name))};
+    return {vao,buffer};
   }
-  const layer=ROOM_LAYER;
-  gl.useProgram(layer.p);gl.bindVertexArray(layer.vao);
-  if(layer.rooms!==rooms||layer.branches!==branches){
+  ROOM_LAYER={gl,p,sharp:mesh(),soft:mesh(),uniforms:['uProj','uView','uModel'].map(name=>gl.getUniformLocation(p,name))};
+  return ROOM_LAYER;
+}
+function drawRoomsGL(gl,layer,mesh,{rooms,branches},proj,view,model){
+  if(!rooms.length&&!branches.length)return;
+  gl.useProgram(layer.p);gl.bindVertexArray(mesh.vao);
+  if(mesh.rooms!==rooms||mesh.branches!==branches){
     const sides=6,data=new Float32Array((rooms.length*12*3+branches.length*sides*6)*8);
     let offset=0;
     for(const room of rooms)for(const {vertices,ink,alpha} of room.walls){
@@ -1089,7 +1147,7 @@ function drawRoomsGL(gl,rooms,branches,proj,view,model){
         offset+=8;
       }
     }
-    layer.wallCount=offset/8;
+    mesh.wallCount=offset/8;
     for(const {a,b,ra,rb,ink} of branches){
       const tangent=reefUnit(reefSub(b,a));
       const n=reefUnit(reefCross(tangent,Math.abs(tangent[1])>.85?[1,0,0]:[0,1,0]));
@@ -1108,15 +1166,64 @@ function drawRoomsGL(gl,rooms,branches,proj,view,model){
         }
       }
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER,layer.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
-    layer.count=offset/8;layer.rooms=rooms;layer.branches=branches;
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+    mesh.count=offset/8;mesh.rooms=rooms;mesh.branches=branches;
   }
   for(const [i,matrix] of [proj,view,model].entries())gl.uniformMatrix4fv(layer.uniforms[i],false,matrix);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.CULL_FACE);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.TRIANGLES,0,layer.wallCount);
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.drawArrays(gl.TRIANGLES,0,mesh.wallCount);
   gl.disable(gl.CULL_FACE);
-  if(layer.count>layer.wallCount)gl.drawArrays(gl.TRIANGLES,layer.wallCount,layer.count-layer.wallCount);
+  if(mesh.count>mesh.wallCount)gl.drawArrays(gl.TRIANGLES,mesh.wallCount,mesh.count-mesh.wallCount);
+}
+const REEF_SOFT_F=`#version 300 es
+precision mediump float;
+uniform sampler2D tReef;
+uniform vec2 uSize;
+uniform float uFocus;
+out vec4 o;
+void main(){
+  vec2 p=gl_FragCoord.xy/uSize;
+  float blur=1.5+2.5*smoothstep(.04,.44,abs(p.y-uFocus));
+  vec2 d=vec2(blur)/uSize;
+  o=.4*texture(tReef,p)+.15*(texture(tReef,p+vec2(d.x,0.))+
+    texture(tReef,p-vec2(d.x,0.))+texture(tReef,p+vec2(0.,d.y))+texture(tReef,p-vec2(0.,d.y)));
+}`;
+function softReefTarget(gl,layer,width,height){
+  if(!layer.target){
+    const p=link(gl,INK_V,REEF_SOFT_F),tex=gl.createTexture(),fbo=gl.createFramebuffer();
+    layer.target={p,tex,fbo,vao:gl.createVertexArray(),size:gl.getUniformLocation(p,'uSize'),focus:gl.getUniformLocation(p,'uFocus')};
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    for(const mode of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,mode,gl.LINEAR);
+    for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  }
+  const target=layer.target,w=Math.max(1,Math.ceil(width*.5)),h=Math.max(1,Math.ceil(height*.5));
+  if(w!==target.w||h!==target.h){
+    target.w=w;target.h=h;target.rendered=null;
+    gl.bindTexture(gl.TEXTURE_2D,target.tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  }
+  return target;
+}
+function drawReefGL(gl,soft,sharp,proj,view,model,width,height,focus,camera){
+  if(!soft.rooms.length&&!soft.branches.length&&!sharp.rooms.length&&!sharp.branches.length)return;
+  const layer=roomLayerFor(gl);
+  if(soft.rooms.length||soft.branches.length){
+    const target=softReefTarget(gl,layer,width,height),paint=target.rendered;
+    if(paint?.camera!==camera||paint.rooms!==soft.rooms||paint.branches!==soft.branches){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.w,target.h);
+      gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      drawRoomsGL(gl,layer,layer.soft,soft,proj,view,model);
+      target.rendered={...soft,camera};
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
+    gl.useProgram(target.p);gl.bindVertexArray(target.vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,target.tex);
+    gl.uniform2f(target.size,width,height);gl.uniform1f(target.focus,focus);
+    gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  drawRoomsGL(gl,layer,layer.sharp,sharp,proj,view,model);
 }
 function drawRooms2D(ctx,rooms,screen){
   if(!ctx)return;
@@ -1132,6 +1239,24 @@ function drawRooms2D(ctx,rooms,screen){
     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath();ctx.fill();
   }
   ctx.restore();
+}
+let softCanvas=null;
+function drawReefCanvas(ctx,soft,sharp,screen,pxOf,width,height,dpr,camera){
+  if(!ctx)return;
+  if(soft.rooms.length||soft.branches.length){
+    if(!softCanvas){const canvas=el('canvas');softCanvas={canvas,ctx:canvas.getContext('2d'),rendered:null}}
+    const layer=softCanvas,w=Math.max(1,Math.ceil(width*.5)),h=Math.max(1,Math.ceil(height*.5));
+    if(layer.canvas.width!==w||layer.canvas.height!==h){layer.canvas.width=w;layer.canvas.height=h;layer.rendered=null}
+    const paint=layer.rendered;
+    if(layer.ctx&&(paint?.camera!==camera||paint.rooms!==soft.rooms||paint.branches!==soft.branches)){
+      layer.ctx.setTransform(1,0,0,1,0,0);layer.ctx.clearRect(0,0,w,h);
+      layer.ctx.setTransform(w*dpr/width,0,0,h*dpr/height,0,0);
+      drawRooms2D(layer.ctx,soft.rooms,screen);drawReef2D(layer.ctx,soft.branches,screen,pxOf);
+      layer.rendered={...soft,camera};
+    }
+    if(layer.ctx){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(layer.canvas,0,0,width/dpr,height/dpr);ctx.restore()}
+  }
+  drawRooms2D(ctx,sharp.rooms,screen);drawReef2D(ctx,sharp.branches,screen,pxOf);
 }
 function typeBodies(now,pxOf){
   const seen=new Set(),out=[],ids=new Set();SIM.ns=0;SIM.typeCounts={w:0,x:0,z:0,y:0};
@@ -1171,25 +1296,38 @@ function paintGoo({gl,proj,view,model,width,height,dpr,clip=null,exact=false},di
   gl.canvas.dataset.gooLayer=MODE==='beings'?`${SIM.renderBodies?.length??0} class forms · ${SIM.ns} splats`:`${SIM.alive.size} alive · ${SIM.resolved} resolved · ${SIM.partial} mixed · ${SIM.blurred} blurred · ${SIM.ns} splats · ${SIM.perf.upd.toFixed(1)} ms`;}
   return true;
 }
-function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,height,dpr,container}){
+function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,height,dpr=1,container=''}){
   if(!SIM.life&&lastProjection){SIM.life=buildLife(lastProjection,growth);resetTo(0)}
   if(!SIM.life)return;
-  SIM.container=typeof container==='string'?container:'';
-  if(CAM.on&&CAM.o&&SIM.alive.has(CAM.o))SIM.container=beingFrame(CAM.o).container;
+  if(typeof container!=='string')container='';
+  SIM.container=currentReefWitness(container,SIM.life.t0+SIM.simT*1000).container;
   const ms3=Math.hypot(model[0],model[1],model[2]),f=proj[5],pxBase=ms3*f*height/2;
   const pxOf=(P,r)=>{const z=model[2]*P[0]+model[6]*P[1]+model[10]*P[2]+model[14];return r*pxBase/Math.max(.05,3.2-z)};
   SIM.pxOf=pxOf;advance(ms);
   SIM.renderBodies=MODE==='beings'?typeBodies(SIM.materialAt??ms,pxOf):null;
   if(MODE==='beings')SIM.beingSplats=SIM.ns;
-  const screen=screenFrame(proj,view,model,width/(dpr||1),height/(dpr||1));
+  const cssWidth=width/dpr,cssHeight=height/dpr,screen=screenFrame(proj,view,model,cssWidth,cssHeight);
   const t=SIM.life.t0+SIM.simT*1000,points=fieldCache?.points||[];
-  const branches=MODE==='reef'?reefFrameAt(points,t,fieldCache?.container||'',screen,width/(dpr||1),height/(dpr||1)):[];
-  const rooms=MODE==='reef'?inhabitedRooms(points,t):[];
+  const witness=currentReefWitness(container,t),scope=witness.container,focus=screen(witness.position);
+  SIM.container=scope;
+  let sharp=EMPTY_REEF_LAYER,soft=EMPTY_REEF_LAYER,camera='';
+  if(MODE==='reef'&&REEF){
+    camera=[width,height,dpr,...proj,...view,...model].join(',');
+    if(reefFrontier?.points!==points||reefFrontier.scope!==scope)reefFrontier={...reefVisibleRooms(points,scope),points,scope};
+    const branches=reefFrameAt(reefFrontier,t,scope,screen,cssWidth,cssHeight,camera);
+    reefRooms.sharp=inhabitedRooms(reefFrontier.sharp,t,reefRooms.sharp);
+    reefRooms.soft=inhabitedRooms(reefFrontier.soft,t,reefRooms.soft);
+    sharp={rooms:reefRooms.sharp,branches:branches.sharp};soft={rooms:reefRooms.soft,branches:branches.soft};
+  }
   if(CAM.on&&CAM.o){const p=screen(CAM.o.p),r=canvas?.getBoundingClientRect?.();if(p.front)CAM.origin={x:(r?.left||0)+p.x,y:(r?.top||0)+p.y}}
   updateInk(screen,ms,width,height,dpr||1,canvas);
-  if(canvas){canvas.dataset.replayTime=String(Math.round(SIM.simT));canvas.dataset.opticalBodies=JSON.stringify({mode:MODE,alive:SIM.alive.size,resolved:MODE==='reef'?SIM.resolved:null,partial:MODE==='reef'?SIM.partial:null,blurred:MODE==='reef'?SIM.blurred:null,represented:MODE==='beings'?SIM.renderBodies?.length:SIM.resolved+SIM.partial+SIM.blurred,explicitColonies:0,beingKernels:SIM.beingSplats});canvas.dataset.gooBackend=gl?'webgl2':'canvas2d';canvas.dataset.reefRooms=String(rooms.length);canvas.dataset.reefBranches=String(branches.length);canvas.dataset.reefGrowth=REEF?.ready(t)?'ready':'indexing'}
-  if(!gl){drawRooms2D(context2D,rooms,screen);drawReef2D(context2D,branches,screen,(p,r)=>pxOf(p,r)/(dpr||1));drawFallback(context2D,screen,dpr||1);camFollow(ms);tickHud();return}
-  drawRoomsGL(gl,rooms,branches,proj,view,model);
+  if(canvas){canvas.dataset.replayTime=String(Math.round(SIM.simT));canvas.dataset.opticalBodies=JSON.stringify({mode:MODE,alive:SIM.alive.size,resolved:MODE==='reef'?SIM.resolved:null,partial:MODE==='reef'?SIM.partial:null,blurred:MODE==='reef'?SIM.blurred:null,represented:MODE==='beings'?SIM.renderBodies?.length:SIM.resolved+SIM.partial+SIM.blurred,explicitColonies:0,beingKernels:SIM.beingSplats});canvas.dataset.gooBackend=gl?'webgl2':'canvas2d';canvas.dataset.reefGrowth=REEF?.ready(t)?'ready':'indexing';
+    canvas.dataset.reefRooms=String(sharp.rooms.length+soft.rooms.length);canvas.dataset.reefBranches=String(sharp.branches.length+soft.branches.length);
+    canvas.dataset.reefFocus=scope||'ε';canvas.dataset.reefFocusSource=witness.source;
+    canvas.dataset.reefContextRooms=String(soft.rooms.length);canvas.dataset.reefFocusPoint=`${Math.round(focus.x)}:${Math.round(focus.y)}`;
+  }
+  if(!gl){drawReefCanvas(context2D,soft,sharp,screen,(p,r)=>pxOf(p,r)/dpr,width,height,dpr,camera);drawFallback(context2D,screen,dpr);camFollow(ms);tickHud();return}
+  drawReefGL(gl,soft,sharp,proj,view,model,width,height,focus.front?reefClamp(1-focus.y/cssHeight,0,1):.5,camera);
   paintGoo({gl,proj,view,model,width,height,dpr});
   camFollow(ms);
   if(CAM.on&&CAM.o){const P=CAM.o.p,M=(m,v)=>[0,1,2,3].map(r=>m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3]);
@@ -1201,7 +1339,10 @@ shader.afterDraw=afterDraw;
 shader.releaseContext=({gl})=>{
   if(LAYER?.gl===gl)LAYER=null;
   if(ROOM_LAYER&&ROOM_LAYER.gl===gl){
-    gl.deleteBuffer(ROOM_LAYER.buffer);gl.deleteVertexArray(ROOM_LAYER.vao);gl.deleteProgram(ROOM_LAYER.p);
+    for(const mesh of [ROOM_LAYER.sharp,ROOM_LAYER.soft]){gl.deleteBuffer(mesh.buffer);gl.deleteVertexArray(mesh.vao)}
+    gl.deleteProgram(ROOM_LAYER.p);
+    const target=ROOM_LAYER.target;
+    if(target){gl.deleteTexture(target.tex);gl.deleteFramebuffer(target.fbo);gl.deleteVertexArray(target.vao);gl.deleteProgram(target.p)}
     ROOM_LAYER=null;
   }
 };
@@ -1774,15 +1915,15 @@ function publishedReef(source,base){
       const time=reefRead(root?.data,root?.clock,1,t)?.[0];
       return version+'|'+(fallback?.ready(t)?fallback.cut(t):time??0);
     },
-    packet(path,t){
+    packet(path,t,demand=true){
       if(t<source.reefFirst)return null;
       const key=reefShard(path),part=known.get(key);
       if(part)return reefPacket(reefRead(part.data,part.paths[path],6,t));
       if(fallback?.ready(t))return fallback.packet(path,t);
-      fetchShard(key);
+      if(demand)fetchShard(key);
       return null;
     },
-    flower(leaf,t,slot){
+    flower(leaf,t,slot,demand=true){
       const key=reefShard(source.places[leaf-1][1]),part=known.get(key);
       if(part){
         const flower=part.flowers[leaf];
@@ -1790,7 +1931,7 @@ function publishedReef(source,base){
         return row?rootedFlower(flower[1],flower[2],row,slot):null;
       }
       if(fallback?.ready(t))return fallback.flower(leaf,t,slot);
-      fetchShard(key);
+      if(demand)fetchShard(key);
       return null;
     }
   };
@@ -1799,12 +1940,13 @@ function installProjection(projection){
   REEF?.stop();
   REEF=evidenceBase&&projection.reefFirst!=null&&typeof DecompressionStream==='function'
     ?publishedReef(projection,evidenceBase):reefForProjection(projection);
-  reefPaint=null;reefFrame=[];
+  reefFrontier=reefPaint=null;reefFrame={sharp:EMPTY_REEF_LAYER.branches,soft:EMPTY_REEF_LAYER.branches};
+  reefRooms={sharp:EMPTY_REEF_LAYER.rooms,soft:EMPTY_REEF_LAYER.rooms};
   lastProjection=projection;SIM.advancedAt=null;SIM.lastMs=0;fieldRevision=-1;fieldCache=null;
   let ready=preparedFields.get(projection);
   if(!ready&&projection.format==='crawlerbait-index-v2'){ready=indexedField(projection);preparedFields.set(projection,ready)}
   VISITS=ready?.visits||buildVisits(projection);
-  ROOMS=ready?.rooms||nativeRoomHistory(projection);roomFrame=[];
+  ROOMS=ready?.rooms||nativeRoomHistory(projection);
   growth=ready?.growth||buildGrowth(projection.routes||[]);baitFold=createBaitFold(growth);
   SIM.life=ready?.life||null;
 }
@@ -1827,13 +1969,12 @@ function temporalField({container='',project=null,viewport=null}={}){
   if(!SIM.life){SIM.life=buildLife(lastProjection,growth);if(!SIM.life)return null;resetTo(0);fieldRevision=-1}
   const t=SIM.life.t0+SIM.simT*1000,i=growth.index(t);
   if(MODE==='beings')return {root:{noun:'Beings',children:Object.fromEntries(GENES.map(k=>[k,{noun:KIND[k].name,children:{}}]))},points:[],revision:'being-types'};
-  if(CAM.on&&CAM.o&&SIM.alive.has(CAM.o)){
-    const a=growth.address(CAM.o.S.wps[CAM.o.reached].path,t);
-    if(a)container=a.slice(0,-1);
-  }
+  container=currentReefWitness(container,t).container;
   const projected=typeof project==='function'&&viewport?.width>0&&viewport?.height>0,language=globalThis.SSSWorldView?.language||'en';
   if(projected||fieldRevision!==i||fieldCache?.container!==container||fieldCache?.language!==language){
-    baitFold.seek(t);const candidate=baitFold.view(container,{context:true,refine:projected?({path})=>visibleCell(path,project,viewport):null});
+    const neighbourhood=container.slice(0,-1);
+    baitFold.seek(t);const candidate=baitFold.view(container,{context:true,refine:projected?({path})=>
+      path.length>=container.length&&path.startsWith(neighbourhood)&&visibleCell(path,project,viewport):null});
     const frontier=candidate.points.map(p=>p.path+':'+(p.count||1)).join('|');
     if(fieldRevision!==i||fieldCache?.container!==container||fieldCache?.frontier!==frontier||fieldCache?.language!==language){
       fieldRevision=i;fieldCache={...candidate,frontier,language,revision:Object.freeze({index:i,container,frontier,language})};
@@ -1866,10 +2007,10 @@ function advance(ms){
 function camFocus({ms}={}){
   if(Number.isFinite(ms))advance(ms);
   if(MODE==='beings')return {center:[0,0,0],scale:1};
-  const o=CAM.on?CAM.o:null;
-  if(!o||!SIM.alive.has(o))return null;
-  const P=o.p,frame=beingFrame(o);
-  return {id:'crawlerbait:being:'+o.S.b.id,attached:true,center:[...P],scale:frame.scale,stiffness:3.4};
+  const o=followedCrawler();
+  if(!o)return null;
+  const witness=currentReefWitness('',SIM.life.t0+SIM.simT*1000),frame=beingFrame(o);
+  return {id:'crawlerbait:being:'+o.S.b.id,attached:true,center:[...witness.position],scale:frame.scale,stiffness:3.4};
 }
 /* who is worth riding with: beings whose next recorded encounter comes soonest; a being that has nothing left, or
  * nothing within a dozen real seconds at the current pace, has gone quiet and hands the cam to the next */
@@ -2074,13 +2215,13 @@ function unmount({host,content}={}){
   materialFrame=null;microWindow=null;
   if(host)host.hidden=true;
   if(content)content.replaceChildren();
-  disposeInk();SIM.lastMs=0;CAM.on=false;CAM.o=null;
+  disposeInk();softCanvas=null;SIM.lastMs=0;CAM.on=false;CAM.o=null;
   inspectorHost=null;crawlerById=new Map();
   for(const k of Object.keys(HUD))HUD[k]=null;
 }
 modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:isReading,escape:()=>{if(!isReading())return false;setReading(false);return true},fieldProjection,prepareFieldProjection,fieldContact,activateFieldPoint,
   // pure witnesses for tests: the walk law, the life built from a projection, and the frame cost of living it
-  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,reefForProjection,reefLimb,foldReef,decodeReef,reefRead,KIND,
+  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,reefForProjection,reefLimb,foldReef,decodeReef,reefRead,reefWitness,reefVisibleRooms,KIND,
     simulate({projection,at=0,frames=120,dt=1/60,pace=3.2,container='',changeAt=null,nextContainer=''}){
       SIM.life=buildLife(projection);resetTo(at*SIM.life.seconds);SIM.paceLog=SIM.paceCur=pace;SIM.playing=true;SIM.container=container;
       const pxOf=(P,r)=>r*900;let worst=0,sum=0;
