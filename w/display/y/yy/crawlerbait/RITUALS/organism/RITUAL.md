@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.27"
+version: "5.28"
 ---
 
 # CRAWLERBAIT SITE-HOLON RITUAL — local root
@@ -201,6 +201,14 @@ Each earned visit contributes an opaque-genome-shaped unit to the walls of its p
 A room keeps exact time-ordered visit checkpoints of recursively grouped contributions, plus the incomplete prefix. The acquired source supplies the address partitions, and subsequent draws consume the resolved frontier. One room lends a fixed set of twelve wall triangles at every rank. The renderer composes those walls beneath the moving Beings. The earlier central sculpture in `_root/visit-growth-derivation-20261026.svg` remains evidence for the original visit composition.
 
 The existing description rail carries the site explanation through its About Crawlerbait control. All four authored paragraphs appear as ordinary scrollable, high-contrast type in the selected language. Opening and closing it preserve the current camera and replay. The shared reading drop continues to serve the actual Beings and focused address contacts.
+
+### Grown Reef under load
+
+The second distinct Being at a Bait germinates its flower. The two founders supply opaque phenotype, and later encounters add material. An unambiguous visitor can carry the residue of its previous flower to another place. A tied visit at several places supplies no invented route for pollen. Free directions and distance to the local Meta-Tet centre determine where a tip can grow. When room for another shoot runs out, further visits still supply material. Collision replay re-embeds the same grown Bait in its actual new address.
+
+A support connects the grown bodies of its child addresses as limbs. It carries their material and centres after their own bending, expressed in the parent's local frame. The resulting load shapes the support and the room's interior recesses. The canonical chamber entrances still locate the visits and shared navigation. Magnification resolves the same branches, with the displayed detail bounded by the actual camera. The complete flower and the rank-relative load both resolve at the replay clock.
+
+The publication builder compiles the growth index from the owned encounters. Its root load packet and spatial shards cover the full clock and share the existing immutable asset generation. An address demand can load a shard. Seeking and rewinding read that shard's recorded cuts. Packed material uses logarithmic precision within 0.05 percent and local centre coordinates within 1/16384 of the unit frame per component. Encounter timing, identity and branch topology retain their source relations. Legacy or unavailable packed carriers may derive the same model from their local source in cooperative slices.
 
 `z/render.js` derives exact address-native forward/reverse changes while constructing the existing birth/collision index. Its generation-local Bait adapter consumes Display's `SSSRecursiveFold` capability; the structural operation no longer has a second live implementation here. One leaf carries the actual source Bait, and each parent sums its four children. Birth/collision indexing, forward/reverse delta order, source identities, Bait counts, labels and the two-rank refinement policy remain here. An edit copies only the affected address spine and shares unchanged siblings. Rewind applies inverse changes through the same operation; it does not rebuild a flat population or retain a catalog of historical roots. Leaf source identity and all source facts remain intact. Empty cells are not Baits, and the ordinary self-child remains inhabited when earned.
 

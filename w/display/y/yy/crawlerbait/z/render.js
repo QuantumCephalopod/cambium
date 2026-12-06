@@ -12,7 +12,7 @@ const GENES=geometry.GENES;
 const modules=globalThis.SSSInterlocutorModules||(globalThis.SSSInterlocutorModules=new Map());
 let inspectorHost=null,selectedAddress='',crawlerById=new Map(),lastProjection=null;
 let growth=null,fieldCache=null,fieldRevision=-1,baitFold=null;
-let VISITS=null,ROOMS=null,roomFrame=[];
+let VISITS=null,ROOMS=null,REEF=null,roomFrame=[];
 
 /* ============ KINDS — one exhaustive CCCC split of what a being did (y/tide.py) ============
  * Each kind owns one quarter of the complex phase circle, and one riso ink. */
@@ -270,6 +270,293 @@ function syncWalk(o,T){
   const i=Math.min(o.reached,S.wps.length-1),span=(S.wd[i+1]??S.wd[i])-S.wd[i],u=span>0?(o.dist-S.wd[i])/span:0;
   for(const w of S.wps)w.a=G.address(w.path,T)||(G.firstAddress?G.firstAddress(w.path):G.histories.get(w.path)?.[0].a)||w.a;
   walkGeometry(S);o.dist=S.wd[i]+u*((S.wd[i+1]??S.wd[i])-S.wd[i]);o.seg=0;S.revision=revision;
+}
+
+/* Grown Reef. The generation index carries material, not hidden meshes. A node
+ * yields mass and the first moment of its already bent children in its own Tet.
+ * Paint resolves that same packet at any replay cut, then opens visible limbs. */
+const reefZero=[0,0,0],reefGravity=[0,-1,0];
+const reefAdd=(a,b)=>a.map((v,i)=>v+b[i]);
+const reefSub=(a,b)=>a.map((v,i)=>v-b[i]);
+const reefMul=(a,s)=>a.map(v=>v*s);
+const reefMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const reefDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const reefNorm=a=>Math.sqrt(reefDot(a,a));
+const reefUnit=a=>reefMul(a,1/(reefNorm(a)||1));
+const reefCross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+function reefTurn(p,axis,angle){
+  if(!angle)return p;
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return reefAdd(reefAdd(reefMul(p,c),reefMul(reefCross(axis,p),s)),reefMul(axis,(1-c)*reefDot(axis,p)));
+}
+const reefCorner=(p,i)=>p.map((v,j)=>v*Math.sign(V0[0][j]*V0[i][j]));
+const reefClamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+function seedFlower(seed){
+  const origin=reefMul(V0[0],.83);
+  return {seed,origin,points:[origin],material:0,moment:reefZero,parents:[],length:0,ink:[0,0,0]};
+}
+function reefGenome(value){return opaqueSeed(value)%3}
+function shine(point,dir,limit){
+  let span=limit;
+  for(const corner of V0){
+    const toward=reefDot(corner,dir);
+    if(toward<0)span=Math.min(span,(1/3+reefDot(corner,point)-.018)/-toward);
+  }
+  return Math.max(0,span);
+}
+function visitFlower(flower,traits){
+  const {points,seed}=flower,genome=traits.reduce((a,b)=>a+b,0)||1;
+  let attachment=0,direction=null,strength=0;
+  // Finite light and available open space limit this local competition. A
+  // crowded flower still takes material on every visit.
+  if(!flower.saturated){
+    const tops=flower.tips??=[{index:0,depth:0,buds:0}];
+    for(const tip of tops){
+      if(tip.buds>=3)continue;
+      const p=points[tip.index],toward=reefUnit(reefSub(reefMul(V0[0],-1),p));
+      const first=reefUnit(reefCross(Math.abs(toward[1])>.86?[1,0,0]:[0,1,0],toward));
+      const phase=(seed%1021)/1021*Math.PI*2+tip.index*2.399963+tip.buds*2.08;
+      const lateral=reefAdd(reefMul(first,Math.cos(phase)),reefMul(reefCross(toward,first),Math.sin(phase)));
+      const width=tip.buds?.92+.48*traits[0]/genome:(tip.index?.27:.07);
+      const dir=reefUnit(reefAdd(toward,reefMul(lateral,width)));
+      const extent=shine(p,dir,.22/(1+.24*tip.depth));
+      if(extent<.036)continue;
+      const end=reefAdd(p,reefMul(dir,extent));
+      const open=points.every((q,i)=>{
+        if(i===tip.index)return true;
+        const x=end[0]-q[0],y=end[1]-q[1],z=end[2]-q[2];
+        return x*x+y*y+z*z>.052**2;
+      });
+      if(!open)continue;
+      const energy=extent*(1+.32*tip.depth)/(1+.86*tip.buds+.12*reefNorm(end));
+      if(energy<=strength)continue;
+      attachment=tip;direction=reefMul(dir,extent);strength=energy;
+    }
+    if(!direction)flower.saturated=true;
+  }
+  let deposit=points.at(-1),length=0;
+  if(direction){
+    const start=points[attachment.index];
+    const end=reefAdd(start,direction);
+    length=reefNorm(direction);
+    deposit=reefMix(start,end,.56);
+    flower.tips.push({index:points.length,depth:attachment.depth+1,buds:0});
+    points.push(end);
+    flower.parents.push(attachment.index);
+    attachment.buds++;
+  }
+  const dose=.000048+.0002*length;
+  flower.material+=dose;
+  flower.length+=length;
+  flower.moment=reefAdd(flower.moment,reefMul(deposit,dose));
+  flower.ink=traits.slice();
+}
+function bloomPacket(flower,slot){
+  const {material,moment,origin,length,parents}=flower;
+  const root=reefCorner(origin,slot);
+  const mean=reefSub(reefCorner(reefMul(moment,1/material),slot),root);
+  // A bounded shear about the stem's base gives a linear map of its first
+  // moment. The same map bends every grown centreline and its load centre.
+  const lever=reefUnit(reefSub(mean,reefMul(reefGravity,reefDot(mean,reefGravity))));
+  const sag=.23*material/(material+.00075);
+  const push=p=>reefAdd(p,reefMul(reefGravity,sag*reefDot(reefSub(p,root),lever)));
+  const centroid=push(reefAdd(root,mean));
+  return {mass:material,centroid,length,stems:parents.length,lever,sag};
+}
+const reefLimbs=new WeakMap();
+function reefLimb(packet,slot){
+  const cached=reefLimbs.get(packet);
+  if(cached?.slot===slot)return cached.link;
+  const rest=reefMul(V0[slot],.5);
+  const mass=packet.mass/8;
+  const C=reefAdd(rest,reefMul(packet.centroid,.5));
+  const torque=reefMul(reefCross(C,reefGravity),mass);
+  const bend=Math.sqrt(reefNorm(torque)/.0000008);
+  const axis=reefUnit(torque),angle=.32*bend/(1+bend);
+  const anchor=packet.leaf?reefAdd(rest,reefMul(V0[slot],.415)):rest;
+  const link={axis,angle,mass,centroid:reefTurn(C,axis,angle),restAnchor:anchor};
+  reefLimbs.set(packet,{slot,link});
+  return link;
+}
+function foldReef(parts){
+  let mass=0,moment=reefZero;
+  for(const {slot,packet} of parts){
+    const limb=reefLimb(packet,slot);
+    mass+=limb.mass;
+    moment=reefAdd(moment,reefMul(limb.centroid,limb.mass));
+  }
+  return mass?{mass,centroid:reefMul(moment,1/mass)}:null;
+}
+
+// The compact tapes are append-only for one acquired generation. A path's
+// last entry at or before the clock is sufficient for a direct seek or rewind.
+function reefTape(stride){
+  const block=32,blocks=[];
+  let size=0;
+  return {push(row){
+    if(size%block===0)blocks.push(new Float64Array(block*stride));
+    blocks.at(-1).set(row,(size%block)*stride);
+    size++;
+  },get size(){return size},blocks:()=>blocks.map((rows,i)=>rows.subarray(0,Math.min(block,size-i*block)*stride)),
+  at(t){
+    const row=i=>blocks[Math.floor(i/block)].subarray((i%block)*stride,(i%block+1)*stride);
+    const cut=upperIndex(size,i=>row(i)[0],t);
+    return cut?row(cut-1):null;
+  }};
+}
+function rootedFlower(points,parents,row,slot){
+  const [,,length,count,sag,x,y,z,ink]=row,root=reefCorner(points[0],slot),lever=[x,y,z];
+  const position=p=>{
+    const q=reefCorner(p,slot);
+    return reefAdd(q,reefMul(reefGravity,sag*reefDot(reefSub(q,root),lever)));
+  };
+  return {root,ink,diameter:Math.min(.075,Math.sqrt(row[1]/Math.max(.09,length))*.9),
+    stems:Array.from({length:count},(_,i)=>[position(points[parents[i]]),position(points[i+1])])};
+}
+const reefPacket=row=>row?.[1]?{mass:row[1],centroid:Array.from(row.slice(2,5)),leaf:row[5]}:null;
+const reefShard=path=>path.length<=2?'root':path.slice(0,2);
+function createReefIndex({routes,size,time,place,being,genome,order}){
+  const histories=new Map(),flowers=new Map(),active=new Map(),assignments=new Map();
+  const identities=new Map();
+  let registry;
+  const residents=new Map(),carriers=new Map();
+  const cuts=[];
+  let until=-Infinity,pending=-Infinity,job=null;
+  function tape(path){if(!histories.has(path))histories.set(path,reefTape(6));return histories.get(path)}
+  function write(path,packet,t){
+    if(packet)active.set(path,packet);
+    else active.delete(path);
+    tape(path).push([t,packet?.mass||0,...(packet?.centroid||reefZero),packet?.leaf||0]);
+  }
+  function* index(){
+    // Birth/collision uses the existing Bait law, including legacy baseline.
+    registry=typeof routes==='function'?routes():routes;
+    for(const [i,r] of registry.entries()){identities.set(r.path,i+1);if(i%256===0)yield}
+    const birthWork=buildGrowthSteps(registry);
+    let next;
+    do{next=birthWork.next();if(!next.done)yield}while(!next.done);
+    const births=next.value.births,rows=new Uint32Array(size),clock=new Float64Array(size);
+    next=null;
+    let used=0;
+    for(let i=0;i<size;i++){
+      clock[i]=time(i);
+      if(Number.isFinite(clock[i]))rows[used++]=i;
+      if(i%256===0)yield;
+    }
+    const queue=rows.subarray(0,used);
+    queue.sort((a,b)=>clock[a]-clock[b]||order(a)-order(b));
+    let i=0,j=0;
+    while(i<queue.length||j<births.length){
+      const t=Math.min(i<queue.length?clock[queue[i]]:Infinity,births[j]?.t??Infinity);
+      if(t===Infinity)break;
+      yield t;
+      const dirty=new Set(),moved=new Set();
+      const touch=path=>{for(let k=path.length;k>=0;k--)dirty.add(path.slice(0,k))};
+      while(j<births.length&&births[j].t===t){
+        for(const {r,from,to} of births[j++].changes){
+          assignments.set(r.path,to);
+          const f=flowers.get(r.path);
+          if(!f)continue;
+          if(from){write(from,null,t);touch(from)}
+          moved.add(r.path);
+        }
+      }
+      const first=i,locations=new Map();
+      while(i<queue.length&&clock[queue[i]]===t){
+        const row=queue[i++],id=being(row),address=place(row);
+        if(!locations.has(id))locations.set(id,address);
+        else if(locations.get(id)!==address)locations.set(id,null);
+      }
+      const imported=new Set();
+      for(let k=first;k<i;k++){
+        const row=queue[k],path=place(row),id=being(row),gene=reefGenome(genome(row));
+        if(!path||!assignments.has(path))continue;
+        let held=residents.get(path);
+        if(!held){held={first:id,gene,traits:[0,0,0]};residents.set(path,held)}
+        if(!flowers.has(path)&&id!==held.first){
+          held.traits[held.gene]++;held.traits[gene]++;
+          flowers.set(path,Object.assign(seedFlower(opaqueSeed(genome(row))^held.gene),{tape:reefTape(9)}));
+        }
+        const plant=flowers.get(path),last=carriers.get(id);
+        if(!imported.has(id)&&locations.get(id)&&last&&last.path!==path&&last.pollen!=null)held.traits[last.pollen]++;
+        imported.add(id);
+        if(!plant)continue;
+        visitFlower(plant,held.traits);
+        moved.add(path);
+      }
+      for(const [id,path] of locations){
+        if(!path){carriers.delete(id);continue}
+        const plant=flowers.get(path);
+        const pool=plant?.ink;
+        carriers.set(id,{path,pollen:pool?pool.indexOf(Math.max(...pool)):null});
+      }
+      for(const path of moved){
+        const raw=assignments.get(path),plant=flowers.get(path);
+        const slot=GI[raw.at(-1)],packet={...bloomPacket(plant,slot),leaf:identities.get(path)};
+        write(raw,packet,t);touch(raw);
+        plant.tape.push([t,packet.mass,packet.length,packet.stems,packet.sag,...packet.lever,plant.ink.indexOf(Math.max(...plant.ink))]);
+      }
+      for(const path of [...dirty].sort((a,b)=>b.length-a.length)){
+        const parts=GENES.flatMap((gene,slot)=>{const packet=active.get(path+gene);return packet?[{slot,packet}]:[]});
+        if(parts.length)write(path,foldReef(parts),t);
+        else if(active.has(path)&&!active.get(path).leaf)write(path,null,t);
+      }
+      if(dirty.size)cuts.push(t);
+      until=t;
+    }
+    until=Infinity;
+  }
+  const steps=index();let current=null;
+  const ready=t=>t<=until||Boolean(current?.value>t);
+  function advance(t,deadline=Infinity){
+    if(ready(t))return true;
+    do {
+      if(!current)current=steps.next();
+      if(current.done||current.value>t)return true;
+      current=null;
+    } while(performance.now()<deadline);
+    return false;
+  }
+  const idle=typeof globalThis.requestIdleCallback==='function'?fn=>globalThis.requestIdleCallback(fn,{timeout:48}):globalThis.setTimeout;
+  function request(t){
+    if(ready(t))return;
+    if(!idle){advance(t);return}
+    pending=Math.max(pending,t);
+    if(job!==null)return;
+    function slice(){
+      job=null;
+      if(!advance(pending,performance.now()+4))job=idle(slice);
+    }
+    job=idle(slice);
+  }
+  return {request,advance,stop(){pending=until},ready,
+    sample:t=>ready(t)?t:Math.min(t,until),
+    cut:t=>upperIndex(cuts.length,i=>cuts[i],t),
+    packet:(path,t)=>reefPacket(histories.get(path)?.at(t)),
+    flower(leaf,t,slot){
+      const plant=flowers.get(registry[leaf-1]?.path),row=plant?.tape.at(t);
+      return row?rootedFlower(plant.points,plant.parents,row,slot):null;
+    },
+    publication(){
+      if(until!==Infinity)throw new Error('Reef publication needs the complete acquired encounter prefix');
+      const groups=new Map();
+      function group(key){if(!groups.has(key))groups.set(key,{paths:{},flowers:{},blocks:[],offset:0});return groups.get(key)}
+      function append(group,tape){
+        const start=group.offset;
+        for(const block of tape.blocks()){group.blocks.push(block);group.offset+=block.length}
+        return [start,tape.size];
+      }
+      for(const [path,tape] of histories){
+        const part=group(reefShard(path));
+        part.paths[path]=append(part,tape);
+      }
+      group('root').cuts=cuts;
+      for(const [path,plant] of flowers){
+        const id=identities.get(path),part=group(reefShard(registry[id-1].address));
+        part.flowers[id]=[append(part,plant.tape),plant.points,plant.parents];
+      }
+      return groups;
+    }};
 }
 
 /* ============ beings and their walks — recorded order is truth, pace is the body's own ============ */
@@ -630,7 +917,7 @@ function sizeTarget(Lr,w,h){
 // Inward winding leaves the near side open and turns the actual address
 // tetrahedron into a room. Each wall recedes toward a visitor-shaped point.
 const ROOM_FACES=[[1,3,2],[0,2,3],[0,3,1],[0,1,2]];
-function roomWalls(path,{count,first,sum}){
+function roomWalls(path,{count,first,sum},load=null){
   const tet=cellIn(V0,path),center=geometry.centroid(tet);
   const mass=1-Math.pow(1+count,-.32);
   const phase=Math.atan2(sum[1],sum[0])+(first%127000)/127000*Math.PI*2;
@@ -642,6 +929,13 @@ function roomWalls(path,{count,first,sum}){
       const surface=corners.reduce((s,i,j)=>s+tet[i][axis]*weights[j]/total,0);
       return surface+(v-surface)*depth;
     });
+    if(load){
+      const compliance=Math.sqrt(load.mass/.0000035);
+      const dip=compliance/(1+compliance);
+      const scale=.5**path.length;
+      const push=reefAdd(reefMul(load.centroid,.14),reefMul(reefGravity,.09));
+      for(let i=0;i<recess.length;i++)recess[i]+=push[i]*scale*dip*(.55+.45*form[face]);
+    }
     const hue=phase+(form[face]-.5)*3+face*.58;
     const ink=[0,2.1,4.2].map(offset=>.52+.32*Math.cos(hue+offset));
     const alpha=.30+.56*mass;
@@ -655,11 +949,102 @@ function inhabitedRooms(points,t){
     const history=ROOMS?.at(path,t,route?.path);
     if(!history)continue;
     const room=previous.get(path);
-    next.push(room?.history===history?room:{path,history,walls:roomWalls(path,history)});
+    const load=REEF?.packet(path,REEF.sample(t))??null;
+    const same=room?.load?.mass===load?.mass&&(!load||reefNorm(reefSub(room.load.centroid,load.centroid))<1e-12);
+    next.push(room?.history===history&&same?room:{path,history,load,walls:roomWalls(path,history,load)});
   }
   if(next.length!==roomFrame.length||next.some((room,i)=>room!==roomFrame[i]))roomFrame=next;
   return roomFrame;
 }
+const REEF_INK=[[.79,.65,.95],[.42,.84,.74],[.92,.74,.43]];
+let reefPaint=null,reefFrame=[];
+function reefFrameAt(points,t,container,screen,width,height){
+  if(!REEF)return [];
+  REEF.request(t);
+  t=REEF.sample(t);
+  const roots=new Set(points.filter(p=>!p.path.startsWith(container)).map(p=>p.path));
+  const resolved=new Set(points.map(p=>p.path)),opened=new Set([container]);
+  for(const path of resolved)for(let end=0;end<path.length;end++)opened.add(path.slice(0,end));
+  roots.add(container);
+  const stack=[],strokes=[],keys=[],frontier=[];
+  for(const path of roots){
+    const packet=REEF.packet(path,t);
+    if(!packet)continue;
+    const tet=cellIn(V0,path),center=geometry.centroid(tet),scale=.5**path.length;
+    stack.push({path,packet,ink:null,project:p=>reefAdd(center,reefMul(p,scale)),scale,ranks:Infinity});
+  }
+  while(stack.length){
+    const {path,packet,ink,project,scale,ranks}=stack.pop(),corners=V0.map(p=>screen(project(p)));
+    const xs=corners.map(v=>v.x),ys=corners.map(v=>v.y),maxX=Math.max(...xs),minX=Math.min(...xs),maxY=Math.max(...ys),minY=Math.min(...ys);
+    if(corners.every(v=>!v.front)||maxX<0||minX>width||maxY<0||minY>height)continue;
+    const size=Math.max(maxX-minX,maxY-minY);
+    if(size<2)continue;
+    const subdivisions=size>=96?8:size>=32?5:3;
+    keys.push(path+':'+subdivisions);
+    frontier.push({path,packet,ink,project,scale,size});
+    if(packet.leaf||!ranks)continue;
+    // At a folded field terminal, the two relative ranks supply its visible
+    // branch detail. An opened field cell can expose its own two ranks again.
+    const remaining=resolved.has(path)?2:!opened.has(path)&&ranks===Infinity?1:ranks;
+    for(const [slot,gene] of GENES.entries()){
+      const address=path+gene,child=REEF.packet(address,t);
+      if(!child)continue;
+      const link=reefLimb(child,slot);
+      const childInk=reefMix(hexRgb(KIND[gene].ink),[.91,.80,.69],.42);
+      const tint=ink?reefMix(ink,childInk,.27):childInk;
+      const embed=p=>project(reefTurn(reefAdd(reefMul(V0[slot],.5),reefMul(p,.5)),link.axis,link.angle));
+      const next={path:address,packet:child,ink:tint,project:embed,scale:scale*.5,ranks:remaining-1};
+      const root=child.leaf?reefMul(V0[slot],.83):reefZero;
+      if(size>=9)stack.push(next);
+      // The visible seam meets the child's own root, even if its tips are
+      // smaller than a pixel. Such closed tissue still carries all its load.
+      frontier.push({bridge:true,link,root,next,tint,project,packet:child,scale,slot,subdivisions});
+    }
+  }
+  const clock=REEF.cut(t),key=clock+'|'+keys.join('|');
+  if(reefPaint?.key===key)return reefFrame;
+  reefPaint={key};
+  for(const entry of frontier){
+    const {packet,project,scale}=entry;
+    if(entry.bridge){
+      const {link,slot,tint,next,root,subdivisions}=entry,axis=reefUnit(link.restAnchor);
+      const side=reefUnit(reefCross(axis,V0[(slot+1)%4]));
+      const radius=(.009+.034*Math.sqrt(packet.mass/(packet.mass+.000044)))*scale;
+      let a=project(reefZero);
+      for(let i=1;i<=subdivisions;i++){
+        const f=i/subdivisions;
+        const p=reefAdd(reefMul(link.restAnchor,f),reefMul(side,.09*Math.sin(Math.PI*f)));
+        const b=i===subdivisions?next.project(root):project(reefTurn(p,link.axis,link.angle*f*f));
+        strokes.push({a,b,ra:radius*(1-.55*(i-1)/subdivisions),rb:radius*(1-.55*f),ink:tint});
+        a=b;
+      }
+    }else if(packet.leaf){
+      const plant=REEF.flower(packet.leaf,t,GI[entry.path.at(-1)]);
+      if(!plant)continue;
+      const tint=entry.ink?reefMix(entry.ink,REEF_INK[plant.ink],.32):REEF_INK[plant.ink];
+      for(const [i,[a,b]] of plant.stems.entries()){
+        const ra=plant.diameter*scale/(2+.23*i);
+        strokes.push({a:project(a),b:project(b),ra,rb:ra*.72,ink:tint});
+      }
+    }
+  }
+  reefFrame=strokes;
+  return reefFrame;
+}
+function drawReef2D(ctx,branches,screen,pxOf){
+  if(!branches.length||!ctx)return;
+  ctx.save();
+  ctx.lineCap='round';
+  for(const {a,b,ra,rb,ink} of branches){
+    const x=screen(a),y=screen(b);
+    if(!x.front||!y.front)continue;
+    ctx.strokeStyle=`rgb(${ink.map(c=>Math.round(c*255)).join(',')})`;
+    ctx.lineWidth=Math.max(.85,pxOf(a,ra)+pxOf(b,rb));
+    ctx.beginPath();ctx.moveTo(x.x,x.y);ctx.lineTo(y.x,y.y);ctx.stroke();
+  }
+  ctx.restore();
+}
+
 const ROOM_V=`#version 300 es
 in vec3 aPos;
 in vec4 aInk;
@@ -681,8 +1066,8 @@ void main(){
   o=vec4(vInk.rgb*tone,vInk.a);
 }`;
 let ROOM_LAYER=null;
-function drawRoomsGL(gl,rooms,proj,view,model){
-  if(!rooms.length)return;
+function drawRoomsGL(gl,rooms,branches,proj,view,model){
+  if(!rooms.length&&!branches.length)return;
   if(ROOM_LAYER?.gl!==gl){
     const p=link(gl,ROOM_V,ROOM_F),vao=gl.createVertexArray(),buffer=gl.createBuffer();
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -695,8 +1080,8 @@ function drawRoomsGL(gl,rooms,proj,view,model){
   }
   const layer=ROOM_LAYER;
   gl.useProgram(layer.p);gl.bindVertexArray(layer.vao);
-  if(layer.rooms!==rooms){
-    const data=new Float32Array(rooms.length*12*3*8);
+  if(layer.rooms!==rooms||layer.branches!==branches){
+    const sides=6,data=new Float32Array((rooms.length*12*3+branches.length*sides*6)*8);
     let offset=0;
     for(const room of rooms)for(const {vertices,ink,alpha} of room.walls){
       for(const [i,vertex] of vertices.entries()){
@@ -704,14 +1089,34 @@ function drawRoomsGL(gl,rooms,proj,view,model){
         offset+=8;
       }
     }
+    layer.wallCount=offset/8;
+    for(const {a,b,ra,rb,ink} of branches){
+      const tangent=reefUnit(reefSub(b,a));
+      const n=reefUnit(reefCross(tangent,Math.abs(tangent[1])>.85?[1,0,0]:[0,1,0]));
+      const m=reefCross(tangent,n);
+      const radial=i=>{
+        const angle=i*Math.PI*2/sides;
+        return reefAdd(reefMul(n,Math.cos(angle)),reefMul(m,Math.sin(angle)));
+      };
+      for(let i=0;i<sides;i++){
+        const u=radial(i),v=radial(i+1),p=reefAdd(a,reefMul(u,ra)),q=reefAdd(a,reefMul(v,ra));
+        const r=reefAdd(b,reefMul(u,rb)),s=reefAdd(b,reefMul(v,rb));
+        const tone=.77+.19*Math.cos(i*Math.PI*2/sides);
+        for(const point of [p,q,r,q,s,r]){
+          data.set([...point,...ink.map(c=>c*tone),.97,.2],offset);
+          offset+=8;
+        }
+      }
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER,layer.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
-    layer.count=offset/8;layer.rooms=rooms;
+    layer.count=offset/8;layer.rooms=rooms;layer.branches=branches;
   }
   for(const [i,matrix] of [proj,view,model].entries())gl.uniformMatrix4fv(layer.uniforms[i],false,matrix);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.CULL_FACE);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.drawArrays(gl.TRIANGLES,0,layer.count);
+  gl.drawArrays(gl.TRIANGLES,0,layer.wallCount);
   gl.disable(gl.CULL_FACE);
+  if(layer.count>layer.wallCount)gl.drawArrays(gl.TRIANGLES,layer.wallCount,layer.count-layer.wallCount);
 }
 function drawRooms2D(ctx,rooms,screen){
   if(!ctx)return;
@@ -777,12 +1182,14 @@ function afterDraw({gl,context2D,canvas=gl?.canvas,proj,view,model,ms,width,heig
   SIM.renderBodies=MODE==='beings'?typeBodies(SIM.materialAt??ms,pxOf):null;
   if(MODE==='beings')SIM.beingSplats=SIM.ns;
   const screen=screenFrame(proj,view,model,width/(dpr||1),height/(dpr||1));
-  const rooms=MODE==='reef'?inhabitedRooms(fieldCache?.points||[],SIM.life.t0+SIM.simT*1000):[];
+  const t=SIM.life.t0+SIM.simT*1000,points=fieldCache?.points||[];
+  const branches=MODE==='reef'?reefFrameAt(points,t,fieldCache?.container||'',screen,width/(dpr||1),height/(dpr||1)):[];
+  const rooms=MODE==='reef'?inhabitedRooms(points,t):[];
   if(CAM.on&&CAM.o){const p=screen(CAM.o.p),r=canvas?.getBoundingClientRect?.();if(p.front)CAM.origin={x:(r?.left||0)+p.x,y:(r?.top||0)+p.y}}
   updateInk(screen,ms,width,height,dpr||1,canvas);
-  if(canvas){canvas.dataset.replayTime=String(Math.round(SIM.simT));canvas.dataset.opticalBodies=JSON.stringify({mode:MODE,alive:SIM.alive.size,resolved:MODE==='reef'?SIM.resolved:null,partial:MODE==='reef'?SIM.partial:null,blurred:MODE==='reef'?SIM.blurred:null,represented:MODE==='beings'?SIM.renderBodies?.length:SIM.resolved+SIM.partial+SIM.blurred,explicitColonies:0,beingKernels:SIM.beingSplats});canvas.dataset.gooBackend=gl?'webgl2':'canvas2d';canvas.dataset.reefRooms=String(rooms.length)}
-  if(!gl){drawRooms2D(context2D,rooms,screen);drawFallback(context2D,screen,dpr||1);camFollow(ms);tickHud();return}
-  drawRoomsGL(gl,rooms,proj,view,model);
+  if(canvas){canvas.dataset.replayTime=String(Math.round(SIM.simT));canvas.dataset.opticalBodies=JSON.stringify({mode:MODE,alive:SIM.alive.size,resolved:MODE==='reef'?SIM.resolved:null,partial:MODE==='reef'?SIM.partial:null,blurred:MODE==='reef'?SIM.blurred:null,represented:MODE==='beings'?SIM.renderBodies?.length:SIM.resolved+SIM.partial+SIM.blurred,explicitColonies:0,beingKernels:SIM.beingSplats});canvas.dataset.gooBackend=gl?'webgl2':'canvas2d';canvas.dataset.reefRooms=String(rooms.length);canvas.dataset.reefBranches=String(branches.length);canvas.dataset.reefGrowth=REEF?.ready(t)?'ready':'indexing'}
+  if(!gl){drawRooms2D(context2D,rooms,screen);drawReef2D(context2D,branches,screen,(p,r)=>pxOf(p,r)/(dpr||1));drawFallback(context2D,screen,dpr||1);camFollow(ms);tickHud();return}
+  drawRoomsGL(gl,rooms,branches,proj,view,model);
   paintGoo({gl,proj,view,model,width,height,dpr});
   camFollow(ms);
   if(CAM.on&&CAM.o){const P=CAM.o.p,M=(m,v)=>[0,1,2,3].map(r=>m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3]);
@@ -1259,7 +1666,140 @@ async function prepareFieldProjection(source,{yieldControl=()=>new Promise(r=>se
  })();preparedFields.set(source,run);
  try{const ready=await run;preparedFields.set(source,ready);preparedFields.set(replayProjection(source),ready);return ready}catch(error){preparedFields.delete(source);throw error}
 }
+function reefForProjection(source){
+  if(source.format==='crawlerbait-index-v2'){
+    const people=source.beings,clock=source.elapsedMs;
+    const being=slot=>upperIndex(people.length,i=>people[i][5],slot);
+    let ordinals;
+    return createReefIndex({
+      routes:()=>source.places.map(([path,address,first_seen,legacy_404_observations])=>({path,address,first_seen,legacy_404_observations})),
+      size:clock.length,time:slot=>source.origin+clock[slot],place:slot=>source.places[source.placeByEvent[slot]]?.[0],
+      being,genome:slot=>{const b=people[being(slot)];return b[2]||b[0]},
+      order:slot=>{
+        if(!ordinals){
+          ordinals=new Uint32Array(clock.length);
+          for(const rows of source.visits)for(let i=0;i<rows.length;i++)ordinals[rows[i]]=i;
+        }
+        return ordinals[slot];
+      },
+    });
+  }
+  const events=source.encounters||[],seeds=new Map((source.crawlers||[]).map(b=>[b.id,b.genome||b.id]));
+  return createReefIndex({
+    routes:source.routes||[],size:events.length,time:i=>Date.parse(events[i].t),
+    place:i=>events[i].path,being:i=>events[i].crawler,genome:i=>seeds.get(events[i].crawler)||events[i].crawler,order:i=>i,
+  });
+}
+function reefRead(data,table,stride,t){
+  if(!table)return null;
+  const [offset,length]=table,sample=i=>offset+i*stride;
+  const cut=upperIndex(length,i=>data[sample(i)],t);
+  return cut?data.subarray(sample(cut-1),sample(cut)):null;
+}
+async function decodeReef(bytes){
+  const coded=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0));
+  const stream=new Blob([coded]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const body=await new Response(stream).arrayBuffer(),length=new DataView(body).getUint32(0,true);
+  const {origin,tick,size,paths,flowers,shards,cuts}=JSON.parse(new TextDecoder().decode(new Uint8Array(body,4,length)));
+  const streamBytes=new Uint8Array(body,4+length),data=new Float64Array(size);
+  let read=0,write=0;
+  function number(){
+    let value=0,base=1;
+    for(;read<streamBytes.length;){
+      const byte=streamBytes[read++];
+      value+=(byte%128)*base;
+      if(byte<128)return value%2?-(value+1)/2:value/2;
+      base*=128;
+    }
+    throw new Error('incomplete Reef load record');
+  }
+  function table(rows,fields){
+    const offset=write,previous=fields.map(()=>0);
+    for(let i=0;i<rows;i++){
+      for(const [j,field] of fields.entries()){
+        previous[j]+=number();
+        data[write++]=field(previous[j]);
+      }
+    }
+    return [offset,rows];
+  }
+  const time=n=>origin+n*tick, mass=n=>n?Math.exp((n-1)/1024):0, scalar=n=>n/8192, id=n=>n;
+  for(const path of Object.keys(paths))paths[path]=table(paths[path],[time,mass,scalar,scalar,scalar,id]);
+  for(const plant of Object.values(flowers))plant[0]=table(plant[0],[time,mass,scalar,id,scalar,scalar,scalar,scalar,id]);
+  const clock=cuts?table(cuts,[time]):null;
+  if(write!==size||read!==streamBytes.length)throw new Error('inconsistent Reef load record');
+  return {paths,flowers,shards,clock,data};
+}
+function publishedReef(source,base){
+  const known=new Map(),pending=new Set();
+  let controller=new AbortController(),fallback=null,version=0,clock=-Infinity;
+  function fetchShard(key){
+    if(known.has(key)||pending.has(key)||fallback)return;
+    if(key!=='root'&&!known.get('root')?.shards.includes(key))return;
+    const signal=controller.signal;
+    pending.add(key);
+    fetch(new URL('reef-'+key+'.json',base),{signal}).then(response=>{
+      if(!response.ok)throw new Error('Reef load index unavailable');
+      return response.json();
+    }).then(packet=>{
+      if(packet.version!==2||packet.generation!==source.updated_at||packet.key!==key)throw new Error('Reef load index generation mismatch');
+      return decodeReef(packet.bytes);
+    }).then(part=>{
+      if(signal.aborted)return;
+      known.set(key,part);pending.delete(key);version++;
+    }).catch(()=>{
+      if(signal.aborted)return;
+      pending.delete(key);
+      fallback=reefForProjection(source);
+      fallback.request(clock);version++;
+    });
+  }
+  const ready=t=>t<source.reefFirst||Boolean(known.get('root'))||Boolean(fallback?.ready(t));
+  return {
+    request(t){
+      clock=t;
+      if(t<source.reefFirst)return;
+      if(fallback)fallback.request(t);
+      else fetchShard('root');
+    },
+    stop(){
+      controller.abort();
+      controller=new AbortController();
+      pending.clear();
+      fallback?.stop();
+    },
+    ready,sample:t=>t,
+    cut(t){
+      const root=known.get('root');
+      const time=reefRead(root?.data,root?.clock,1,t)?.[0];
+      return version+'|'+(fallback?.ready(t)?fallback.cut(t):time??0);
+    },
+    packet(path,t){
+      if(t<source.reefFirst)return null;
+      const key=reefShard(path),part=known.get(key);
+      if(part)return reefPacket(reefRead(part.data,part.paths[path],6,t));
+      if(fallback?.ready(t))return fallback.packet(path,t);
+      fetchShard(key);
+      return null;
+    },
+    flower(leaf,t,slot){
+      const key=reefShard(source.places[leaf-1][1]),part=known.get(key);
+      if(part){
+        const flower=part.flowers[leaf];
+        const row=reefRead(part.data,flower?.[0],9,t);
+        return row?rootedFlower(flower[1],flower[2],row,slot):null;
+      }
+      if(fallback?.ready(t))return fallback.flower(leaf,t,slot);
+      fetchShard(key);
+      return null;
+    }
+  };
+}
 function installProjection(projection){
+  REEF?.stop();
+  REEF=evidenceBase&&projection.reefFirst!=null&&typeof DecompressionStream==='function'
+    ?publishedReef(projection,evidenceBase):reefForProjection(projection);
+  reefPaint=null;reefFrame=[];
   lastProjection=projection;SIM.advancedAt=null;SIM.lastMs=0;fieldRevision=-1;fieldCache=null;
   let ready=preparedFields.get(projection);
   if(!ready&&projection.format==='crawlerbait-index-v2'){ready=indexedField(projection);preparedFields.set(projection,ready)}
@@ -1529,6 +2069,7 @@ function activateFieldPoint({point}={}){
   renderInspector(route);
 }
 function unmount({host,content}={}){
+  REEF?.stop();
   evidenceRequest?.controller.abort();evidenceRequest=null;evidenceView=null;
   materialFrame=null;microWindow=null;
   if(host)host.hidden=true;
@@ -1539,7 +2080,7 @@ function unmount({host,content}={}){
 }
 modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:isReading,escape:()=>{if(!isReading())return false;setReading(false);return true},fieldProjection,prepareFieldProjection,fieldContact,activateFieldPoint,
   // pure witnesses for tests: the walk law, the life built from a projection, and the frame cost of living it
-  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,KIND,
+  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,reefForProjection,reefLimb,foldReef,decodeReef,reefRead,KIND,
     simulate({projection,at=0,frames=120,dt=1/60,pace=3.2,container='',changeAt=null,nextContainer=''}){
       SIM.life=buildLife(projection);resetTo(at*SIM.life.seconds);SIM.paceLog=SIM.paceCur=pace;SIM.playing=true;SIM.container=container;
       const pxOf=(P,r)=>r*900;let worst=0,sum=0;

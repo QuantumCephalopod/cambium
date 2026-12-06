@@ -1,0 +1,99 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {performance}=require('node:perf_hooks');
+const path=require('node:path');
+const [navigation,openingPath]=process.argv.slice(2);
+globalThis.SSSDisplayNavigation=require(path.resolve(navigation));
+require('./render.js');
+const {reefForProjection,reefLimb,foldReef,roomWalls,decodeReef,reefRead}=globalThis.SSSInterlocutorModules.get('organism:crawlerbait')._law;
+const {GENES}=globalThis.SSSDisplayNavigation;
+
+const epoch=Date.parse('2026-09-10T00:00:00Z');
+const stamp=s=>new Date(epoch+s*1000).toISOString();
+const route=(path,address,second)=>({path,address,first_seen:stamp(second)});
+const encounter=(path,crawler,second)=>({path,crawler,t:stamp(second)});
+const specimen={
+  routes:[route('/a','ww',0),route('/b','wx',4),route('/c','x',1)],
+  crawlers:[{id:'one',genome:'19a23ef0'},{id:'two',genome:'75c87280'},{id:'three',genome:'9a1efe50'}],
+  encounters:[
+    encounter('/a','one',0),encounter('/c','one',1),encounter('/a','one',2),
+    encounter('/a','two',3),encounter('/b','three',4),encounter('/a','one',5),
+    encounter('/b','one',6),encounter('/b','three',7),encounter('/a','two',8),
+  ],
+};
+const reef=reefForProjection(specimen),time=s=>epoch+s*1000;
+assert(reef.advance(time(2)));
+assert.equal(reef.packet('w',time(2)),null,'repeats by the first Being grew a flower');
+assert(reef.ready(time(2)+200),'a gap in the captured clock stalled the index');
+assert(reef.advance(time(3)));
+const founder=reef.packet('w',time(3));
+assert(founder?.leaf&&founder.mass>0,'the second distinct Being did not germinate');
+const firstShape=reef.flower(founder.leaf,time(3),0);
+assert(firstShape?.stems.length,'no open-light growth');
+assert(reef.advance(time(4)));
+assert.equal(reef.packet('w',time(4)).leaf,0,'a historical collision failed to turn the old chamber into a support');
+assert.equal(reef.packet('ww',time(4)).mass,founder.mass,'a collision reset existing wood');
+assert.equal(reef.packet('wx',time(4)),null,'a first arrival grew a flower');
+assert(reef.advance(time(8)));
+const a=reef.packet('ww',time(8)),b=reef.packet('wx',time(8)),w=reef.packet('w',time(8));
+assert(a.mass>founder.mass&&b.mass>0,'return visits did not supply material');
+assert.equal(reef.flower(a.leaf,time(3),0).stems.length,firstShape.stems.length,'rewind leaked later buds');
+assert.deepEqual(reef.packet('w',time(3)),founder);
+assert.equal(reef.packet('ww',time(3)),null,'rewind retained the future address');
+const folded=foldReef([{slot:0,packet:a},{slot:1,packet:b}]);
+assert.deepEqual({...folded,leaf:0},w);
+assert.deepEqual({...foldReef([{slot:0,packet:w}]),leaf:0},reef.packet('',time(8)));
+const bent=reefLimb(w,0);
+assert(bent.angle>0&&bent.centroid.every(Number.isFinite));
+const history={count:8,first:epoch,sum:[32767,16384,600,700,400,1300]};
+const before=roomWalls('w',history),after=roomWalls('w',history,w);
+assert.notDeepEqual(before.map(x=>x.vertices[2]),after.map(x=>x.vertices[2]));
+assert.deepEqual(before.map(x=>x.vertices.slice(0,2)),after.map(x=>x.vertices.slice(0,2)),'the load moved the canonical room aperture');
+
+async function published(openingPath){
+  const source=JSON.parse(fs.readFileSync(path.join(__dirname,'projection.json')));
+  const opening=JSON.parse(fs.readFileSync(openingPath));
+  const indices=[source,opening].map(data=>{
+    const growth=reefForProjection(data),started=performance.now();
+    growth.advance(Infinity);
+    return {growth,ms:performance.now()-started};
+  });
+  const comparable=packet=>packet&&{mass:packet.mass,centroid:packet.centroid,leaf:Boolean(packet.leaf)};
+  const directory=openingPath.replace(/-opening\.json$/,'-detail'),parts=new Map();
+  async function part(key){
+    if(!parts.has(key)){
+      const value=JSON.parse(fs.readFileSync(path.join(directory,'reef-'+key+'.json')));
+      assert.equal(value.generation,opening.updated_at);
+      assert.equal(value.version,2);
+      assert.equal(value.key,key);
+      parts.set(key,await decodeReef(value.bytes));
+    }
+    return parts.get(key);
+  }
+  const compare=async(address,t)=>{
+    const full=comparable(indices[0].growth.packet(address,t)),compact=comparable(indices[1].growth.packet(address,t));
+    assert.deepEqual(full,compact,address+' at '+new Date(t));
+    const loaded=await part(address.length<=2?'root':address.slice(0,2));
+    const row=reefRead(loaded.data,loaded.paths[address],6,t);
+    if(!full){assert(!row?.[1]);return}
+    assert(row?.[1]&&row[0]<=t);
+    assert.equal(Boolean(row[5]),full.leaf);
+    assert(Math.abs(row[1]/full.mass-1)<.0005,'mass encoding exceeded its stated precision');
+    assert(full.centroid.every((v,i)=>Math.abs(v-row[i+2])<=1/16384));
+  };
+  const last=Date.parse(source.raw_capture_end);
+  for(const t of [Date.parse(source.raw_capture_start),last*.33+opening.origin*.67,last,last-17e7,last]){
+    for(const a of ['','w','x','y','z','yyzx','yyzxx','yyzxxz','yyzxxzx'])await compare(a,t);
+  }
+  for(const r of source.routes.filter(r=>r.address.startsWith('yyzx'))){
+    await compare(r.address,last);
+    const [full,compact]=indices.map(({growth})=>{const p=growth.packet(r.address,last);return p&&growth.flower(p.leaf,last,GENES.indexOf(r.address.at(-1)))});
+    assert.deepEqual(full,compact,'opening changed grown centreline topology at '+r.address);
+  }
+  console.log(JSON.stringify({scopedPlaces:116,encounters:source.encounters.length,elapsedMs:indices.map(x=>Math.round(x.ms)),
+    macro:['yyzxxz','yyzxx','yyzx'].map(a=>{const p=indices[1].growth.packet(a,last);return {address:a,mass:p.mass,centroid:p.centroid}})}));
+}
+if(openingPath)published(openingPath).catch(error=>{console.error(error);process.exitCode=1});
+console.log('PASS · distinct foundations, replay/rewind, load-conserving inheritance and room deformation');
