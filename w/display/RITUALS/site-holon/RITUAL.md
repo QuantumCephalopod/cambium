@@ -3,7 +3,7 @@ name: site-holon
 description: "Rank-invariant Display primitive for autonomous page-organism bodies physically addressed inside Population while identity remains independent of placement."
 organism: display
 geometry: tetrahedral
-version: "3.43"
+version: "3.44"
 ---
 
 # SITE-HOLON RITUAL — display local
@@ -98,6 +98,8 @@ A site may offer the **same global droplette** an identity-bound local relation:
 Same body does not mean same skin. Two site-holons may use radically different shader, density, typography, point grammar, motion and local traversal while remaining geometrically isomorphic because their tetrahedral mesh, projection and shared orientation are Display invariants.
 
 Current optional `shader.focus`, `shader.view`, revisioned `shader.snapshot`, `afterDraw`, `preload` and `preview` calls are owned by the organism receptor's **Shared body / local phenomenology** section. Sites retain their meaning, source clock and readiness; shared pointer/Descent and backend limits remain Display-owned. The same receptor's **Continuous liquid contact**, **One capillary phase** and **Readable liquid interior** sections own current offer lifetime, finer axes and exact reading protection. Missing projection is not owner withdrawal; these neutral couplings alone do not witness a site's approach, genealogy or Being handover.
+
+A site may lend `shader.deformPoint(point)` for the continuous placement of its field. The camera's eased centre, address vertices, point ink and contact use this placement on both backends. Its snapshot revision identifies a change in deformation for retained geometry and contact. Raw addresses and their ancestry remain the navigation coordinates. An owner that paints its own cells can return `shader.cellInk: false` to omit the shared cell fill while keeping the camera and address contact. The owner supplies its own scene, source clock and optics through the existing draw aperture.
 
 Every site-holon owns its canonical recursive UI-field state. Every named screen-space field supplies its actual containing rectangle, regardless of field names; an omitted extent and `meta.extent: bounded` carry the same contract. The v2 JSON works without an additional sizing instruction. Canonical geometry is computed from realized addresses, not independently copied pixel sizes. The full local presentation surface is the carrier; the shared header is already part of that grid and is not subtracted again.
 
