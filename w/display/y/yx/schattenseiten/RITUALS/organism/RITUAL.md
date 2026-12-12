@@ -1,7 +1,7 @@
 ---
 name: schattenseiten
 description: "Independently rooted Schattenseiten site organism: own presentation, interaction and media readiness for source-admitted works, with its own local lifecycle membrane."
-version: "1.16"
+version: "1.17"
 ---
 
 # SCHATTENSEITEN — site-holon receptor
@@ -31,6 +31,18 @@ The work is titled **gefallen, gefunden** (the organ's folder is Schattenseiten)
 The three 2026-10-19 presentation nutrients are completed and retained source-exact in local `_waste/`. Their owner-local HOME records the actual source, controls, geometry, media and narrow/wide technical witnesses. Subsequent concrete failures enter as new nutrients; no personal acceptance or downstream merge is a metabolic stage.
 
 Seen from the overview, the body uses the same occupied-slot sheet and declared64 draw as its preview/entered low representation through Display's neutral body frame. Its own cells preserve the actual source slot geometry in Canvas2D. The host draw does not clear the host's depth; remount retires only its context resources, and entry alone earns512.
+
+## Exhibition reading
+
+The entrance beside the native compass opens a full-window reading of the same work. Its sheet uses this owner's field points. In Space each point keeps its actual depth-three cell from Display. Drag or use the arrow keys to turn, Q/E to roll, and Enter to choose. The three ranks describe the work's making. The 8×8 support does not assign individual parents to its cuts.
+
+Display retains the address, language, compass and ascent. A shareable `schattenseiten` query value carries the exhibition position within that address. Examples include `blatt`, `raum`, `rang/2`, `reihe/4/negativ` and `01004/vergleich`. The SSS control returns the current selection to the compass. Escape first closes explanatory material or enlargement. It then steps out of documentation and through the row and rank. A source pair opened from a shadow returns once to that shadow. An immediate language remount preserves the pose, divider and paused frame.
+
+The owner publishes the exhibition modules, screen typography, grain and font licences under `public/schattenseiten/`. Only the visitor's reading loads the modules. The sheet and camera share the two existing acquisition tiers. Each tier admits four sheet slots at a time so an explicit recording, negative or focused photograph can take a free place. The source blob keeps the portrait aspect ratio while the camera uses its square texture. No additional copy of the artwork enters the public tree.
+
+The comparison uses the declared animated WebP. With a compatible image decoder the visitor can pause and inspect its 32 frames at the durations in the file. The native WebP remains available when this decoding path is missing or fails. The timeline and the comparison divider work independently. Leaving a recording retires its decoder, frames and object URLs. Closing the exhibition releases its canvas, view bindings and document requests while the sheet cache remains with the renderer.
+
+The owner integration witness checks the public files, original projection, camera, media handoff, sheet addresses, input and frame behaviour. The bounded browser observations and their limits are recorded in the corresponding local HOME.
 
 ## Words
 

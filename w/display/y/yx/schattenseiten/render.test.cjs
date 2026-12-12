@@ -18,7 +18,7 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
   if(bad64!==null)maps[64][works[0].still]=bad64;
   if(bad512!==null)for(const s of ['still/0.webp','animation/0.webp','cluster_negative/1.webp'])maps[512][s]=bad512;
   const listeners={};const held=[];let running=0,peak=0;const ctx={console,Map,Set,Math,Object,Array,Float32Array,URL,setTimeout:()=>0,clearTimeout(){},addEventListener(k,fn){listeners[k]=fn},document:{body:node('body'),createElement:node},SSSInterlocutorModules:modules,SSSRepresentationHandoff:RH,SSSDisplayNavigation:N,SSSWorldView:{language:'en'},createImageBitmap:async(_,o)=>({width:o.resizeWidth,height:o.resizeHeight,close(){}}),fetch(url){requests.push(url);running++;peak=Math.max(peak,running);const response={ok:!((highFail&&url.includes('/512/'))||(lowFail&&url.includes('/64/'))),status:503,blob:async()=>{running--;return {size:100}}};return ((holdHigh&&url.includes('/512/'))||(holdLow&&url.includes('/64/')))?new Promise(resolve=>held.push(()=>resolve(response))):Promise.resolve(response)}};
-  vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.law={SHEET,BODY,focus,fitPanel,layout:()=>LAST,selected:()=>({selected,selectedRow}),setView:mode=>VIEW=mode};})();`),ctx);const module=modules.get('organism:schattenseiten'),projection={fat:'https://fat.invalid/x/',works,ranks:[],words:[],media_variants:maps,media_revisions:{64:'low-v1',512:'high-v1'}};module.fieldProjection(projection);return {module,projection,requests,peak:()=>peak,held,listeners,law:ctx.law,scope:ctx};
+  vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.law={SHEET,BODY,focus,fitPanel,gallerySource,prioritizePhoto,setGallery:value=>gallery=value,layout:()=>LAST,selected:()=>({selected,selectedRow}),setView:mode=>VIEW=mode};})();`),ctx);const module=modules.get('organism:schattenseiten'),projection={fat:'https://fat.invalid/x/',works,ranks:[],words:[],media_variants:maps,media_revisions:{64:'low-v1',512:'high-v1'}};module.fieldProjection(projection);return {module,projection,requests,peak:()=>peak,held,listeners,law:ctx.law,scope:ctx};
 }
 (async()=>{
   const f=fixture(),hostGL=fakeGL(),entryGL=fakeGL(),args=gl=>({gl,proj:new Float32Array(16),view:new Float32Array(16),model:new Float32Array(16),ms:1000,rect:{left:0,top:0,height:800},dpr:1,lens:{x:100,y:100,r:70}});
@@ -38,10 +38,50 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
   for(const bad of ['','https://outside.invalid/a.webp','../secret.webp','sizes/64/a/%2e%2e/secret.webp']){const low=fixture({bad64:bad});low.module.shader.preload();await tick();assert.equal(low.requests.length,54);assert(low.requests.every(x=>x.includes('/64/')))}
   for(const bad of ['','https://outside.invalid/a.webp','../secret.webp','sizes/512/a/%2e%2e/secret.webp']){const high=fixture({bad512:bad});high.module.shader.preload();await tick();high.module.render({host,content,projection:high.projection});await tick();assert.equal(high.requests.filter(x=>x.includes('/512/')).length,54);high.module.activateFieldPoint({point:{work:high.projection.works[0]}});assert.equal(images().length,0,'bad panel declarations cannot escape/fallback')}
   const early=fixture({holdHigh:true});early.module.shader.preload();await tick();early.module.render({host,content,projection:early.projection});assert.equal(early.held.length,4);early.module.unmount({host,content});early.held.splice(0).forEach(resolve=>resolve());await tick();assert.equal(early.requests.filter(x=>x.includes('/512/')).length,4,'exit must pause queued high');early.module.render({host,content,projection:early.projection});assert.equal(early.requests.filter(x=>x.includes('/512/')).length,8,'revisit resumes unfinished permitted queue');
+  // A direct reading competes for the next available place, never an extra
+  // request lane. Both consumers share the original (non-square) source.
+  const hot=fixture({holdHigh:true}),signal=new AbortController();
+  hot.module.shader.preload();await tick();
+  hot.module.render({host,content,projection:hot.projection});
+  const high=()=>hot.requests.filter(x=>x.includes('/512/'));
+  const original=hot.law.gallerySource('still/48.webp',512,signal.signal);
+  const animation=hot.law.gallerySource('animation/0.webp',512,signal.signal);
+  hot.law.prioritizePhoto('still/48.webp');
+  const repeated=hot.law.gallerySource('still/48.webp',512,signal.signal);
+  assert.equal(high().length,4);
+  hot.held.shift()();await tick();
+  assert(high()[4].endsWith('animation/0.webp'),'the explicit recording takes the first free place');
+  hot.held.shift()();await tick();
+  assert(high()[5].endsWith('still/48.webp'),'the chosen still does not wait behind the sheet');
+  for(let n=0;n<20&&hot.held.length;n++){hot.held.splice(0).forEach(done=>done());await tick()}
+  assert.equal(high().length,56);
+  assert.equal(new Set(high()).size,56);
+  assert(hot.peak()<=4);
+  assert.equal((await animation).size,100);
+  assert.equal(await original,await repeated);
+  await assert.rejects(hot.law.gallerySource('still/500.webp',512,signal.signal));
+  signal.abort();
+  hot.module.unmount({host,content});
+  await assert.rejects(hot.law.gallerySource('still/0.webp',64,new AbortController().signal));
   const pending=fixture({holdLow:true});pending.module.shader.preload();await tick();
   const pendingGL=fakeGL();let covers=0;pending.module.shader.body.draw({...args(pendingGL),drawPlaceholder(){covers++}});assert.equal(covers,1,'partial readiness explicitly retains the host cover');assert.equal(pendingGL.uploads.length,0,'unready low images do not paint over the host placeholder');assert.equal(pending.requests.length,4);assert(pending.requests.every(x=>x.includes('/64/')));
   pending.held.splice(0).forEach(resolve=>resolve());await tick();pending.module.shader.body.draw(args(pendingGL));assert.equal(pendingGL.uploads.length,4,'completed slots become ready while the remaining low queue is pending');assert(pending.requests.every(x=>x.includes('/64/')));
   const lowError=fixture({lowFail:true}),emptyGL=fakeGL();lowError.module.shader.preload();await tick();lowError.module.shader.body.draw(args(emptyGL));assert.equal(emptyGL.uploads.length,0,'failed low source leaves transparent input, retaining the host placeholder');const failedLowCount=lowError.requests.length;lowError.module.shader.body.draw(args(emptyGL));await tick();assert.equal(lowError.requests.length,failedLowCount,'animation does not hammer failed low sources');
+  // The host unmounts and renders in one turn for a language change.
+  const rebound=fixture(),screen=fakeGL();
+  rebound.module.shader.preload();await tick();
+  const enter=()=>rebound.module.render({host,content,projection:rebound.projection});
+  enter();await tick();rebound.module.shader.afterDraw(args(screen));assert.equal(screen.alloc.length,2);
+  let translated=0,stopped=0,back=0;
+  rebound.law.setGallery({host,projection:rebound.projection,
+    dialog:{open:true,close(){this.open=false},remove(){}},
+    view:{setLanguage(){translated++},unmount(){stopped++},escape(){back++;return true}}});
+  rebound.module.unmount({host,content});
+  enter();await tick();
+  assert.equal(translated,1);assert.equal(stopped,0);assert.equal(screen.deleted.length,0);
+  assert(rebound.module.canEscape());assert(rebound.module.escape());assert.equal(back,1);
+  rebound.module.unmount({host,content});await tick();
+  assert.equal(stopped,1);assert.equal(screen.deleted.length,1);assert(!rebound.module.canEscape());
   console.log('PASS — cold64 fail-closed queue, 55 genuine64 GPU layers, shared entry cache, bounded entered512, retained low on failure, context ownership and revisit');
 })().catch(error=>{console.error(error);process.exitCode=1});
 
