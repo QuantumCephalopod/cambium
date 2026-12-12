@@ -1,6 +1,7 @@
 """Independent owner-source evidence and declared shared-resource integration."""
 from copy import deepcopy
 import json
+import os
 import subprocess
 
 
@@ -34,7 +35,25 @@ assert.deepEqual(box('viewport'),{x:.25,y:.25,w:.625,h:.625});
 assert.equal(s.fields.viewport.cells.length,25);
 assert.deepEqual(s.fields.viewport.cells.filter(c=>s.fields.compass.cells.includes(c)),['zxw','zxy','zzw']);"""
     commands.append(['node', '-e', grid_test, str(capabilities['ui_grid']), str(body)])
+    # Keep the optional full-window reading local to this owner. Check the
+    # actual published modules and borrow the very same geometry as Display.
+    surface = 'schattenseiten/'
+    for name in ('ausstellung.js', 'werk.js', 'licht.js', 'raum.js', 'film.js', 'blatt.css', 'korn.svg',
+                 'type/SpriteSheet-Mono.woff2', 'type/instrument-serif-latin-400-normal.woff2',
+                 'type/instrument-serif-latin-400-italic.woff2', 'type/dm-sans-latin-wght-normal.woff2',
+                 'type/Instrument-Serif-OFL.txt', 'type/DM-Sans-OFL.txt'):
+        if surface + name not in capabilities['public_files']:
+            raise AssertionError('Missing exhibition file: ' + name)
+    check = subprocess.run(['node', '--input-type=module', '--check'],
+                           input=(body / 'public' / surface / 'ausstellung.js').read_bytes(),
+                           capture_output=True)
+    if check.returncode:
+        raise AssertionError(check.stderr.decode('utf-8', 'replace'))
+    commands.append(['node', '--test', *[str(body / (name + '.test.cjs'))
+                                          for name in ('werk', 'licht', 'raum', 'film')]])
+    env = dict(os.environ, SSS_NAVIGATION=str(capabilities['navigation']),
+               SSS_HANDOFF=str(capabilities['representation_handoff']))
     for command in commands:
-        result = subprocess.run(command, capture_output=True, text=True)
+        result = subprocess.run(command, env=env, capture_output=True, encoding='utf-8')
         if result.returncode:
             raise AssertionError(result.stderr or result.stdout or 'Schattenseiten integration witness failed')

@@ -111,21 +111,83 @@ function mediaUrl(src,size=512){
   return (P?.fat||'')+member;
 }
 function cacheKey(src,size){return GENERATION+'|'+size+'|'+mediaUrl(src,size)}
+// Keep the admitted bytes alongside the square bitmap while its tier is alive.
+// In particular an arrangement is a portrait, even when drawn into a square cell.
+const originals=new WeakMap(),sheets=new Map();
+async function fetchBlob(url,signal){
+  const response=await fetch(url,{mode:'cors',credentials:'omit',signal});
+  if(!response.ok)throw new Error('image HTTP '+response.status);
+  return response.blob();
+}
+async function squareBitmap(blob,size){
+  if(typeof createImageBitmap==='function')return createImageBitmap(blob,{resizeWidth:size,resizeHeight:size,resizeQuality:'pixelated'});
+  const image=new Image(),url=URL.createObjectURL(blob);
+  try{
+    image.src=url;
+    await image.decode();
+    const c=document.createElement('canvas');c.width=c.height=size;
+    const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,size,size);
+    return c;
+  }finally{URL.revokeObjectURL(url)}
+}
 function requestImage(src,size){
   const url=mediaUrl(src,size);if(!url)return null;
   const lane=MEDIA.get(size);
   if(!lane)throw new Error('unadmitted local image resolution: '+size);
   return lane.request(cacheKey(src,size),async()=>{
-    const response=await fetch(url,{mode:'cors'});
-    if(!response.ok)throw new Error('image HTTP '+response.status);
-    const blob=await response.blob();
-    if(typeof createImageBitmap==='function')return createImageBitmap(blob,{resizeWidth:size,resizeHeight:size,resizeQuality:'pixelated'});
-    return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,size,size);URL.revokeObjectURL(image.src);resolve(c)};image.onerror=reject;image.src=URL.createObjectURL(blob)});
-  },{dispose:bitmap=>bitmap?.close?.()}); // Failed higher detail retains its low representation.
+    const blob=await fetchBlob(url);
+    const bitmap=await squareBitmap(blob,size);
+    originals.set(bitmap,blob);
+    return bitmap;
+  },{dispose:bitmap=>bitmap?.close?.()});
+}
+async function gallerySource(src,size,signal){
+  const url=mediaUrl(src,size),lane=MEDIA.get(size);
+  if(!ENTERED||signal.aborted||!url||!lane)throw new Error('Unavailable exhibition source');
+  const slot=sheets.get(size)?.get(src);
+  if(slot)return originals.get(await slot.promise);
+  // Recordings and negatives exist only for the lifetime of an explicit choice.
+  if(!P.works.some(w=>w.animation===src||w.cluster_negative===src))throw new Error('Unknown document');
+  const key='document|'+cacheKey(src,size);
+  const rec=lane.request(key,()=>fetchBlob(url,signal));
+  signal.addEventListener('abort',()=>{if(lane.get(key)===rec)lane.retire(key)},{once:true});
+  return rec.promise;
 }
 function ensureTier(size){
-  const lane=MEDIA.get(size);lane.setActive(size===64||ENTERED);
-  for(const b of BODY.list)requestImage(b.src,size);
+  const lane=MEDIA.get(size);
+  lane.setActive(size===64||ENTERED);
+  if(sheets.has(size)||!BODY.list.length)return;
+  // Enrol only four sheet cells ahead of time. A document or a focused
+  // photograph can then take the next free place in the same handoff.
+  const sheet=new Map();
+  sheets.set(size,sheet);
+  for(const {src} of BODY.list){
+    let publish;
+    const promise=new Promise(resolve=>{publish=resolve});
+    promise.catch(()=>{}); // A failed tier leaves its counterpart visible.
+    sheet.set(src,{promise,publish});
+  }
+  function admit(src){
+    const slot=sheet.get(src);
+    if(slot.publish){
+      const record=requestImage(src,size);
+      slot.publish(record?.promise||null);
+      slot.publish=null;
+    }
+    return slot.promise;
+  }
+  const remaining=sheet.keys();
+  function next(){
+    if(sheets.get(size)!==sheet)return;
+    let src;
+    do{src=remaining.next().value}while(src && !sheet.get(src).publish);
+    if(src)admit(src).then(next,next);
+  }
+  for(const src of sheet.keys())sheet.get(src).prioritize=()=>admit(src);
+  for(let i=0;i<4;i++)next();
+}
+function prioritizePhoto(src){
+  if(ENTERED)for(const sheet of sheets.values())sheet.get(src)?.prioritize();
 }
 function disposeGPU(gl,record,highOnly=false){
   for(const [size,L] of record.tiers)if(!highOnly||size===512){gl.deleteTexture(L.tex);record.tiers.delete(size)}
@@ -136,6 +198,8 @@ function releaseContext({gl}){
   if(record)disposeGPU(gl,record);
 }
 function resetMedia(){
+  for(const sheet of sheets.values())for(const slot of sheet.values())slot.publish?.(null);
+  sheets.clear();
   for(const [gl,record] of GPU)disposeGPU(gl,record);
   for(const lane of MEDIA.values())lane.clear();
   MEDIA.get(512).setActive(false);
@@ -229,7 +293,8 @@ function drawSheet2D({context2D:ctx,model,view,proj,rect}){
  }
 }
 function afterDraw(args){
- if(!ENTERED)return;BODY.viewport=args.viewRect||args.rect;entryGL=args.gl;ensureTier(64);ensureTier(512);
+ if(!ENTERED||gallery?.view)return;
+ BODY.viewport=args.viewRect||args.rect;entryGL=args.gl;ensureTier(64);ensureTier(512);
  if(entryGL)drawSheet(args,true);else drawSheet2D(args);
 }
 function preview(args){ensureTier(64);drawSheet(args,false)}
@@ -336,7 +401,7 @@ function swipeMedia(media){
  });
 }
 addEventListener('keydown',event=>{
- if(!selected||!LAST||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+ if(gallery||!selected||!LAST||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
  const {key,target}=event;
  if(key!=='ArrowLeft'&&key!=='ArrowRight')return;
  if(target!==document.body&&!LAST.host.contains(target))return;
@@ -345,6 +410,7 @@ addEventListener('keydown',event=>{
 });
 function returnSheet(){selected=null;selectedRow=null;selectedRank=null;VIEW='still';updateNavigation()}
 function escape(){
+ if(gallery)return galleryBack();
  if(!selectedRank)return false;
  if(selected&&VIEW!=='still'){VIEW='still';updateNavigation()}
  else if(selected)selectRow(selectedRow);
@@ -423,14 +489,123 @@ function fitPanel(){
  const last=LAST,ui=last?.ui;if(!ui?.bounded||!last.side||!ui.rect)return;
  const h=ui.rect('description').height,value=h+'px';if(last.side.style.getPropertyValue?.('--ss-panel-height')!==value)last.side.style.setProperty?.('--ss-panel-height',value);
 }
+/* Display keeps its hash, navigation stack and language. This owner only uses
+ * a query value for a shareable position within the exhibition. */
+let gallery=null,remount=null;
+function visitorPath(){
+ if(selected&&VIEW!=='cluster')return selected.id+(VIEW==='animation'?'/bewegung':'');
+ if(selectedRow)return 'reihe/'+selectedRow;
+ return selectedRank?'rang/'+selectedRank:'blatt';
+}
+function linkedPath(){
+ return globalThis.location && new URLSearchParams(location.search).get('schattenseiten');
+}
+function address(path){
+ if(!globalThis.location || linkedPath()===path)return;
+ const url=new URL(location.href);
+ if(path)url.searchParams.set('schattenseiten',path);
+ else url.searchParams.delete('schattenseiten');
+ history.replaceState(history.state,'',url);
+}
+function closeGallery(restore=true){
+ const current=gallery;
+ if(!current)return;
+ gallery=null;
+ const state=current.view?.state;
+ current.view?.unmount();
+ if(current.dialog.open)current.dialog.close();
+ current.dialog.remove();
+ address(null);
+ if(!restore||!LAST)return;
+ const {entry}=LAST;
+ entry.removeAttribute('aria-busy');
+ // A reading position is also a meaningful return to the native camera.
+ if(state?.work)selectWork(state.work);
+ else if(state?.row)selectRow(state.row);
+ else if(state?.rank)selectRank(state.rank);
+ else if(state)returnSheet();
+ entry.focus({preventScroll:true});
+}
+function changeLanguage(language){
+ const control=document.querySelector('[data-lang="'+language+'"]');
+ if(control)control.click();
+ else gallery?.view?.setLanguage(language);
+}
+function galleryBack(){
+ if(!gallery)return false;
+ if(!gallery.view?.escape())closeGallery();
+ return true;
+}
+async function openGallery(path){
+ if(gallery||!LAST)return;
+ const {host,entry,projection}=LAST;
+ const dialog=el('dialog','ss-reading');
+ dialog.setAttribute('aria-label','Schattenseiten · '+projection.title);
+ dialog.setAttribute('data-type-fold','off');
+ dialog.addEventListener('cancel',e=>{e.preventDefault();galleryBack()});
+ const scope=el('div','ss-reading-scope');
+ dialog.append(scope);
+ const root=scope.attachShadow({mode:'open'});
+ const sheet=el('link'),scrollport=el('div','scrollport'),body=el('div');
+ const ready=new Promise((resolve,reject)=>{
+  sheet.onload=resolve;
+  sheet.onerror=()=>reject(new Error('Exhibition stylesheet unavailable'));
+ });
+ sheet.rel='stylesheet';
+ sheet.href=new URL('schattenseiten/blatt.css',document.baseURI).href;
+ scrollport.append(body);
+ root.append(sheet,scrollport);
+ const session={host,projection,dialog,path,view:null};
+ gallery=session;
+ entry.setAttribute('aria-busy','true');
+ host.append(dialog);
+ try{
+  const [{mount}]=await Promise.all([import(new URL('schattenseiten/ausstellung.js',document.baseURI).href),ready]);
+  if(gallery!==session||!ENTERED)return;
+  dialog.showModal();
+  session.view=mount(body,projection,{
+   owner:modules.get(id),source:gallerySource,prioritize:prioritizePhoto,lang:lang(),path,
+   language:changeLanguage,changed:address,exit:closeGallery
+  });
+  LAST.entry.removeAttribute('aria-busy');
+  body.querySelector('main')?.focus({preventScroll:true});
+ }catch(error){
+  if(gallery!==session)return;
+  closeGallery();
+  if(LAST)LAST.notice.textContent=lang()==='de'?'Die Ausstellung konnte nicht geladen werden. Bitte erneut versuchen.':'The exhibition could not load. Please try again.';
+  console.warn('Schattenseiten',error);
+ }
+}
+function exhibitionEntry(rail){
+ const entry=el('button','ss-enter',lang()==='de'?'Ausstellung öffnen':'Open exhibition');
+ entry.type='button';
+ entry.setAttribute('aria-haspopup','dialog');
+ entry.addEventListener('click',()=>openGallery(visitorPath()));
+ const notice=el('p','ss-alert');
+ notice.setAttribute('role','status');
+ rail.append(entry,notice);
+ return {entry,notice};
+}
 let LAST=null;
 function render({host,content,projection,ui=null,safeArea=null}={}){
  if(!host||!content||!Array.isArray(projection?.works))return false;
+ if(gallery&&(gallery.host!==host||gallery.projection!==projection))closeGallery(false);
+ if(remount?.host===host&&remount.projection===projection){
+  ({selected,selectedRank,selectedRow,VIEW}=remount);
+ }
+ remount=null;
  P=projection;ENTERED=true;ensureTier(64);ensureTier(512);host.hidden=false;content.className='interlocutor-content schattenseiten-content';content.replaceChildren();
  const t=T[lang()],works=projection.works,ranks=projection.ranks||[],clusters=new Set(works.map(w=>w.cluster_positive).filter(Boolean)).size;
- const rail=el('div','ss-hud-rail'),top=el('div','ss-hud-top');top.append(el('h1','',tx(projection.title)||'Schattenseiten'),el('span','ss-hud-series','Schattenseiten'));
+ const rail=el('div','ss-hud-rail'),top=el('div','ss-hud-top'),title=tx(projection.title)||'Schattenseiten';
+ const heading=el('h1','',title);
+ if(title==='gefallen, gefunden'){
+  heading.textContent='gefallen, ';
+  heading.append(el('em','','gefunden'));
+  heading.setAttribute('lang','de');
+ }
+ top.append(heading,el('span','ss-hud-series','Schattenseiten'));
  for(const [v,l]of [[works.length,t.shadows],[ranks.length,t.ranks],[clusters,t.clusters]])top.append(stat(v,l));const header=el('div','ss-hud-header');header.append(top);
- const pager=makePager(t);
+ const pager=makePager(t),{entry,notice}=exhibitionEntry(rail);
  if(works.length){
   const browse=el('button','ss-action ss-browse',t.begin);browse.type='button';
   browse.setAttribute('aria-label',t.browse);
@@ -448,14 +623,43 @@ function render({host,content,projection,ui=null,safeArea=null}={}){
  const words=el('details','ss-author-words');words.append(el('summary','',t.workWords));for(const word of projection.words||[])words.append(el('p','ss-word'+(word?.placeholder?' ss-placeholder':''),word?.placeholder?t.unwritten:tx(word)));rail.append(words);
  const side=el('div','ss-hud-side');panel=el('div','ss-panel');side.append(pager.nav,panel);
  const bottom=el('div','ss-hud-bottom'),breadcrumb=el('nav','ss-breadcrumb');breadcrumb.setAttribute?.('aria-label',t.path);bottom.append(breadcrumb,button(t.flat,()=>globalThis.SSSWorldView?.easeTo?.(shader.view.rest,900),false,'ss-hud-flat'));
- rail.append(side);content.append(header,rail,bottom);LAST={host,content,projection,ui,safeArea,rail,side,bottom,breadcrumb,pager};
+ rail.append(side);content.append(header,rail,bottom);LAST={host,content,projection,ui,safeArea,rail,side,bottom,breadcrumb,pager,entry,notice};
  if(ui){ui.bind(header,'header');ui.bind(rail,'description');ui.bind(bottom,'timeline')}
- updateNavigation();return true;
+ updateNavigation();
+ if(gallery)gallery.view?.setLanguage(lang());
+ else if(linkedPath())openGallery(linkedPath());
+ return true;
 }
-addEventListener('sss:language',()=>{if(LAST&&LAST.content.isConnected)render(LAST)});
 addEventListener('sss:safe-area',fitPanel);addEventListener('resize',fitPanel);
-function activateFieldPoint({point}={}){if(!ENTERED||!point)return;if(point.work)selectWork(point.work);else if(point.kind==='cluster')selectRow(point.row)}
-function unmount({host,content}={}){if(host)host.hidden=true;if(content)content.replaceChildren();selected=null;selectedRow=null;selectedRank=null;VIEW='still';panel=null;LAST=null;ENTERED=false;MEDIA.get(512).setActive(false);if(entryGL&&GPU.has(entryGL))disposeGPU(entryGL,GPU.get(entryGL),true);entryGL=null}
+function activateFieldPoint({point}={}){
+ if(!ENTERED||!point)return;
+ if(gallery)return gallery.view?.activateFieldPoint(point);
+ if(point.work)selectWork(point.work);
+ else if(point.kind==='cluster')selectRow(point.row);
+}
+function releaseEntry(){
+ if(entryGL&&GPU.has(entryGL))disposeGPU(entryGL,GPU.get(entryGL),true);
+ entryGL=null;
+}
+function unmount({host,content}={}){
+ if(LAST){
+  // Display remounts synchronously on a language change. Keep the existing
+  // dialog, decoded frames, scroll and pose only across that same encounter.
+  const ticket={host,projection:LAST.projection,selected,selectedRow,selectedRank,VIEW};
+  remount=ticket;
+  Promise.resolve().then(()=>{
+   if(remount!==ticket)return;
+   remount=null;
+   closeGallery(false);
+   releaseEntry();
+  });
+ }
+ if(host)host.hidden=true;
+ if(content)content.replaceChildren();
+ selected=null;selectedRow=null;selectedRank=null;VIEW='still';panel=null;LAST=null;ENTERED=false;
+ MEDIA.get(512).setActive(false);
+ if(!gallery)releaseEntry();
+}
 addEventListener('pagehide',resetMedia);
-modules.set(id,Object.freeze({id,shader,render,unmount,fieldProjection,activateFieldPoint,canEscape:()=>Boolean(selectedRank),escape}));
+modules.set(id,Object.freeze({id,shader,render,unmount,fieldProjection,activateFieldPoint,canEscape:()=>Boolean(gallery||selectedRank),escape}));
 })();
