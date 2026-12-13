@@ -175,3 +175,14 @@ test('native addresses place all 55 occupied slots below the free first row', {
     assert.ok(Math.abs(center(1) * Math.sqrt(3) - (3.5 - t.row) / 4) < 1e-10);
   }
 });
+
+test('the book opens on a real projection and returns to that row',()=>{
+  assert.equal(m.back(m.route('heft'),'raum'),'raum');
+  assert.equal(m.route('heft/1').projection,null);
+  assert.equal(m.route('heft/8').projection,null);
+  for(let row=2;row<=7;row++){
+    const state=m.route('heft/'+row);
+    assert.equal(state.projection,row);
+    assert.equal(m.back(state),'reihe/'+row);
+  }
+});

@@ -38,19 +38,20 @@ assert.deepEqual(s.fields.viewport.cells.filter(c=>s.fields.compass.cells.includ
     # Keep the optional full-window reading local to this owner. Check the
     # actual published modules and borrow the very same geometry as Display.
     surface = 'schattenseiten/'
-    for name in ('ausstellung.js', 'werk.js', 'licht.js', 'raum.js', 'film.js', 'blatt.css', 'korn.svg',
+    for name in ('ausstellung.js', 'heft.js', 'heft-layout.js', 'album.js', 'werk.js', 'licht.js', 'raum.js', 'film.js', 'blatt.css', 'korn.svg',
                  'type/SpriteSheet-Mono.woff2', 'type/instrument-serif-latin-400-normal.woff2',
                  'type/instrument-serif-latin-400-italic.woff2', 'type/dm-sans-latin-wght-normal.woff2',
                  'type/Instrument-Serif-OFL.txt', 'type/DM-Sans-OFL.txt'):
         if surface + name not in capabilities['public_files']:
             raise AssertionError('Missing exhibition file: ' + name)
-    check = subprocess.run(['node', '--input-type=module', '--check'],
-                           input=(body / 'public' / surface / 'ausstellung.js').read_bytes(),
-                           capture_output=True)
-    if check.returncode:
-        raise AssertionError(check.stderr.decode('utf-8', 'replace'))
+    for module in (body / 'public' / surface).glob('*.js'):
+        check = subprocess.run(['node', '--input-type=module', '--check'],
+                               input=module.read_bytes(),
+                               capture_output=True)
+        if check.returncode:
+            raise AssertionError(check.stderr.decode('utf-8', 'replace'))
     commands.append(['node', '--test', *[str(body / (name + '.test.cjs'))
-                                          for name in ('werk', 'licht', 'raum', 'film')]])
+                                          for name in ('werk', 'licht', 'raum', 'film', 'album')]])
     env = dict(os.environ, SSS_NAVIGATION=str(capabilities['navigation']),
                SSS_HANDOFF=str(capabilities['representation_handoff']))
     for command in commands:
