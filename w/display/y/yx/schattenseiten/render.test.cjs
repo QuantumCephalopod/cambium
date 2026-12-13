@@ -108,7 +108,7 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
  assert(!f.law.BODY.list.some(b=>f.law.SHEET[0].some(c=>c.world===b.world)),'first display row is not empty');
  const host=node('host'),content=node('content');f.module.render({host,content,projection:f.projection});
  const nodes=()=>{const out=[];function visit(n){out.push(n);for(const c of n.children||[])visit(c)}visit(content);return out},press=label=>{const b=nodes().find(n=>n.tag==='button'&&n.textContent===label);assert(b,label);b.events.click()};
- assert(nodes().some(n=>n.textContent?.includes('49 shadow images')));
+ assert(nodes().some(n=>n.textContent?.includes('Which seven would you choose?')));
  press('The first seven images');assert.equal(f.law.selected().selectedRow,null);
  assert.equal(nodes().filter(n=>n.tag==='button'&&n.textContent?.startsWith('Cluster ')).length,3);
  press('Cluster 2');assert.equal(f.law.selected().selectedRow,3);assert(f.law.focus());
@@ -169,6 +169,6 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
  // Source-authored German words stay source-exact even in the English interface;
  // explanatory copy does not impersonate the artist's unhandwritten work text.
  const actual=JSON.parse(fs.readFileSync(path.join(__dirname,'projection.json')));assert.equal(actual.words[0],'du gefällst mir.');assert.equal(actual.words[1],'mir gefällst du.');
- f.module.render({host,content,projection:{...f.projection,words:actual.words}});assert(nodes().some(n=>n.textContent==='du gefällst mir.'));assert(nodes().some(n=>n.textContent==='mir gefällst du.'));assert(nodes().some(n=>n.textContent==='The remaining work text is to be handwritten by the artist.'));
+ f.module.render({host,content,projection:{...f.projection,words:actual.words}});assert(nodes().some(n=>n.textContent==='du gefällst mir.'));assert(nodes().some(n=>n.textContent==='mir gefällst du.'));assert(!nodes().some(n=>n.textContent==='The remaining work text is to be handwritten by the artist.'));
  console.log('Schattenseiten empty first row,49 identities/55 source slots, work-led row/work/return controls and bounded declaration / stable timeline / description containment PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});

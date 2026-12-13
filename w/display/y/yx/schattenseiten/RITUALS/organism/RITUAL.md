@@ -1,7 +1,7 @@
 ---
 name: schattenseiten
 description: "Independently rooted Schattenseiten site organism: own presentation, interaction and media readiness for source-admitted works, with its own local lifecycle membrane."
-version: "1.17"
+version: "1.18"
 ---
 
 # SCHATTENSEITEN — site-holon receptor
@@ -44,9 +44,17 @@ The comparison uses the declared animated WebP. With a compatible image decoder 
 
 The owner integration witness checks the public files, original projection, camera, media handoff, sheet addresses, input and frame behaviour. The bounded browser observations and their limits are recorded in the corresponding local HOME.
 
+## Stickerheft
+
+The address `heft` opens the book. `heft/2` through `heft/7` open the corresponding projection with its seven admitted cuts in source order. Returning from a projection goes back to its row. The book borrows the 49 photographs and six positive projections from the existing 512 tier. Thresholding and inversion belong to the book alone.
+
+The visitor can combine stickers, choose seven rotated details and use those details as stickers again. Only a visitor's own selections have measured positions. Tapping the source of a cut from a bound page restores its angle, position and polarity on that page.
+
+“da lassen.” saves a page and the recipes needed to redraw it in this browser under `schattenseiten.heft.1`. Two example pages are labelled separately. Other drafts and undo history last for the open reading. Pages can be cleared locally. Storage failures are visible. There is no submission, identity or link to a Crawlerbait being.
+
 ## Words
 
-The two source-authored German sentences stay German in every language, byte-for-byte as admitted: “du gefällst mir.” and “mir gefällst du.” They are shown separately as words of the work. The remaining handwritten work text is explicitly still the artist’s unwritten text, not a placeholder for a missing interface description.
+The two source-authored German sentences stay German in every language, byte-for-byte as admitted: “du gefällst mir.” and “mir gefällst du.” They are shown separately as words of the work. The exhibition and compass omit the handwritten placeholder. The optional account of the forest walk belongs to the interface.
 
 The bilingual visitor description is source-grounded curatorial/interface tissue: 49 images, three ranks, seven source rows, one set/light/chooser, photographed/cropped selections and three shuffles per later rank. The forest walk, the first seven images and the first 28 images retain their actual relationships. Title **gefallen, gefunden** and stable site name **Schattenseiten** remain distinct. No new artist statement or unpublished documentation is invented. Descriptions and interface follow the witness’s language and Display’s spelling/shadow material.
 

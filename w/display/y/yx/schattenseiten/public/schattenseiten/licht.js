@@ -56,7 +56,7 @@ export function SchattenLicht(model, source, prioritize) {
     const s = {key, img, views:new Set(), request:new AbortController(), pending:2, size:0, url:null};
     slots.set(key,s);
     load(s,64);
-    load(s,512);
+    s.ready = load(s,512);
     return s;
   }
 
@@ -88,5 +88,19 @@ export function SchattenLicht(model, source, prioritize) {
   }
 
   const tiles = model.tiles.map(t => ({...t, img:acquire(t.key).img}));
-  return {bind, tiles, destroy};
+  // The book needs all 55 full-size sources, in work order then row order.
+  // Wait for this sheet's existing requests, without fetching a second copy.
+  async function originals(signal) {
+    const keys = [...model.works.map(w => w.still),
+      ...model.tiles.filter(t => !t.work).map(t => t.key)];
+    return Promise.all(keys.map(async key => {
+      const slot = slots.get(key);
+      await slot.ready;
+      signal.throwIfAborted();
+      if (slot.size !== 512) throw new Error('Missing sheet image');
+      await slot.img.decode();
+      return slot.img;
+    }));
+  }
+  return {bind, tiles, destroy, originals};
 }

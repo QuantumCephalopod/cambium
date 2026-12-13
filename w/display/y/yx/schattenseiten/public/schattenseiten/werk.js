@@ -96,6 +96,7 @@ export function SchattenWerk(P, owner) {
   function route(raw) {
     const path = (typeof raw === 'string' ? raw : '').replace(/^#\/?/,'').split('/').filter(Boolean);
     const [id, mode] = path;
+    if (id === 'heft') return {page:'heft', projection:/^[2-7]$/.test(mode) ? Number(mode) : null};
     if (byId.has(id)) {
       const {w,index} = byId.get(id);
       const view = w.animation && ['bewegung','vergleich'].includes(mode) ? mode : 'bild';
@@ -127,6 +128,7 @@ export function SchattenWerk(P, owner) {
     switch (state.page) {
       case 'work': return state.mode === 'bild' ? 'reihe/' + state.row : state.work.id;
       case 'row': return state.mode !== 'paar' ? 'reihe/' + state.row : state.rank > 1 ? 'rang/' + state.rank : origin;
+      case 'heft': return state.projection ? 'reihe/' + state.projection : origin;
       case 'rank': return origin;
       default: return state.mode === 'raum' ? 'blatt' : null;
     }

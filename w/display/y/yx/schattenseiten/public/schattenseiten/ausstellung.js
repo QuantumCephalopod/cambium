@@ -53,14 +53,8 @@ export function mount(host, P, opts) {
   const workLabel = w => tr('Schatten ', 'Shadow ') + two(m.number(w.id));
   const arrangement = row => tr('Anordnung ', 'Arrangement ') + two(m.cluster(row));
   const rankName = r => ['',tr('Waldspaziergang','A forest walk'),tr('Die ersten sieben','The first seven'),tr('Die ersten 28','The first 28')][r];
-  const rankText = r => ['',
-    tr('Am 11. November 2023 wurden auf einem Waldspaziergang zum Schwarzenbergturm sieben Schatten ausgewählt, fotografiert und zugeschnitten.',
-       'On 11 November 2023, seven shadows were chosen, photographed and cropped on a walk through the forest to the Schwarzenbergturm.'),
-    tr('Die sieben Bilder vom Spaziergang kommen auf einen Overheadprojektor. Dreimal werden sie neu angeordnet. Aus jedem Schatten an der Wand werden sieben Ausschnitte gewählt.',
-       'The seven images from the walk go onto an overhead projector. They are rearranged three times. Seven sections are chosen from each shadow on the wall.'),
-    tr('Alle 28 Bilder aus den ersten vier Reihen kommen zusammen auf den Projektor. Wieder entstehen drei Anordnungen mit je sieben neuen Ausschnitten.',
-       'All 28 images from the first four rows go onto the projector together. Three more arrangements yield seven new images each.')
-  ][r];
+  const bookLabel = () => tr('Stickerheft','Sticker book');
+  const notebook = {};
   const workTitle = (w) => workLabel(w) + ' · ' + rowLabel(w.row) + ' · ' + w.id;
   const img = (key, alt='', priority=false) => '<img draggable="false" alt="' + esc(alt) + '" data-art="' + esc(key) + '"' + (priority ? ' data-focus' : '') + '>';
   function action(act, content, cls='', label='', attrs='') {
@@ -73,7 +67,7 @@ export function mount(host, P, opts) {
   const back = () => returnWork && state.page==='row' && state.mode==='paar'
     ? returnWork.id : m.back(state,origin);
   const expandLabel = () => document.fullscreenElement ? tr('Vollbild verlassen','Exit fullscreen') : tr('Vollbild','Fullscreen');
-  const pageTitle = () => state.work ? workLabel(state.work) : state.row ? rowLabel(state.row) : state.rank ? rankLabel(state.rank) : P.title;
+  const pageTitle = () => state.page==='heft' ? bookLabel() : state.work ? workLabel(state.work) : state.row ? rowLabel(state.row) : state.rank ? rankLabel(state.rank) : P.title;
   const overviewLabel = () => tr('Übersicht','Overview');
   function header() {
     const current = home() ? 'blatt' : origin;
@@ -99,13 +93,12 @@ export function mount(host, P, opts) {
   function intro() {
     return '<section class="intro side"><div class="title-block">'+
       '<h1 class="title" lang="de"><span>gefallen,</span> <em>gefunden</em></h1>'+
-      '<p class="lead">'+tr('Sieben Schatten werden zu Bildern. Auf dem Projektor werfen sie neue Schatten.',
-      'Seven shadows become images. On the projector, they cast new shadows.')+'</p></div>'+
+      '</div>'+
       '<nav class="stages" aria-label="'+tr('Die drei Ränge','The three ranks')+'">'+
         m.ranks.map(({rank:r,rows})=>link('rang/'+r,
         '<small>'+roman[r]+'</small><span>'+rankName(r)+'</span><span class="range">'+(r===1?tr('Reihe 01','Row 01'):tr('Reihen ','Rows ')+two(rows[0])+'–'+two(rows.at(-1)))+'</span>'+icon('up'),
         'stage','', ' data-rank="'+r+'"')).join('')+'</nav>'+
-      '<div class="entry-actions">'+link(m.works[0].id,'<span>'+tr('Einzeln ansehen','View one by one')+'</span>'+icon('right'),'primary')+
+      '<div class="entry-actions">'+link('heft',icon('book')+'<span>'+bookLabel()+'</span>','primary')+
       link('01004/vergleich',icon('compare')+'<span>'+tr('Foto & Bewegung','Still & motion')+'</span>','text-btn sample',tr('Foto und Bewegung von Schatten 04 vergleichen','Compare still and motion for shadow 04'))+'</div>'+
       '</section>';
   }
@@ -160,7 +153,7 @@ export function mount(host, P, opts) {
     const inputs = m.input(r);
     const rows = m.rank(r).rows;
     return '<section class="side interior">'+crumb()+
-      '<div class="details"><h1>'+rankName(r)+'</h1><p class="copy">'+rankText(r)+'</p></div>'+
+      '<div class="details"><h1>'+rankName(r)+'</h1></div>'+
       '<div class="family"><h2 class="micro">'+tr('Auf dem Projektor','On the projector')+
       '<span class="mono">'+inputs.length+tr(' Bilder',' images')+'</span></h2>'+thumbs(inputs,'inputs')+'</div>'+
       pager()+'</section>'+
@@ -178,14 +171,12 @@ export function mount(host, P, opts) {
     const forest = r===1;
     const list = m.siblings(row);
     const title = forest ? rankName(1) : arrangement(row);
-    const desc = forest ? rankText(1) :
-      tr('Positiv und Negativ zeigen dieselbe Anordnung der '+(r===2?'sieben':'28')+' Bilder auf dem Projektor. Aus ihrem Schatten stammen die sieben Ausschnitte dieser Reihe.',
-         'The positive and negative show the same arrangement of '+m.input(r).length+' images on the projector. The seven images in this row were taken from their shared shadow.');
     const left = '<section class="side interior">'+crumb()+
       '<div class="details"><div class="overline">'+rowLabel(row)+(forest?' <span>·</span> 11.11.2023':'')+
-      '</div><h1>'+title+'</h1><p class="copy">'+desc+'</p></div>'+
+      '</div><h1>'+title+'</h1></div>'+
       (forest?link('rang/2',tr('Weiter auf den Projektor','Onto the projector')+icon('right'),'arrow-link'):
       '<div class="family"><h2 class="micro">'+tr('Die sieben Ausschnitte','The seven selections')+'</h2>'+thumbs(list)+
+        link('heft/'+row,icon('book')+tr('Selbst finden','Find your own'),'arrow-link')+
         link('rang/'+r,icon('layers')+tr('Ausgangsbilder ansehen','See the source images'),'arrow-link')+'</div>')+
       pager()+'</section>';
     if(forest) return left+'<section class="forest-plate" aria-label="'+rowLabel(1)+'">'+list.map((w,i)=>
@@ -240,20 +231,29 @@ export function mount(host, P, opts) {
   }
   function about() {
     const paras = [
-      tr('Am 11. November 2023 beginnt die Arbeit auf einem Spaziergang zum Schwarzenbergturm. Im Wald werden sieben Schatten ausgewählt, fotografiert und zugeschnitten.',
-         'The work begins on a walk to the Schwarzenbergturm on 11 November 2023. Seven shadows are chosen in the forest, photographed and cropped.'),
-      tr('Die sieben Bilder liegen nun auf einem Overheadprojektor. Ein Licht wirft einen gemeinsamen Schatten an die Wand. Eine Person wählt darin sieben Ausschnitte. Sie werden fotografiert und zugeschnitten.',
-         'The seven images are placed on an overhead projector. A single light casts one shared shadow on a wall. One person chooses seven sections of that shadow. These are photographed and cropped.'),
-      tr('Drei Anordnungen ergeben so 21 neue Bilder. Die ersten sieben und diese 21 kommen zusammen zurück auf den Projektor. Aus drei weiteren Anordnungen entstehen die letzten 21 der 49 Schatten.',
-         'Three arrangements yield 21 new images. These join the first seven on the projector. Three more arrangements produce the final 21 of the 49 shadows.')
+      tr('Am 11. November 2023 gehen zwei Menschen durch den Wald zum Schwarzenbergturm. Philipp bittet seine Begleiterin, unterwegs sieben Dinge mitzunehmen, die ihr gefallen.',
+         'On 11 November 2023, two people walk through the woods to the Schwarzenbergturm. Philipp asks his companion to pick up seven things she likes along the way.'),
+      tr('Am Turm sind es sechs. Sie hat sich verzählt. Im Licht der Lampe wird ihr eigener Schatten zum siebten Bild.',
+         'At the tower there are six. She has miscounted. In the lamplight, her own shadow becomes the seventh image.'),
+      tr('Später legt Philipp die sieben Fotos auf einen Overheadprojektor. Jetzt ist er dran, sich sieben auszusuchen. Dreimal ordnet er die Bilder neu, dreimal sucht er sieben Ausschnitte. Dann noch einmal mit allen 28 Bildern.',
+         'Later, Philipp lays the seven photographs on an overhead projector. Now it’s his turn to choose seven. Three arrangements, seven selections from each. Then he does it again with all 28 images.'),
+      tr('In der Ausstellung gab es alle 49 Schatten als Sticker, in Schwarz und in Weiß. Dazu ein Heft.',
+         'In the exhibition, all 49 shadows came as stickers, in black and in white. And there was a book to stick them in.')
     ];
     return '<div class="overline">'+tr('Über die Arbeit','About the work')+'</div><h2 id="modal-title" lang="de">'+esc(P.title)+'</h2>'+
       paras.map(p=>'<p>'+p+'</p>').join('')+
-      '<section class="work-words"><h3 class="micro">'+tr('Worte der Arbeit','Words of the work')+'</h3>'+
-      '<div class="couplet" lang="de">'+P.words.slice(0,2).map(s=>'<p>'+esc(s)+'</p>').join('')+'</div>'+
-      '<p class="placeholder">'+esc(P.words[2][lang])+'</p></section>';
+      '<section class="work-words"><div class="couplet" lang="de">'+
+      P.words.slice(0,2).map(s=>'<p>'+esc(s)+'</p>').join('')+'</div>'+
+      link('heft',icon('book')+bookLabel(),'arrow-link')+'</section>';
   }
   function controls() {
+    if(state.page==='heft') return '<h2 id="modal-title">'+bookLabel()+'</h2><p>'+
+      tr('Zieh einen Sticker aufs Blatt oder tippe ihn an. Mit zwei Fingern oder den Reglern kannst du ihn drehen und vergrößern. Die Pfeiltasten verschieben ihn.',
+         'Drag a sticker onto the page or tap it. Use two fingers or the sliders to rotate and resize it. Arrow keys move it.')+'</p><p>'+
+      tr('Unter „finden“ kannst du dein Blatt, eine Seite im Heft oder eine Projektion von Philipp durchsuchen. Wähle sieben Ausschnitte und leg sie übereinander.',
+         'In “find”, explore your sheet, a book page or one of Philipp’s projections. Choose seven details and layer them together.')+'</p><p>'+
+      tr('„da lassen.“ speichert die Seite mit ihren Vorlagen in diesem Browser. Entwürfe verschwinden beim Schließen der Ausstellung.',
+         '“leave a page.” saves the page and its sources in this browser. Drafts disappear when you close the exhibition.')+'</p>';
     const keys = [
       ['← →',tr('Schatten oder Reihen durchblättern','Browse shadows or rows')],
       ['← ↑ ↓ →',tr('Auf dem Blatt wählen, im Raum drehen','Move on the sheet or rotate in space')],
@@ -435,11 +435,25 @@ export function mount(host, P, opts) {
     opts.changed(path);
     host.lang=lang;
     host.className='exhibition page-'+state.page+(large?' close-up':'')+(previous?.page===state.page?' within':'');
-    const body=home()?intro()+homePane():state.page==='rank'&&state.rank!==1?rankPage():state.work?workPage():rowPage();
+    const book = state.page==='heft';
+    const body=book ? '<section id="ss-heft" aria-label="'+bookLabel()+'">'+
+      '<p class="book-loading">'+tr('Das Heft öffnet sich …','Opening the book …')+'</p></section>' : home()?intro()+homePane():state.page==='rank'&&state.rank!==1?rankPage():state.work?workPage():rowPage();
     host.innerHTML=header()+'<main tabindex="-1" aria-label="'+esc(pageTitle())+'">'+body+'</main>'+footer()+
       '<dialog aria-labelledby="modal-title"></dialog><div class="visually-hidden" role="status" aria-live="polite"></div>';
     media.bind(host);
     bindView(previous);
+    if(book) {
+      const signal=viewEvents.signal, root=$('#ss-heft'), row=state.projection;
+      Promise.all([import('./heft.js'), media.originals(signal)]).then(([mod,images])=>{
+        if(!signal.aborted)mod.mountBook(root, {images, tr, signal, notebook,
+          row:previous?.page==='heft'?null:row, words:P.words, back:back()});
+      }).catch(error=>{
+        if(signal.aborted)return;
+        root.textContent=tr('Das Heft konnte nicht geladen werden. Öffne die Ausstellung erneut.',
+          'Could not load the book. Please reopen the exhibition.');
+        console.warn('Stickerheft',error);
+      });
+    }
     if(!first){
       restore(focus);
       const same = previous?.page===state.page;
@@ -454,6 +468,7 @@ export function mount(host, P, opts) {
     if(e.key==='Escape')return; // Display delegates to the owner's escape().
     if(!host.contains(target))return;
     if($('dialog')?.open || target.matches('input,textarea,select,canvas,[contenteditable=true]'))return;
+    if(state.page==='heft')return;
     const tile=target.closest('.tile');
     if(tile && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) {
       e.preventDefault();
