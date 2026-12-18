@@ -118,7 +118,7 @@ function render({host,content,projection,language,dependency,ui}){
   const s=current={language,urls:[]};
   const de=language==='de',member=name=>dependency(projection.package,name);
   content.innerHTML=`<section class="tet-lab" data-type-fold="off">
-    <div class="tet-bar"><strong>TET</strong><small>WASM · ab466203</small>
+    <div class="tet-bar"><strong>TET</strong><small>WASM · 81de1344</small>
     <button class="example">Kairos</button><label>${de?'Öffnen':'Open'}<input type="file" accept=".tet" hidden></label>
     <button class="save">${de?'Speichern':'Save'}</button>
     <button class="run" disabled>▶ Start</button></div>
