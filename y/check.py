@@ -157,7 +157,7 @@ def main():
     check("draggable=true" in fields and "inspectable=false" in fields,'shared field still conflates background drag with inspection')
     check('paletteSet' in fields,'generic field palette physiology is not reusable by identity-owned environment carriers')
     check('W.setGlobalTargets(globalTargets())' in runtime,'global navigator not synchronized from discovered mounts')
-    check('raw address already occupied' in holon and 'getRawOccupant' in holon,'raw-address exclusion primitive missing')
+    check('getRawOccupants' in holon and 'getRawOccupant:' in holon,'shared address lookup missing')
     check('W.orientation' in fields,'interlocutor backgrounds do not share global orientation')
     check("N.addressRecord(structure,raw.path)" in fields,'field points cannot inhabit exact recursive address cells')
     check('AXIS_SETTLE_EPS' in world and "dataset.latched='true'" in world,'exact settle-to-lock behavior missing')

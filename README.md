@@ -37,6 +37,7 @@ This README is a derived GitHub-facing projection of the living repository anato
 |---|---|---|
 | `ε` | Philosophy | `organism:philosophy` |
 | `w` | Papers | `organism:papers` |
+| `w` | TET | `organism:tet` |
 | `x` | Schattenseiten | `organism:schattenseiten` |
 | `y` | Crawlerbait | `organism:crawlerbait` |
 | `z` | Privacy policy | `organism:datenschutz` |

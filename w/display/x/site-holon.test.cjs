@@ -41,8 +41,11 @@ assert.equal(registry.getInterlocutor(papers.id).state.visits,1,'relocation pres
 
 const third=H.defineInterlocutor({id:'organism:third',localScope:'third'});registry.register(third);
 const papersBefore=registry.getMount(papers.id);
-assert.throws(()=>registry.mount(third.id,{scope:'main',address:'xyw'}),/raw address already occupied/,'exact raw address pile-up must be rejected before differentiation');
-assert.equal(registry.getMount(papers.id),papersBefore,'failed collision must not detach the existing occupant');
+registry.mount(third.id,'xyw');
+assert.deepEqual(registry.getRawOccupants('main','xyw'),[papers.id,third.id]);
+assert.equal(registry.getRawOccupant('main','xyw'),null);
+assert.equal(registry.getMount(papers.id),papersBefore);
+registry.unmount(third.id);
 assert.equal(registry.getRawOccupant('main','xyw'),papers.id,'raw occupancy must remain bound to the original site');
 registry.mount(third.id,{scope:'main',address:'xyww'});
 const many=registry.resolve('main','xyw',{width:1200,height:800});

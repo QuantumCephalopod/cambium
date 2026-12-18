@@ -3,7 +3,7 @@ name: navigation
 description: "Display-local navigation physiology: Population anatomy determines global site targets while Philosophy locally inspects the same recursive field."
 organism: display
 geometry: tetrahedral
-version: "3.34"
+version: "3.35"
 ---
 
 # NAVIGATION RITUAL — display local
@@ -128,7 +128,7 @@ The global minimap and x/y rails remain shared orientation controls. A fresh wit
 
 ## Raw address and quotient navigation
 
-Exact raw site addresses are unique occupancy slots. If pressure would add another direct site at the same raw address, that address must differentiate before admission.
+A raw address can have several residents. Keep their stable identities together in one global target. At each raw address the address-only link opens the first identity in sorted order. The resident links switch focus within the room. A link may append @ and a percent-encoded identity to select a resident directly. Refuse an identity outside the resolved locus. History restores the chosen identity. A switch between peers adds no level to structural ascent. This selection preserves composition across distinct quotient-coalesced addresses.
 
 Distinct raw genealogies may quotient-coalesce onto one locus; the navigator then opens their composed encounter at that locus.
 
@@ -226,7 +226,7 @@ Native pointer/touch, restoration and sibling/direct-jump witnesses pass within 
 
 ## Compression
 
-**The witness moves directly among site-holons physically present in Display Population. Philosophy may independently inspect the larger realized recursive field. Global targets come from the Population tree, exact raw addresses require unique occupancy, quotient-coalesced genealogies may compose, camera focus uses recursive cell centroids, and the persistent membrane closes on the actual chosen target. Site-local routes remain local and never silently become global navigation addresses.**
+**The witness moves directly among site-holons physically present in Display Population. Philosophy may independently inspect the larger realized recursive field. Global targets come from the Population tree, exact raw addresses may host several identities, quotient-coalesced genealogies may compose, camera focus uses recursive cell centroids, and the persistent membrane closes on the actual chosen target. Site-local routes remain local and never silently become global navigation addresses.**
 
 ## Particle-carried closure — 2026-10-27
 

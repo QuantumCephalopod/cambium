@@ -1,0 +1,15 @@
+.tet-lab{display:flex;flex-direction:column;gap:12px;padding:clamp(64px,12vh,130px) 26vw clamp(76px,15vh,170px) 5vw;font:var(--type-r0)/1.4 monospace;color:#e6efe7;pointer-events:auto}
+.tet-bar,.tet-lab .exports{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tet-lab strong{font:500 var(--type-rp1) var(--mono);letter-spacing:.1em}
+.tet-lab small,.tet-note{color:#abd2bd}
+.tet-lab small{margin-right:auto}
+.tet-lab :is(button,label,a){cursor:pointer;color:inherit;background:#182724;border:1px solid #536e65;font:inherit;border-radius:20px;padding:6px 12px;text-decoration:none}
+.tet-lab .run{background:#ffbc91;color:#202720}
+.tet-work{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:180px}
+.tet-lab textarea,.tet-lab aside{min-width:0;min-height:0;resize:none;overflow:auto;overscroll-behavior:contain;background:#081411e6;padding:14px;color:#cce9d9;border:1px solid #446056;border-radius:12px;font:var(--type-r0)/1.45 monospace}
+.tet-lab canvas{width:96px;image-rendering:pixelated;float:right}
+.tet-lab .exports{font-size:var(--type-rn1);margin-top:8px}
+.tet-lab pre{white-space:pre-wrap;overflow-wrap:anywhere;font:var(--type-rn1)/1.4 monospace;max-height:24vh;overflow:auto}
+@media(max-width:740px){.tet-lab{padding:4vh 27vw 27vh 4vw;font-size:var(--type-rn1);gap:6px}.tet-work{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;min-height:230px}.tet-lab small,.tet-lab strong,.tet-note{display:none}.tet-lab :is(button,label,a){padding:6px 8px}}
+@media(orientation:portrait){.tet-lab{padding:4vh 27vw 27vh 4vw}.tet-work{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr}.tet-bar{gap:4px}}
+.tet-lab :is(button,label):hover{border-color:#f6cbac}

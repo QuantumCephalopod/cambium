@@ -1,0 +1,38 @@
+{
+  "boundary": "LOCAL_BODY_ONLY",
+  "constitution": null,
+  "home": {
+    "changed_scope": [
+      "site.json",
+      "projection.json",
+      "ui-grid.json",
+      "render.js",
+      "style.css",
+      "RITUALS/organism/RITUAL.md",
+      "test-browser.py",
+      "witness.lock.json"
+    ],
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Browser editor loads the pinned TET probe on demand. The worker terminates on departure. Draft stays in memory across peer visits."
+  },
+  "observed_at_utc": "2026-12-18T12:15:20.652075Z",
+  "owner": "organism:tet",
+  "phenotype": null,
+  "reflected_home_event": "tet-shared-w-20261218",
+  "rituals": [
+    {
+      "path": "RITUALS/organism/RITUAL.md",
+      "sha256": "4eaf00f74d0de3eded862872e2248a73a441d64b79bb4e92469eecc98fd633b0"
+    }
+  ],
+  "shell": {
+    "feed": "_feed/current.json",
+    "root_history": "_root",
+    "stomach_direct": [],
+    "waste_direct_count": 0
+  },
+  "substrate_witness": {
+    "kind": "git",
+    "source_revision": "a0e0c4c192d7013855fe07bbac7a4ca07ec5bbfc"
+  }
+}

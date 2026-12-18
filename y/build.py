@@ -129,6 +129,17 @@ def display_dependencies():
             version=meta.get('version')
             if not isinstance(version,str) or not version.strip():
                 raise ValueError(f'{witness.relative_to(ROOT)} dependency {identity} lacks version')
+            # A package may pin its complete public byte set. Refuse extra files
+            # as well as missing or changed members before publishing anything.
+            if isinstance(meta.get('sha256'), dict):
+                actual={}
+                for item in child.rglob('*'):
+                    if item.is_symlink():
+                        raise ValueError(f'Link in pinned dependency {identity}')
+                    if item.is_file() and item != witness:
+                        actual[item.relative_to(child).as_posix()]=sha256(item.read_bytes()).hexdigest()
+                if actual != meta['sha256']:
+                    raise ValueError(f'Package integrity mismatch for {identity} {version}')
             found[identity]={
                 'identity':identity,
                 'version':version,
@@ -272,8 +283,8 @@ def _population_site_files():
             direct = sorted(p / 'site.json' for p in child.iterdir()
                             if p.is_dir() and p.name not in LIFECYCLE_ROLES
                             and (p / 'site.json').is_file())
-            if len(direct) != 1:
-                raise ValueError(f'{child.relative_to(ROOT)}: address folder must contain exactly one direct site-holon')
+            if not direct:
+                raise ValueError(f'{child.relative_to(ROOT)}: address folder must contain at least one direct site-holon')
             site_files.extend(direct)
             continue
         raise ValueError(f'{child.relative_to(ROOT)}: Population contains a non-holon/non-address directory')
@@ -366,7 +377,7 @@ def derive_site_projection(identity=None):
 
 def _site_manifests():
     found = []
-    ids, addresses = set(), set()
+    ids = set()
     site_files = _population_site_files()
     for site_file in site_files:
         site_dir = site_file.parent
@@ -376,9 +387,7 @@ def _site_manifests():
         data = _validate_site_manifest(site_dir, json.loads(site_file.read_text(encoding='utf-8')))
         if data['id'] in ids:
             raise ValueError(f'duplicate site identity: {data["id"]}')
-        if address in addresses:
-            raise ValueError(f'exact raw site address already occupied: {address or "ε"}; differentiate before admitting another holon')
-        ids.add(data['id']); addresses.add(address)
+        ids.add(data["id"])
         found.append({**data, 'address': address, 'physical_address': physical, 'site_dir': site_dir})
     if len([site for site in found if site['address'] == '']) != 1:
         raise ValueError('Display site-space must contain exactly one overview site-holon')

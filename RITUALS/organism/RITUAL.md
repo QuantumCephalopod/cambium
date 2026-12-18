@@ -1,7 +1,7 @@
 ---
 name: cambium
 description: "Local ritual receptor for the cambium website organism: preserve its host phenotype, differentiated Display child organ, lifecycle shell, publication membrane, and substrate-invariant HOME/_feed dance."
-version: "1.23"
+version: "1.24"
 ---
 
 # CAMBIUM ORGANISM RITUAL — local root
@@ -89,7 +89,7 @@ Display `y / Population` is itself a membrane into global page-organism site-spa
 
 `display:y ⟦ site-space:ε ⟧`
 
-Autonomous site-holon bodies physically planted under this Population tree determine global encounter addresses. Current population: Philosophy at site-space overview, Crawlerbait at `y`, Schattenseiten at `x`, Papers at `w`, Datenschutz at `z`, and Impressum at the quotient midpoint `xz`. The Population tree remains the authority; this list only orients re-entry. A mounted site's identity or situated purpose does not name its host's semantic cell. Current host-field expression is derived from the overview organism's own phenotype; do not preserve obsolete field nouns as global mount truth.
+Autonomous site-holon bodies physically planted under this Population tree determine global encounter addresses. Current population: Philosophy at site-space overview, Crawlerbait at `y`, Schattenseiten at `x`, Papers and TET together in `w`, Datenschutz at `z`, and Impressum at the quotient midpoint `xz`. The Population tree remains the authority; this list only orients re-entry. A mounted site's identity or situated purpose does not name its host's semantic cell. Current host-field expression is derived from the overview organism's own phenotype; do not preserve obsolete field nouns as global mount truth.
 
 Host continuity/orientation/renewal remain host interfaces across the Display boundary; they do not become Display child vertices merely because similar functional relations recur locally.
 
@@ -114,7 +114,7 @@ python3 y/site-public.py --artifact _site --check
 
 `.github/workflows/pages.yml` is substrate circulation only. The build derives the public Display registry from living Population anatomy and any optional site-owned static apertures from their local bodies. Only the canonical organization repository may deploy Pages.
 
-Population discovery reads only admitted mount positions: direct overview bodies and direct bodies inside absolute address folders. Address words may have arbitrary realized recursive length; this carrier's folder depth is not a semantic rank limit. Recognition stops at each site's `site.json` membrane. Its local descendants and lifecycle archives cannot become enclosing Population mounts. The four lifecycle roles are not mount positions, including when present at a Population container; other malformed mount directories, empty address slots and exact raw pile-up remain refused. The enclosing build validates the admitted site's public contract, without searching its owned interior for more global sites.
+Population discovery reads only admitted mount positions: direct overview bodies and direct bodies inside absolute address folders. Address words may have arbitrary realized recursive length; this carrier's folder depth is not a semantic rank limit. Recognition stops at each site's `site.json` membrane. Its local descendants and lifecycle archives cannot become enclosing Population mounts. The four lifecycle roles are not mount positions, including when present at a Population container; other malformed mount directories, empty address folders and duplicate identities remain refused. Several distinct bodies may inhabit one address. The overview keeps its single entry role. The enclosing build validates the admitted site's public contract, without searching its owned interior for more global sites.
 
 ### Source-owned build meaning
 
