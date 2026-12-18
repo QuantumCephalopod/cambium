@@ -1,0 +1,619 @@
+{
+  "captured_at": "2026-12-18T12:56:56Z",
+  "functional_provider_fields": [
+    "datetime",
+    "clientIP",
+    "userAgent",
+    "clientRequestPath",
+    "clientRequestHTTPMethodName",
+    "edgeResponseStatus"
+  ],
+  "never_captured_fields": [
+    "clientRequestQuery"
+  ],
+  "phenotype_by_being": {
+    "16634033943a132b465e204f": {
+      "genome": "edaf1af1d434d735aba53d90383a77fc96305438905503464626f419375c25ab",
+      "samples": 8
+    },
+    "3fdb287e416db9dbc0989c5d": {
+      "genome": "94726c1cca5d725065ecd1ad53aa40521488e9c26b8c6e24f61cb15b822fa411",
+      "samples": 4
+    },
+    "562493406d5de109d249670c": {
+      "genome": "df8d5e3782ccae86f7c2a9fc26fc036a1aea3cace7facc02cef5e125d84f176a",
+      "samples": 4
+    },
+    "6b79ee68b0644ab2969a9678": {
+      "genome": "9daae4809f95f22c43a688f1b34b76daea18220377d30d370671d68b4c858e6e",
+      "samples": 184
+    },
+    "9ead93323fc0556d2dc4e344": {
+      "genome": "886a6e10fda9ab6e41fd59c4166eeaf7e39100021e48c9d12c34e39e8111f67f",
+      "samples": 4
+    },
+    "b6dc8196e3375b54056bdbbf": {
+      "genome": "f05322538a60529982536db01f51a07c61277c750596ff9a3821bc50c411607a",
+      "samples": 4
+    }
+  },
+  "phenotype_field_shards": [
+    [
+      "apiGatewayMatchedEndpoint",
+      "apiGatewayMatchedHost",
+      "cacheStatus",
+      "clientASNDescription",
+      "clientAsn",
+      "clientAsnDescription",
+      "clientCountryName",
+      "clientDeviceType",
+      "clientIp",
+      "clientRequestHTTPHost",
+      "clientRequestHTTPProtocol",
+      "clientRequestHttpHost",
+      "clientRequestHttpMethodName",
+      "clientRequestProtocol",
+      "clientRequestScheme",
+      "clientSSLProtocol",
+      "clientSslProtocol",
+      "clientTlsKeyExchangeGroup"
+    ],
+    [
+      "date",
+      "datetimeFifteenMinutes",
+      "datetimeFiveMinutes",
+      "datetimeHour",
+      "datetimeMinute",
+      "edgeResponseContentTypeMatched",
+      "edgeResponseContentTypeMatchedByWildcard",
+      "edgeResponseContentTypeName",
+      "firewallForAiAnyPiiCategory",
+      "firewallForAiCustomTopicCategoriesScoresMin",
+      "firewallForAiCustomTopicCategories_score",
+      "firewallForAiCustomTopicCategories_topicLabel",
+      "firewallForAiInjectionScore",
+      "firewallForAiPiiCategories",
+      "firewallForAiUnsafeTopicCategories",
+      "httpApplicationVersion",
+      "leakedCredentialCheckResult",
+      "originResponseDurationMs"
+    ],
+    [
+      "originResponseHeaderReceiveDurationMs",
+      "originResponseStatus",
+      "originTcpHandshakeDurationMs",
+      "originTlsHandshakeDurationMs",
+      "originTlsKeyExchangeGroup",
+      "payPerCrawlStatus",
+      "productMatches_product",
+      "productMatches_ruleIds",
+      "productMatches_rulesetId",
+      "productMatches_rulesetVersion",
+      "rayName",
+      "requestSource",
+      "rulesMetadata_metadataKey",
+      "rulesMetadata_metadataValue",
+      "rulesMetadata_ruleId",
+      "schemaValidationLearnedOutcome",
+      "schemaValidationLearnedViolations_errorClass",
+      "schemaValidationLearnedViolations_errorDetail"
+    ],
+    [
+      "schemaValidationLearnedViolations_location",
+      "schemaValidationLearnedViolations_target",
+      "schemaValidationUploadedOutcome",
+      "schemaValidationUploadedViolations_errorClass",
+      "schemaValidationUploadedViolations_errorDetail",
+      "schemaValidationUploadedViolations_location",
+      "schemaValidationUploadedViolations_target",
+      "securityAction",
+      "securitySource",
+      "sessionIdHash",
+      "userAgentBrowser",
+      "userAgentOS",
+      "userAgentOs",
+      "verifiedBotCategory",
+      "webAssetsLabelsManaged",
+      "webAssetsOperationId",
+      "zoneVersion"
+    ]
+  ],
+  "private_recognition_fields": [
+    "clientIP",
+    "userAgent"
+  ],
+  "provider_advertised_fields": [
+    "apiGatewayMatchedEndpoint",
+    "apiGatewayMatchedHost",
+    "cacheStatus",
+    "clientASNDescription",
+    "clientAsn",
+    "clientAsnDescription",
+    "clientCountryName",
+    "clientDeviceType",
+    "clientIP",
+    "clientIp",
+    "clientRequestHTTPHost",
+    "clientRequestHTTPMethodName",
+    "clientRequestHTTPProtocol",
+    "clientRequestHttpHost",
+    "clientRequestHttpMethodName",
+    "clientRequestPath",
+    "clientRequestProtocol",
+    "clientRequestQuery",
+    "clientRequestScheme",
+    "clientSSLProtocol",
+    "clientSslProtocol",
+    "clientTlsKeyExchangeGroup",
+    "date",
+    "datetime",
+    "datetimeFifteenMinutes",
+    "datetimeFiveMinutes",
+    "datetimeHour",
+    "datetimeMinute",
+    "edgeResponseContentTypeMatched",
+    "edgeResponseContentTypeMatchedByWildcard",
+    "edgeResponseContentTypeName",
+    "edgeResponseStatus",
+    "firewallForAiAnyPiiCategory",
+    "firewallForAiCustomTopicCategoriesScoresMin",
+    "firewallForAiCustomTopicCategories_score",
+    "firewallForAiCustomTopicCategories_topicLabel",
+    "firewallForAiInjectionScore",
+    "firewallForAiPiiCategories",
+    "firewallForAiUnsafeTopicCategories",
+    "httpApplicationVersion",
+    "leakedCredentialCheckResult",
+    "originResponseDurationMs",
+    "originResponseHeaderReceiveDurationMs",
+    "originResponseStatus",
+    "originTcpHandshakeDurationMs",
+    "originTlsHandshakeDurationMs",
+    "originTlsKeyExchangeGroup",
+    "payPerCrawlStatus",
+    "productMatches_product",
+    "productMatches_ruleIds",
+    "productMatches_rulesetId",
+    "productMatches_rulesetVersion",
+    "rayName",
+    "requestSource",
+    "rulesMetadata_metadataKey",
+    "rulesMetadata_metadataValue",
+    "rulesMetadata_ruleId",
+    "schemaValidationLearnedOutcome",
+    "schemaValidationLearnedViolations_errorClass",
+    "schemaValidationLearnedViolations_errorDetail",
+    "schemaValidationLearnedViolations_location",
+    "schemaValidationLearnedViolations_target",
+    "schemaValidationUploadedOutcome",
+    "schemaValidationUploadedViolations_errorClass",
+    "schemaValidationUploadedViolations_errorDetail",
+    "schemaValidationUploadedViolations_location",
+    "schemaValidationUploadedViolations_target",
+    "securityAction",
+    "securitySource",
+    "sessionIdHash",
+    "userAgent",
+    "userAgentBrowser",
+    "userAgentOS",
+    "userAgentOs",
+    "verifiedBotCategory",
+    "webAssetsLabelsManaged",
+    "webAssetsOperationId",
+    "zoneVersion"
+  ],
+  "public_record_fields": [
+    "datetime",
+    "beingId",
+    "clientRequestPath",
+    "clientRequestHTTPMethodName",
+    "edgeResponseStatus"
+  ],
+  "publication_transform": {
+    "beingId": {
+      "exact_user_agent_persisted": false,
+      "key_epoch": "v1",
+      "key_fingerprint": "b353473d45ad5614",
+      "literal_client_ip_persisted": false,
+      "network_pseudonym_persisted": false,
+      "scheme": "sha256(HMAC-SHA256(clientIP) || exact userAgent)"
+    },
+    "clientRequestPath": {
+      "domain": "crawlerbait:path:v1",
+      "key_epoch": "v1",
+      "offered_public_paths_literal": true,
+      "offered_resolution": "crawlerbait-owned-public-surface-v1",
+      "raw_unoffered_path_persisted": false,
+      "scheme": "literal offered path else HMAC-SHA256 opaque Bait path"
+    },
+    "phenotype": {
+      "domain": "crawlerbait:phenotype:v1",
+      "raw_provider_values_persisted": false,
+      "scheme": "keyed irreversible field-interference"
+    }
+  },
+  "published_response": {
+    "data": {
+      "viewer": {
+        "zones": [
+          {
+            "records": [
+              {
+                "beingId": "16634033943a132b465e204f",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ecc06a945fc90ea6de0d89bb",
+                "datetime": "2026-12-18T12:23:37Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "9ead93323fc0556d2dc4e344",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ecc06a945fc90ea6de0d89bb",
+                "datetime": "2026-12-18T12:29:04Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ecc06a945fc90ea6de0d89bb",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/29e773bb84a89dfdad392a8f",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/8090eb4ac332423251067ed7",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/0335046f38225198a585e518",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "16634033943a132b465e204f",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ecc06a945fc90ea6de0d89bb",
+                "datetime": "2026-12-18T12:23:34Z",
+                "edgeResponseStatus": 301
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ca93b7acb48a3fbfb239b5d4",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/769ae90de0ef2603b39e1e08",
+                "datetime": "2026-12-18T12:46:13Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/818f62bc8592c5db70d8ebd9",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/f112d11cf9ffe6892c835b83",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/3e6e068858878671a1d47c08",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/d2264e92b3dc03ae3c63c85a",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/d7788ee391815e7e0e3bfc3e",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/622c2f99c192538602cb5729",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/eb2cba63ae0add9746b5c9bd",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ba0d5b47ff815787277feb03",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/58f2173eeed63c5dfd4afeaa",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/cf70077ef33e7bc73744c983",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/3ae5bebf0105dc7e7d88d211",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/13adefcf8f516958b044418a",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/55072531716eebc194a1170f",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/dfc4aea133be98017d20a89c",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/fb4b09290326317d36e50340",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/1511e5b3a35da07c2633dfbc",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/740b8c361935d92f172996bd",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/c4b7b1415acac48c6b6acfd0",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/3957507a8426503c9a5fe157",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/4149e361acdf0e0d18714f3f",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/178b23c16fa1b90f9c44c0ec",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "3fdb287e416db9dbc0989c5d",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/d212e0e00d7eda726279a73c",
+                "datetime": "2026-12-18T12:36:42Z",
+                "edgeResponseStatus": 404
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/44bed0ff1fa98521ed75e3f9",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "b6dc8196e3375b54056bdbbf",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ecc06a945fc90ea6de0d89bb",
+                "datetime": "2026-12-18T12:34:58Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "562493406d5de109d249670c",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/ecc06a945fc90ea6de0d89bb",
+                "datetime": "2026-12-18T12:34:42Z",
+                "edgeResponseStatus": 522
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/801523766a9d0ba152d93145",
+                "datetime": "2026-12-18T12:46:29Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/5f7c7fd9c47afd860b447f52",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/768e59bd4ab707eea56b6aca",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/f2e4595622bbb2095c09a0e2",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/0ca9e9b193343e05bd8f44b5",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/93aaed1dc26fef2182f83465",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/8a25e260e5abe116bd0bab61",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/14d245ff94772a5dc0aa4e0b",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/e9b42fef9031f33af9aa3119",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/7d5d87779602c3d4634d6796",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/0019ba87a941ab23c9f26de3",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/c27e8ebac9adbb25474d6871",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/b9bb16165a7138a897194a9a",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/5f3b7f12db559a29f16bb05d",
+                "datetime": "2026-12-18T12:46:12Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/c6af79a6b3799418a8220b4e",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/d4ce51db9de7c1ccd0766a2f",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/00aa25c0ff5b6f622b29e0ac",
+                "datetime": "2026-12-18T12:46:14Z",
+                "edgeResponseStatus": 200
+              },
+              {
+                "beingId": "6b79ee68b0644ab2969a9678",
+                "clientRequestHTTPMethodName": "GET",
+                "clientRequestPath": "/~/0fedf5397691376c3d7fb636",
+                "datetime": "2026-12-18T12:46:44Z",
+                "edgeResponseStatus": 200
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "semantic_filters": [],
+  "source": "cloudflare:httpRequestsAdaptive",
+  "transport_filter": "datetime range only",
+  "version": 5,
+  "window": {
+    "end": "2026-12-18T12:46:56Z",
+    "start": "2026-12-18T12:21:05Z"
+  }
+}
