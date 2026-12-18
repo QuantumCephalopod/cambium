@@ -52,7 +52,7 @@ def basic_acceptance():
                 target.parent.mkdir()
                 old_parent = source.parent
                 shutil.move(source, target)
-                old_parent.rmdir()
+                if not any(old_parent.iterdir()): old_parent.rmdir()
 
                 relocated = site_by_id(build.discover_sites(), identity)
                 assert relocated['address'] == address
@@ -93,7 +93,7 @@ def complete_acceptance():
         target.parent.mkdir()
         old_parent = original['site_dir'].parent
         shutil.move(original['site_dir'], target)
-        old_parent.rmdir()
+        if not any(old_parent.iterdir()): old_parent.rmdir()
         # No knowledge of either current owner's schema is needed for admission.
         occupied = {s['address'] for s in candidate.discover_sites()}
         extra_address = next('yyyy' + g for g in 'wxzy' if 'yyyy' + g not in occupied)

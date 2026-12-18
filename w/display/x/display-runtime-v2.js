@@ -190,7 +190,7 @@ function structuralStack(ids,frames=[]){
   for(let i=frames.length-1;i>=0;i--){
     const p=frames[i];if(!p||!Array.isArray(p.activeIds)||p.activeIds.some(id=>seen.has(id)))break;
     const r=resolveGlobal(p.activeAddress||'');
-    if(!sameIds(r.interlocutors.map(x=>x.interlocutorId),p.activeIds))break;
+    if(!p.activeIds.every(id=>r.interlocutors.some(x=>x.interlocutorId===id)))break;
     const offered=new Set(p.activeIds.flatMap(id=>floatingBodies(id).map(b=>b.id)));
     if(!children.every(id=>offered.has(id)))break;
     result.unshift({activeIds:[...p.activeIds],activeAddress:p.activeAddress||'',localView:typeof p.localView==='string'?p.localView:''});
@@ -287,6 +287,7 @@ function render(path=W.view,{retainPrior=false,requireReady=false}={}){
   if(retainPrior)for(const id of surfaces.keys())if(!activeIds.includes(id))resetSurface(id);
   for(const id of activeIds)if(!renderedIds.has(id))fieldById.get(id)?.arriveFrom(null);
   renderedIds=new Set(activeIds);
+  syncResidents();
   composition();syncMembraneGrid();Safe.refresh();for(const ui of uiById.values())ui.refresh();
   handoffStatus();
   document.documentElement.dataset.scope=GLOBAL_SCOPE;
@@ -295,9 +296,61 @@ function render(path=W.view,{retainPrior=false,requireReady=false}={}){
 /* The address hash is an input as well as a witness: a typed, linked or restored
  * #scope:address moves the global encounter there. A hash of another form
  * (a skip link, a foreign anchor) is not an address and is left alone. */
-function hashFor(address){return '#'+encodeURIComponent(GLOBAL_SCOPE)+':'+encodeURIComponent(address||'overview')}
-function hashAddress(hash){const m=/^#([^:]*):(.*)$/.exec(hash||'');if(!m)return null;let scope,address;try{scope=decodeURIComponent(m[1]);address=decodeURIComponent(m[2])}catch(_){return null}return scope===GLOBAL_SCOPE?(address==='overview'?'':address):null}
-/* mode: true pushes a new entry; 'replace' gives the current entry (one the witness made by hand) its state. */
+// Keep one view per raw address, including when distinct addresses share a locus.
+function residents(address){
+  return registry.getRawOccupants(GLOBAL_SCOPE,address).slice().sort();
+}
+function focused(path,id=null){
+  if(!/^[wxyz]*$/.test(path))return null;
+  const room=resolveGlobal(path);
+  const target=id && room.interlocutors.find(x=>x.interlocutorId===id);
+  if(id && (!target || target.mount.rawAddress!==path))return null;
+  const interlocutors=room.interlocutors.filter(x=>{
+    const raw=x.mount.rawAddress;
+    return x.interlocutorId===(target?.mount.rawAddress===raw?id:residents(raw)[0]);
+  });
+  return {...room,interlocutors};
+}
+function hashFor(address,ids=activeIds){
+  const base='#'+encodeURIComponent(GLOBAL_SCOPE)+':'+encodeURIComponent(address||'overview');
+  const chosen=ids.find(id=>{
+    const raw=registry.getMount(id)?.rawAddress;
+    return raw!==undefined && residents(raw)[0]!==id;
+  });
+  return chosen ? base+'@'+encodeURIComponent(chosen) : base;
+}
+function hashTarget(hash){
+  const m=/^#([^:]*):([^@]*)(?:@(.+))?$/.exec(hash||'');
+  if(!m)return null;
+  try{
+    if(decodeURIComponent(m[1])!==GLOBAL_SCOPE)return null;
+    const raw=decodeURIComponent(m[2]);
+    return {path:raw==='overview'?'':raw,id:m[3]?decodeURIComponent(m[3]):null};
+  }catch(_){return null}
+}
+function syncResidents(){
+  const nav=document.getElementById('display-residents');
+  if(!nav)return;
+  nav.replaceChildren();
+  nav.setAttribute('aria-label',W.language==='de'?'Am selben Ort':'At this address');
+  for(const current of activeIds){
+    const raw=registry.getMount(current)?.rawAddress;
+    const ids=residents(raw);
+    if(ids.length<2)continue;
+    for(const id of ids){
+      const a=document.createElement('a');
+      a.textContent=siteTitle(id);a.href=hashFor(raw,[id]);a.dataset.resident=id;
+      if(current===id)a.setAttribute('aria-current','page');
+      a.addEventListener('click',e=>{
+        if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+        e.preventDefault();
+        navigateGlobal(raw,true,{x:e.clientX,y:e.clientY},stack,null,id);
+      });
+      nav.append(a);
+    }
+  }
+  nav.hidden=!nav.childElementCount;
+}
 function writeHistory(mode){if(mode&&!restoring)history[mode==='replace'?'replaceState':'pushState'](snap(),'',hashFor(activeAddress))}
 function setLocalView(path='',source='restore'){if(path)W.inspect(path,source);else W.clearInspection(source);render(W.view)}
 /* Detail data is only one readiness boundary. Paint the candidate under the
@@ -350,8 +403,8 @@ function feedWound(error){
   stateEl.textContent=(error?.code==='RENDER_UNAVAILABLE'?'ENCOUNTER UNAVAILABLE':'FEED UNAVAILABLE')+' · RETRY THE ENCOUNTER';
   writeHistory('replace');
 }
-function navigateGlobal(path,push=true,origin=null,parents=[],contact=null){
-  const r=resolveGlobal(path);if(!r.interlocutors.length)return false;
+function navigateGlobal(path,push=true,origin=null,parents=[],contact=null,id=null){
+  const r=focused(path,id||contact?.id);if(!r?.interlocutors.length)return false;
   const ids=r.interlocutors.map(x=>x.interlocutorId);
   if(fold.busy)return false;
   const token=nextHandoff();
@@ -405,7 +458,7 @@ function isAscentPoint(x,y){
   return x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom;
 }
 addEventListener('sss:view',e=>{if(installingEncounter||e.detail.scopeId!==GLOBAL_SCOPE)return;render(e.detail.path||'')});
-addEventListener('sss:global-navigate',e=>{if(e.detail?.scopeId!==GLOBAL_SCOPE)return;navigateGlobal(e.detail.path??'',true,e.detail.origin||null)});
+addEventListener('sss:global-navigate',e=>{if(e.detail?.scopeId!==GLOBAL_SCOPE)return;navigateGlobal(e.detail.path??'',true,e.detail.origin||null,[],null,e.detail.residentId)});
 /* Ascent past a site's own root continues through the membrane: the same
  * gesture returns to the container the witness came through. */
 addEventListener('sss:enter-body',e=>{const d=e.detail||{};if(!d.id||!activeIds.includes(d.from)||!floatingBodies(d.from).some(b=>b.id===d.id))return;const m=registry.getMount(d.id);if(m&&m.scope===GLOBAL_SCOPE)navigateGlobal(m.rawAddress,true,d.origin||null,[...stack,{activeIds:[...activeIds],activeAddress,localView:W.view}],{from:d.from,id:d.id})});
@@ -430,13 +483,20 @@ addEventListener('sss:activity',e=>{if(e.detail)receiveActivity(e.detail)});
 /* A stored visit carries body identities as well as their former address.
  * Reacquire the current mount before restoring an identity after relocation. */
 function historyAddress(ids,prior){
-  const matches=path=>sameIds(resolveGlobal(path).interlocutors.map(x=>x.interlocutorId),ids);
+  const matches=path=>{
+    const members=resolveGlobal(path).interlocutors;
+    const raw=new Set(members.map(x=>x.mount.rawAddress));
+    return ids.length===raw.size && ids.every(id=>members.some(x=>x.interlocutorId===id)&&raw.delete(registry.getMount(id).rawAddress));
+  };
   if(matches(prior))return prior;
   for(const id of ids){const m=registry.getMount(id);if(m?.scope===GLOBAL_SCOPE&&matches(m.rawAddress))return m.rawAddress}
   throw new Error('stored encounter no longer has a matching mounted body');
 }
 /* An unresolvable address is answered by restoring the truthful current hash. */
-function followHash(){const address=hashAddress(location.hash);if(address===null)return;if(!navigateGlobal(address,'replace',{x:innerWidth/2,y:innerHeight/2}))writeHistory('replace')}
+function followHash(target=hashTarget(location.hash)){
+  if(!target)return;
+  if(!navigateGlobal(target.path,'replace',{x:innerWidth/2,y:innerHeight/2},[],null,target.id))writeHistory('replace')
+}
 addEventListener('popstate',e=>{
   if(!e.state){followHash();return}
   const desired=e.state,ids=desired.activeIds||[...ROOT_IDS],token=nextHandoff();
@@ -454,11 +514,11 @@ addEventListener('popstate',e=>{
   else restore();
 });
 /* Fallback for a substrate that changes the fragment without popstate; history traversal has already restored by the time it fires. */
-addEventListener('hashchange',()=>{const address=hashAddress(location.hash);if(address!==null&&address!==activeAddress&&!fold.busy)followHash()});
-const arrival=hashAddress(globalThis.location?.hash);
+addEventListener('hashchange',()=>{if(location.hash!==hashFor(activeAddress)&&!fold.busy)followHash()});
+const arrival=hashTarget(globalThis.location?.hash);
 Safe.start();W.setScope({id:GLOBAL_SCOPE,projection:GLOBAL_PROJECTION});syncGlobalNavigator();history.replaceState(snap(),'',hashFor(''));render('');
 /* Arriving at #scope:address enters that encounter directly; overview stays beneath it, so ascent and Escape return there. */
-if(arrival){const r=resolveGlobal(arrival);if(r.interlocutors.length)navigateGlobal(arrival,'replace')}
+if(arrival?.path)followHash(arrival)
 function remount(id,scope,address){const relation=registry.mount(id,{scope,address});if(activeIds.length===1&&activeIds[0]===id&&scope===GLOBAL_SCOPE)activeAddress=relation.rawAddress;syncGlobalNavigator();render(W.view);return relation}
 globalThis.SSSDisplayRuntime=Object.freeze({registry,activity,receiveActivity,navigateGlobal,resolveGlobal,isAscentPoint,resolve:(scope,path)=>registry.resolve(scope,path,{width:innerWidth,height:innerHeight}),dependency,remount,get state(){return snap()},get fields(){return fieldById},get ui(){return uiById},get pendingEncounter(){return hasPendingEncounter()},get hasLocalEscape(){return canLocalEscape()},get pendingFeeds(){return detailHandoff.pending()},get globalScope(){return GLOBAL_SCOPE},get globalTargets(){return globalTargets()},get rootIds(){return [...ROOT_IDS]}});
 })();

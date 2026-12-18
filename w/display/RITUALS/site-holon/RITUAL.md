@@ -3,7 +3,7 @@ name: site-holon
 description: "Rank-invariant Display primitive for autonomous page-organism bodies physically addressed inside Population while identity remains independent of placement."
 organism: display
 geometry: tetrahedral
-version: "3.44"
+version: "3.45"
 ---
 
 # SITE-HOLON RITUAL — display local
@@ -37,6 +37,7 @@ Current first bodies:
 - `w/display/y/yy/crawlerbait/` -> `organism:crawlerbait @ y`;
 - `w/display/y/yx/schattenseiten/` -> `organism:schattenseiten @ x`;
 - `w/display/y/yw/papers/` -> `organism:papers @ w`;
+- `w/display/y/yw/tet/` -> `organism:tet @ w`;
 - `w/display/y/yz/datenschutz/` -> `organism:datenschutz @ z`;
 - `w/display/y/yxz/impressum/` -> `organism:impressum @ xz`.
 
@@ -184,11 +185,11 @@ Killer witness:
 
 `display/y/yw/papers/ -> display/y/yz/papers/`
 
-must change Papers global site address `y -> z` on rebuild with zero Papers-internal edits.
+must change Papers global site address `w -> z` on rebuild with zero Papers-internal edits.
 
 ## Exact raw occupancy versus quotient coalescence
 
-One exact raw site address may contain only one direct site-holon. Attempted raw pile-up is rejected before mutating the existing mount; pressure must differentiate that address first.
+Each direct body in a realized address folder holds its own site.json and stable identity. Discovery admits every such body, rejecting duplicate identities. Removing or moving a resident preserves the others. A singular lookup returns no choice when ambiguous. Resolve the resident set and select by identity. Display owns the decision to differentiate when local capacity is exhausted.
 
 Distinct raw addresses may still quotient-coalesce. Example genealogies such as `xyw` and `xwy` may resolve to one locus while remaining separately addressed bodies. Their encounter then composes as split/grid physiology.
 

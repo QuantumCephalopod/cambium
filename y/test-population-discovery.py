@@ -118,10 +118,10 @@ class PopulationDiscovery(unittest.TestCase):
     def test_empty_and_undiscovered_nested_slots_remain_invalid(self):
         folder = self.population / 'ywx'
         folder.mkdir()
-        with self.assertRaisesRegex(ValueError, 'exactly one direct site-holon'):
+        with self.assertRaisesRegex(ValueError, 'at least one direct site-holon'):
             self.mounts()
         self.body(folder / 'extra-container' / 'body', 'test:hidden')
-        with self.assertRaisesRegex(ValueError, 'exactly one direct site-holon'):
+        with self.assertRaisesRegex(ValueError, 'at least one direct site-holon'):
             self.mounts()
 
     def test_malformed_mount_directories_still_fail(self):
@@ -133,11 +133,10 @@ class PopulationDiscovery(unittest.TestCase):
                     self.mounts()
                 shutil.rmtree(folder)
 
-    def test_raw_occupancy_and_identity_collisions_still_fail(self):
+    def test_shared_room_preserves_unique_identities(self):
         self.body(self.population / 'yw' / 'one', 'test:one')
         two = self.body(self.population / 'yw' / 'two', 'test:two')
-        with self.assertRaisesRegex(ValueError, 'exactly one direct site-holon'):
-            self.mounts()
+        self.assertEqual(self.mounts(), {'test:overview':'','test:one':'w','test:two':'w'})
         shutil.rmtree(two)
         self.body(self.population / 'yx' / 'other', 'test:one')
         with self.assertRaisesRegex(ValueError, 'duplicate site identity'):
@@ -145,7 +144,7 @@ class PopulationDiscovery(unittest.TestCase):
 
     def test_overview_occupancy_and_live_manifest_validation_still_fail(self):
         other = self.body(self.population / 'another', 'test:other')
-        with self.assertRaisesRegex(ValueError, 'exact raw site address already occupied'):
+        with self.assertRaisesRegex(ValueError, 'exactly one overview site-holon'):
             self.mounts()
         shutil.rmtree(other)
         (self.overview / 'site.json').write_text('{}')

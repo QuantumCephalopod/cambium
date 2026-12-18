@@ -1,6 +1,6 @@
 /* Display site-holon primitive v2.
  * Page-organisms are stable interlocutors mounted into scoped quotient loci.
- * Raw address occupancy is unique; distinct genealogies may still coalesce by quotient.
+ * A raw address holds a set of identities; distinct genealogies may still coalesce by quotient.
  */
 (function (root, factory) {
   'use strict';
@@ -85,7 +85,10 @@
         set.delete(id);
         if (!set.size) loci.delete(key);
       }
-      raws.delete(rawKey(previous.scope, previous.rawAddress));
+      const rk = rawKey(previous.scope, previous.rawAddress);
+      const residents = raws.get(rk);
+      residents.delete(id);
+      if (!residents.size) raws.delete(rk);
       mounts.delete(id);
       return true;
     }
@@ -98,13 +101,11 @@
       const scope = scopeId(placement.scope || 'main');
       const rawAddress = placement.address ?? '';
       const route = resolveAddress(rawAddress);
-      const rk = rawKey(scope, rawAddress), occupant = raws.get(rk);
-      if (occupant && occupant !== id) {
-        throw new Error('raw address already occupied by '+occupant+'; differentiate before mounting '+id);
-      }
+      const rk = rawKey(scope, rawAddress);
       detach(id);
       const relation = Object.freeze({siteId:id,interlocutorId:id,scope,rawAddress,address:route.address,locus:route.locus});
-      mounts.set(id, relation); raws.set(rk, id);
+      mounts.set(id, relation); if (!raws.has(rk)) raws.set(rk,new Set());
+      raws.get(rk).add(id);
       const key = locusKey(scope, route.locus);
       if (!loci.has(key)) loci.set(key, new Set());
       loci.get(key).add(id);
@@ -134,7 +135,11 @@
       getSite:id=>interlocutors.get(id)||null,
       getInterlocutor:id=>interlocutors.get(id)||null,
       getMount:id=>mounts.get(id)||null,
-      getRawOccupant:(scope,rawAddress)=>raws.get(rawKey(scope,rawAddress))||null,
+      getRawOccupants:(scope,address)=>Object.freeze([...(raws.get(rawKey(scope,address))||[])]),
+      getRawOccupant:(scope,address)=>{
+        const ids=raws.get(rawKey(scope,address));
+        return ids?.size===1 ? ids.values().next().value : null;
+      },
       getInterlocutorsAt:(scope,rawPath,viewport)=>resolve(scope,rawPath,viewport).interlocutors.map(x=>x.interlocutor)
     });
   }

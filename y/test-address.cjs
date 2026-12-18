@@ -49,7 +49,12 @@ const regMatch=html.match(/<script id="site-registry" type="application\/json">(
 const registry=JSON.parse(regMatch[1]);eq(registry.source,'w/display/y tree');
 const identities=registry.mounts.map(m=>m.interlocutor),addresses=registry.mounts.map(m=>m.address);
 eq(new Set(identities).size,identities.length,'one mount per identity');
-eq(new Set(addresses).size,addresses.length,'one identity per raw address');
+const rooms=new Map();
+for(const m of registry.mounts){
+  if(!rooms.has(m.address))rooms.set(m.address,new Set());
+  rooms.get(m.address).add(m.interlocutor);
+}
+eq([...rooms.values()].reduce((n,ids)=>n+ids.size,0),identities.length,'all residents survive grouping');
 eq(addresses.filter(a=>a==='').length,1,'one admitted overview');
 for(const m of registry.mounts){A.validate(m.address);eq(m.scope,'main');ok(projections[m.interlocutor],'mounted owner projection missing');}
 eq(new Set(Object.keys(projections)),new Set(identities),'projection map follows current mounts');

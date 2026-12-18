@@ -1,7 +1,7 @@
 ---
 name: display
 description: "Visitor-facing Display organism: an oriented membrane whose Population vertex physically addresses autonomous site-holons; repository anatomy is the global mount truth."
-version: "3.75"
+version: "3.76"
 ---
 
 # DISPLAY ORGAN RITUAL — local root
@@ -87,6 +87,7 @@ Current bodies (the tree is the authority; this list only orients re-entry):
 - `w/display/y/yy/crawlerbait/` -> global `y` -> `organism:crawlerbait`;
 - `w/display/y/yx/schattenseiten/` -> global `x` -> `organism:schattenseiten`;
 - `w/display/y/yw/papers/` -> global `w` -> `organism:papers`;
+- `w/display/y/yw/tet/` -> global `w` -> `organism:tet`;
 - `w/display/y/yz/datenschutz/` -> global `z` -> `organism:datenschutz`;
 - `w/display/y/yxz/impressum/` -> global `xz` -> `organism:impressum`. `xz` is a quotient midpoint with no semantic noun of its own; the address is given bare rather than inventing one.
 
@@ -353,7 +354,7 @@ Philosophy has a separate local specialty: its background may inspect any realiz
 
 ## Raw address and quotient law
 
-One exact raw global site address may carry only one direct site-holon. New pressure at an occupied raw address requires prior recursive differentiation.
+A realized Population address is a space. Distinct site identities may inhabit it together and leave independently. Differentiate only when a witnessed local capacity limit requires a finer distinction. A second inhabitant alone supplies no such witness. The single overview continues to provide the shared global field.
 
 Distinct raw addresses may nevertheless quotient-coalesce onto one geometric locus. Such separately addressed holons compose there as a split/grid encounter rather than being assigned the same raw address.
 
@@ -379,7 +380,7 @@ A Display mutation closes only when:
 
 1. local `INDEX.yaml` and `_cambium.yaml` remain complete and coherent;
 2. Population discovery derives all global mounted encounters from physical site-holon bodies;
-3. exact raw-address collision is rejected while quotient coalescence remains lawful;
+3. several identities share one exact address, duplicate identity is refused and distinct quotient paths retain their provenance;
 4. whole-body relocation changes mount address with zero internal site edits;
 5. central runtime remains specimen-agnostic;
 6. optional identity-owned public secretion is copied only through the generic collision-safe hook;

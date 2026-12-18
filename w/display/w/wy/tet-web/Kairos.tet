@@ -1,0 +1,79 @@
+T.a@0.0:
+w 1°0!
+x 1°0!
+y 1°0!
+z 1°0!
+⊥[{w}{x}{y}{z}]>T.basea
+⊥[{w}{x}{y}]>F.awxy
+⊥[{w}{x}{z}]>F.awxz
+⊥[{w}{y}{z}]>F.awyz
+⊥[{x}{y}{z}]>F.axyz
+
+T.b@0.0:
+w 1°0!
+x 2°180!
+y 2°180!
+z 4°0!
+⊥[{w}{x}{y}{z}]>T.baseb
+⊥[{w}{x}{y}]>F.bwxy
+⊥[{w}{x}{z}]>F.bwxz
+⊥[{w}{y}{z}]>F.bwyz
+⊥[{x}{y}{z}]>F.bxyz
+
+\<F.awxy
+\<F.bwxy
+F.kabwxy@0.0:
+⊥[{w}{x}{y}]>F.abwxy=
+
+\<F.awxy
+\0,25°0<F.bwxy
+F.kbawxy@0.0:
+⊥[{w}{x}{y}]>F.bawxy=
+
+\<F.awxz
+\<F.bwxz
+F.kabwxz@0.0:
+⊥[{w}{x}{y}]>F.abwxz=
+
+\<F.awxz
+\0,25°0<F.bwxz
+F.kbawxz@0.0:
+⊥[{w}{x}{y}]>F.bawxz=
+
+\<F.awyz
+\<F.bwyz
+F.kabwyz@0.0:
+⊥[{w}{x}{y}]>F.abwyz=
+
+\<F.awyz
+\0,25°0<F.bwyz
+F.kbawyz@0.0:
+⊥[{w}{x}{y}]>F.bawyz=
+
+\<F.axyz
+\<F.bxyz
+F.kabxyz@0.0:
+⊥[{w}{x}{y}]>F.abxyz=
+
+\<F.axyz
+\0,25°0<F.bxyz
+F.kbaxyz@0.0:
+⊥[{w}{x}{y}]>F.baxyz=
+
+\<T.baseb
+\[{w}{x}{y}]<F.abwxy
+\[{w}{x}{z}]<F.abwxz
+\[{w}{y}{z}]<F.abwyz
+\[{x}{y}{z}]<F.abxyz
+⊤>[nextb]
+T.nextb@0.0:
+/>F
+
+\<T.basea
+\[{w}{x}{y}]<F.bawxy
+\[{w}{x}{z}]<F.bawxz
+\[{w}{y}{z}]<F.bawyz
+\[{x}{y}{z}]<F.baxyz
+⊤>[nexta]
+T.nexta@0.0:
+/>F

@@ -94,25 +94,26 @@ function drawTwin(ms=performance.now()){
 /* Canvas ink must be repainted when the hosted face finishes loading. */
 if(document.fonts){document.fonts.ready.then(()=>drawTwin());document.fonts.addEventListener('loadingdone',()=>drawTwin())}
 function twinPoint(e){const r=twin.getBoundingClientRect();return {x:(e.clientX-r.left)*twin.width/r.width,y:(e.clientY-r.top)*twin.height/r.height}}
-function hitTarget(x,y){
+function hitRecord(x,y){
   const inBox=b=>b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
-  for(const b of [...targetInk].reverse())if(inBox(b.label))return b.target;
+  for(const b of [...targetInk].reverse())if(inBox(b.label))return b;
   const cross=(a,b)=>(b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x);
   const inside=ps=>[[0,2,1],[0,1,3],[0,3,2],[1,2,3]].some(f=>{const p=ps[f[0]],q=ps[f[1]],r=ps[f[2]];if(Math.abs((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x))<1e-9)return false;const a=cross(p,q),b=cross(q,r),c=cross(r,p);return (a>=0&&b>=0&&c>=0)||(a<=0&&b<=0&&c<=0)});
   const bodies=targetInk.filter(b=>!b.root);
-  for(const b of [...bodies].reverse())if(inside(b.corners))return b.target;
+  for(const b of [...bodies].reverse())if(inside(b.corners))return b;
   let best=null;const reach=8*twin.width/Math.max(1,twin.getBoundingClientRect().width);
-  for(const b of bodies)for(const [i,j] of edgeIx){const a=b.corners[i],p=b.corners[j],dx=p.x-a.x,dy=p.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);if(d<=reach&&(!best||d<best.d))best={d,target:b.target}}
-  return best?.target||targetInk.find(b=>b.root&&inside(b.corners))?.target||null;
+  for(const b of bodies)for(const [i,j] of edgeIx){const a=b.corners[i],p=b.corners[j],dx=p.x-a.x,dy=p.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);if(d<=reach&&(!best||d<best.d))best={d,record:b}}
+  return best?.record||targetInk.find(b=>b.root&&inside(b.corners))||null;
 }
-function emitView(source){if(!nav)return;miniState.textContent=(activeGlobalAddress||'overview')+' · '+GLOBAL_TARGETS.length+' sites';miniState.title=miniState.textContent;dispatchEvent(new CustomEvent('sss:view',{detail:{scopeId,path:nav.view||'',source}}))}
+function hitTarget(x,y){return hitRecord(x,y)?.target||null}
+function emitView(source){if(!nav)return;miniState.textContent=(activeGlobalAddress||'overview')+' · '+GLOBAL_TARGETS.reduce((n,t)=>n+t.interlocutorIds.length,0)+' sites';miniState.title=miniState.textContent;dispatchEvent(new CustomEvent('sss:view',{detail:{scopeId,path:nav.view||'',source}}))}
 function emitOrientation(source='global'){dispatchEvent(new CustomEvent('sss:orientation',{detail:{orientation:[...orient],source}}))}
 function inspect(path,source='philosophy-background'){if(!nav||!nav.inspect(path))return false;emitView(source);drawTwin();return true}
 function clearInspection(source='clear'){if(!nav)return;nav.clearInspection();emitView(source);drawTwin()}
 function setScope({id,projection:p}={}){if(!p?.root)throw new Error('scope projection required');scopeId=id||'scope';projection=p;nav=N.createState(p.root);STRUCT=nav.structure;rebuildBodies();emitView('scope');drawTwin();emitOrientation('scope')}
 function setGlobalTargets(targets=[]){GLOBAL_TARGETS=(Array.isArray(targets)?targets:[]).map(t=>Object.freeze({path:String(t.path??''),locus:String(t.locus||''),interlocutorIds:Object.freeze([...(t.interlocutorIds||[])]),titles:Object.freeze({...t.titles}),bodies:Object.freeze((t.bodies||t.interlocutorIds?.filter(()=>t.path).map(id=>({id,path:t.path}))||[]).map(b=>Object.freeze({id:String(b.id),path:String(b.path)})))}));hoverTarget=null;rebuildBodies();drawTwin();emitView('global-targets');return GLOBAL_TARGETS}
 function setActiveGlobalAddress(path='',locus='overview'){activeGlobalAddress=String(path??'');activeGlobalLocus=String(locus||'overview');emitView('global-encounter');drawTwin()}
-function requestGlobalTarget(target,source='global-minimap',origin=null){if(!target)return false;dispatchEvent(new CustomEvent('sss:global-navigate',{detail:{scopeId,path:target.path,locus:target.locus,interlocutorIds:[...target.interlocutorIds],source,origin}}));return true}
+function requestGlobalTarget(target,source='global-minimap',origin=null,resident=null){if(!target)return false;dispatchEvent(new CustomEvent('sss:global-navigate',{detail:{scopeId,path:resident?.path??target.path,residentId:resident?.id,locus:target.locus,interlocutorIds:[...target.interlocutorIds],source,origin}}));return true}
 function rotateBy(dx,dy,source='background'){ease=null;restActive=false;orient=qNorm(qMul(qAxis([1,0,0],dy*.00325),qMul(qAxis([0,1,0],dx*.00325),orient)));drawTwin();emitOrientation(source)}
 
 twin.addEventListener('pointermove',e=>{const p=twinPoint(e),t=hitTarget(p.x,p.y);if(t!==hoverTarget){hoverTarget=t;drawTwin()}});
@@ -127,10 +128,10 @@ twin.addEventListener('dblclick',e=>{mapZoom=1;mapOffset={x:0,y:0};hoverTarget=n
 twin.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){e.preventDefault();const d=twin.width/4;mapOffset.x+=e.key==='ArrowLeft'?d:e.key==='ArrowRight'?-d:0;mapOffset.y+=e.key==='ArrowUp'?d:e.key==='ArrowDown'?-d:0;drawTwin();return}if(['+','=','-','0','Escape'].includes(e.key)){e.preventDefault();if(e.key==='0'||e.key==='Escape'){mapZoom=1;mapOffset={x:0,y:0};drawTwin()}else zoomMap(e.key==='-'?.5:2)}});
 twin.addEventListener('pointerleave',()=>{hoverTarget=null;drawTwin()});
 twin.addEventListener('pointerdown',e=>{
-  if(e.button!==0||!nav)return;drawTwin();const p=twinPoint(e),target=hitTarget(p.x,p.y);
+  if(e.button!==0||!nav)return;drawTwin();const p=twinPoint(e),hit=hitRecord(p.x,p.y),target=hit?.target;
   const group=(!target||target.path==='')&&clusterInk.find(b=>Math.hypot(b.x-p.x,b.y-p.y)<=8*twin.width/Math.max(1,twin.getBoundingClientRect().width));
   if(group){zoomMap(2,{x:group.x,y:group.y});e.preventDefault()}
-  else if(target){requestGlobalTarget(target,'global-minimap',{x:e.clientX,y:e.clientY});e.preventDefault()}
+  else if(target){requestGlobalTarget(target,'global-minimap',{x:e.clientX,y:e.clientY},hit);e.preventDefault()}
 });
 
 const axes={x:document.getElementById('axis-x'),y:document.getElementById('axis-y')};
