@@ -27,13 +27,16 @@
     "changed_scope": [
       "RITUALS/organism/RITUAL.md",
       "y/build.py",
-      "y/test-site-build.py",
-      "y/test-first-entry.py"
+      "y/check.py",
+      "y/test-address.cjs",
+      "y/test-population-discovery.py",
+      "y/test-site-relocation.py",
+      "w/display"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "The existing generic builder includes source-owned, independently retrievable detail alongside the opening in one immutable generation. Normal browser entry and full-range replay were checked against this artifact."
+    "outcome": "Population discovery accepts independent residents at one address. Existing overview and legal routes preserved."
   },
-  "observed_at_utc": "2026-12-04T22:22:54.638923Z",
+  "observed_at_utc": "2026-12-18T12:15:20.648831Z",
   "owner": "cambium",
   "phenotype": {
     "w": {
@@ -49,7 +52,7 @@
       "noun": "orientation"
     }
   },
-  "reflected_home_event": "cambium-address-detail-publication-return-20261204",
+  "reflected_home_event": "cambium-shared-w-20261218",
   "rituals": [
     {
       "path": "RITUALS/catabolism/RITUAL.md",
@@ -57,7 +60,7 @@
     },
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "14abacd40c339e60316914f1bd6a2bbf3c9712941863cd948614c7defb9d511c"
+      "sha256": "4f1a8d52ae2a0eb0df25669428f71f06c9634b2223354e1893769a5600b38dc8"
     }
   ],
   "shell": {
@@ -68,6 +71,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "6b6207ce313d5bdbc672460883654b09af3ad4fa"
+    "source_revision": "a0e0c4c192d7013855fe07bbac7a4ca07ec5bbfc"
   }
 }
