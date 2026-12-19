@@ -1,9 +1,9 @@
 {
-  "status": "bound-projection-gates runtime build",
+  "status": "cross-crystal BPTT runtime build",
   "package": "@sss/tet-web",
-  "version": "0.1.0-probe.2+81de1344",
-  "source": "QuantumCephalopod/tet@81de1344498a5864e54242ce8bfef8ccfa3039d7",
-  "drive_manifest_sha256": "2070241ab9048d890a12b0b4c491a58923e78ac8784625e7671d45882b7bc31a",
+  "version": "0.1.0-probe.3+7cd9b27b",
+  "source": "QuantumCephalopod/tet@7cd9b27b406dcacbe630ac89114219a0ad7fac5a",
+  "drive_manifest_sha256": "be6da96ad20bff1cf72f8c202b70ae917890a244668ff453f6bf8088750d1e59",
   "rust": "1.90.0",
   "build": "cargo build --release --locked --target wasm32-wasip1",
   "shim": {
@@ -12,9 +12,9 @@
     "integrity": "sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==",
     "license": "MIT OR Apache-2.0"
   },
-  "display_tested": "self-similar-systems/cambium@663d7f899aab1e03c8a18bee9b6dd3927869ac2c with these package pins",
+  "display_tested": "self-similar-systems/cambium@420e1b656b2a94168c3efc2d00158c19c4b6065d with these package pins",
   "builder_sha256": "7f8e7b416c9686ee9a5bdfa3dabb0687f6e5431fef470ad42a8e6f699b03ba3e",
-  "version_file_sha256": "b7961dca741eb5e998702bd1cebd407a704eb41b5ff5a3d9ae9ce6aa74d79622",
+  "version_file_sha256": "9ca0ae79361cf4031bad8c13b1d73cf33576b14660e30efd37a00787a43a46db",
   "native_reference": {
     "media.map": "f94debc36e77b65f51175d638546b914fcb5f52ea7842eb7913c556544bd0cd6",
     "media.live": "011a941bfa4fc64941b956f24ad0e75d6452a47ece4c8111b3f267be9357f904",
