@@ -1,0 +1,149 @@
+
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke-width="4"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1" fill="currentColor"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 6h7m5 0h6M3 12h2m5 0h11M3 18h10m5 0h3"/><circle cx="12" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M12 7l5 8H7z"/></symbol>
+<symbol id="i-square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 4l16 16M4 20 20 4"/></symbol>
+<symbol id="i-spin" viewBox="0 0 24 24"><path d="M8 16C-1 14 0 7 12 7s13 7 3 9m2-4-3 4 4 2"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V8a3 3 0 013-3h12l-3-3m3 3-3 3m6 5v3a3 3 0 01-3 3H6l3 3m-3-3 3-3"/></symbol>
+<symbol id="i-fold" viewBox="0 0 24 24"><path d="M12 2 2 19h20zM7 10.5h10L12 19z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10 0 5-6-5-6m-4-14-4 16"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="i-vortex" viewBox="0 0 24 24"><path d="M12 12a1.5 1.5 0 1 1 1.5 1.5A3.5 3.5 0 1 1 17 10a6 6 0 1 1-6-6 8.5 8.5 0 0 1 8.5 8.5"/></symbol>
+</svg>
+<header>
+<div class="brand"><b>tet-runner</b><span></span></div>
+<button id="path" class="path" title="Laufzeit und Messung"><i class="led"></i><span id="engine">PATH</span></button>
+<div class="spacer"></div>
+<button id="open" class="fileButton" title="Programm, Spur oder Eingaben öffnen"><svg><use href="#i-open"/></svg><span>Öffnen</span></button>
+<input type="file" id="files" multiple hidden accept=".tet,.tetra,.ppm,.png,.jpeg,.jpg,.webp,.gif,.wav,.abc,.txt">
+<button id="save" class="icon" title="Quelltext speichern" aria-label="Quelltext speichern"><svg><use href="#i-save"/></svg></button>
+<button id="settings" class="icon" title="Messung und Ausgabe" aria-label="Messung und Ausgabe"><svg><use href="#i-settings"/></svg></button>
+<button id="run" class="primary" title="Ausführen (Strg + Enter)"><svg><use href="#i-play"/></svg><span>Starten</span><kbd>Strg ↵</kbd></button>
+</header>
+<nav class="mobile" aria-label="Bereich"><button data-pane="code">Code</button><button data-pane="stage" aria-pressed="true">Raum</button><button data-pane="inspect">Werte</button></nav>
+<main data-pane="stage">
+<section class="code">
+ <div class="tabs" role="group" aria-label="Programm und Ausgaben">
+  <button data-tab="edit" aria-pressed="true">Programm</button>
+  <button data-tab="outputs">Dateien <span id="nfiles"></span></button>
+  <button data-tab="log">Log</button>
+ </div>
+ <div class="codebody" id="edit">
+  <div class="sourcebar"><select id="example" aria-label="Beispiel wählen" title="Beispielprogramme"></select><button id="tap" class="icon" title="Klopfzeichen · Rhythmus als TET-Programm (K)" aria-label="Klopfzeichen"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg></button><button id="empty" class="icon" aria-label="Neues Programm" title="Neu">＋</button></div>
+  <div id="fname"></div>
+  <div id="editor">
+   <div id="gutter"></div>
+   <div id="mirror"><pre id="syntax" aria-hidden="true"></pre></div>
+   <textarea aria-label="TET-Quelltext" spellcheck="false" autocapitalize="off" autocomplete="off" id="src" wrap="off"></textarea>
+  </div>
+  <div class="tokens" id="tokens" aria-label="Zeichen einfügen"></div>
+  <div class="editnote" id="editnote"></div>
+ </div>
+ <div id="outputs" hidden class="drawer"><div class="kicker">Eingaben</div><div id="inputs"></div><button id="attach" class="thin">＋ Dateien hinzufügen</button><div class="kicker">Messungen &amp; Ergebnisse</div><div id="artifacts"></div></div>
+ <div id="log" hidden class="drawer"><div class="kicker">Prozess</div><pre id="process"></pre><div class="kicker">Ausgeführte Kopie</div><pre id="actual"></pre></div>
+</section>
+<section class="stage">
+ <div id="viewport">
+
+  <div id="pairHUD" hidden>
+   <span id="labelA"></span><span id="labelB"></span>
+   <div id="pairButtons">
+    <button id="swapMode" title="Zwischen Raumvergleich und komplexer Differenz wechseln">A − B</button>
+    <button id="endPair" aria-label="Vergleich beenden" title="Vergleich beenden">×</button>
+   </div>
+  </div>
+  <div id="pairGap" hidden>Kein gemeinsamer Tick</div>
+  <div class="stageTop">
+    <select id="track" aria-label="Körper und Messspur" title="Körper und Messspur"></select>
+    <button id="openAnchors" type="button" class="thin" title="Körper aus Ankern aufspannen">Anker ↗</button>
+    <div id="meshInfo"></div>
+    <div class="spacer"></div>
+    <button id="exitFocus" class="icon" title="Fokusansicht (F)" aria-label="Fokusansicht" aria-pressed="false"><svg><use href="#i-expand"/></svg></button>
+  </div>
+  <div class="tools" aria-label="Kamera">
+   <button id="fit" title="Kamera zurücksetzen (Home)" aria-label="Kamera zurücksetzen"><svg><use href="#i-fit"/></svg></button>
+   <button id="spin" aria-pressed="false" title="Automatisch drehen" aria-label="Automatisch drehen"><svg><use href="#i-spin"/></svg></button>
+   <button id="square" aria-pressed="false" title="Orthografisch entlang Z" aria-label="Quadratische Projektion"><svg><use href="#i-square"/></svg></button>
+   <button id="faces" aria-pressed="true" title="Flächen einblenden" aria-label="Flächen"><svg><use href="#i-layers"/></svg></button>
+   <button id="labels" aria-pressed="true" title="Ecknamen einblenden" aria-label="Ecknamen">w</button>
+   <button id="vortex" aria-pressed="false" title="Partikel-Phasenströme (P)" aria-label="Partikel-Phasenströme"><svg><use href="#i-vortex"/></svg></button>
+  </div>
+  <button hidden id="return" class="back"><svg><use href="#i-out"/></svg><span>Zurück</span></button>
+  <div class="hint" id="hover" hidden></div>
+  <div id="cover"><div class="loader"></div><span id="coverTxt">Kristall öffnen …</span></div>
+  <div class="stageBottom">
+   <div class="phaseKey"><div id="spectrum"></div><div><span id="phaseStart">0°</span><span id="phaseEnd">360°</span></div></div>
+   <button id="occurrence" hidden title="Mehrere Zustände in diesem Tick. Nächsten Zustand wählen."></button><div id="measure"></div>
+  </div>
+  <section id="projection" hidden aria-label="Projizierte Ausgabe"></section>
+ </div>
+ <div class="under">
+  <div id="outputKeys" role="group" aria-label="Ausgabe im Raum" hidden></div>
+  <button id="reveal" title="Tatsächliche Gitterstufen nacheinander aufklappen" aria-label="Öffnung abspielen"><svg><use href="#i-fold"/></svg>Entfalten</button>
+  <div id="levels" role="group" aria-label="Sichtbare Stufe"></div>
+  <button id="scope" hidden title="In die Kaskade dieses Ticks schauen (C)" aria-pressed="false" aria-label="Kaskade"><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg><span>Kaskade</span></button>
+  <div id="microSteps" hidden role="group" aria-label="Stufen dieser Kaskade"></div>
+  <button id="microPlay" hidden aria-label="Kaskade abspielen" title="Eine Kaskade durchlaufen"></button>
+  <button id="microInfo" hidden aria-label="Herkunft der Kaskade" title="Herkunft und Überprüfung">i</button>
+  <div class="spacer"></div>
+  <button id="compare" aria-label="Spuren vergleichen" title="Spuren vergleichen oder merken (V)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="6.5"/><circle cx="16" cy="12" r="6.5"/></svg></button>
+  <select id="palette" aria-label="Farben" title="Farbskala">
+    <option value="phase">Phase</option><option value="level">Betrag</option><option value="presence">Signalorte</option><option value="native">TET · RGB</option>
+  </select>
+ </div>
+</section>
+<section class="inspect">
+ <div class="insphead"><strong>Inspektor</strong><button id="allSites" class="thin" title="Alle Gitterorte und CSV (G)">Orte ↗</button><span id="index">—</span></div>
+ <div class="inscontent">
+  <form id="locate"><svg><use href="#i-search"/></svg><input aria-label="Adresse oder Index" id="address" placeholder="w.x oder #4" spellcheck="false"><button aria-label="Ort auswählen" title="Ort auswählen">↵</button></form>
+  <div class="site"><strong id="alias">—</strong><button class="icon" id="target" title="Zum Punkt fliegen" aria-label="Zum Punkt fliegen"><svg><use href="#i-fit"/></svg></button><button id="impact" aria-label="Impuls am Ort setzen" title="Auf diesen Ort schreiben (I oder Umschalt + Klick)">＋ Impuls</button></div>
+  <div id="coords">—</div>
+  <select id="plane" aria-label="Sichtbare Messebene"></select>
+  <button id="microTitle" hidden class="thin" title="Herkunft und Überprüfung"></button>
+  <div id="compValues" hidden></div>
+  <div class="dial"><canvas id="dial" width="160" height="160" aria-label="Phasor im komplexen Raum"></canvas>
+   <div><small>Betrag</small><b id="magnitude">—</b><small>Phase</small><b id="theta">—</b></div></div>
+  <div id="matrix"></div>
+  <div id="stepTable" hidden></div>
+  <div class="readLinks"><button id="exact" class="thin">Volle Genauigkeit ↗</button><button id="series" class="thin" title="Alle Zeitpunkte dieses Orts und CSV (H)" aria-label="Zeitverlauf des Orts">Verlauf ↗</button></div>
+  <div class="kicker">Kristall</div><div id="params"></div>
+ </div>
+</section>
+</main>
+<section class="timeline">
+ <div class="transport">
+  <div class="playback">
+   <button id="prev" title="Voriger Tick (←)" aria-label="Voriger Tick"><svg><use href="#i-back"/></svg></button>
+   <button id="play" title="Abspielen oder pausieren (Leertaste)" aria-label="Abspielen"><svg><use href="#i-play"/></svg></button>
+   <button id="next" title="Nächster Tick (→)" aria-label="Nächster Tick"><svg><use href="#i-next"/></svg></button>
+   <button id="repeat" aria-pressed="true" title="Schleife" aria-label="Schleife"><svg><use href="#i-loop"/></svg></button>
+  </div>
+  <label class="cursor">Tick <input id="pos" type="number" aria-label="Tick" value="0" step="1"><span id="lastTick">/ —</span></label>
+  <select id="speed" aria-label="Anzeigetempo in Ticks pro Sekunde" title="Anzeigetempo, keine Rechenfrequenz">
+    <option value="1">1 t/s</option><option value="4">4 t/s</option><option value="12" selected>12 t/s</option>
+    <option value="24">24 t/s</option><option value="48">48 t/s</option><option value="96">96 t/s</option>
+  </select>
+  <div class="spacer"></div><button id="follow" aria-pressed="true" title="Während der Berechnung den letzten erfassten Tick anzeigen"><i class="led"></i>Live</button>
+  <button id="auto" aria-pressed="true" title="Bei Zeitfensterwechsel automatisch den aktiven Körper zeigen">Auto</button>
+  <button id="export" title="Aktuelle .tetra-Datei speichern" aria-label="Spur speichern"><svg><use href="#i-save"/></svg><span>.tetra</span></button>
+ </div>
+ <div class="trackrow"><div id="tracktitle"><span>Messspur</span><strong id="traceName">—</strong></div><div class="wave"><canvas id="trace" aria-label="Betrag am ausgewählten Ort über die Zeit"></canvas><input id="scrub" aria-label="Zeitleiste" type="range" min="0" max="1" value="0"></div></div>
+ <div id="bars"></div>
+</section>
+<footer><span id="state" role="status">Bereit</span><span id="hint">Kompass · Drehen</span><button id="help">Hilfe &nbsp;?</button><button id="close" title="Runner beenden" aria-label="Runner beenden"><svg><use href="#i-x"/></svg></button></footer>
+<dialog id="modal"><div class="dialogtop"><h2 id="modalTitle"></h2><button class="icon" id="dismiss" aria-label="Schließen"><svg><use href="#i-x"/></svg></button></div><div id="modalBody"></div></dialog>
+<div id="toast" role="alert" hidden></div>
+<div id="drop" hidden>.tet, .tetra oder Eingabedateien hier ablegen</div>
