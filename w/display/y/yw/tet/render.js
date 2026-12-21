@@ -2,35 +2,6 @@
 'use strict';
 const id='organism:tet';
 const modules=globalThis.SSSInterlocutorModules||(globalThis.SSSInterlocutorModules=new Map());
-// TETRA v3, T rank 1. Material ψ is complex and stored in W X Y Z order.
-// Retain tick labels exactly. Never flatten a higher rank into four samples.
-function decode(bytes){
-  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  let p=0;
-  function take(n){const i=p;p+=n;if(p>v.byteLength)throw Error('EOF');return i}
-  const byte=()=>v.getUint8(take(1)),word=()=>v.getUint16(take(2),true);
-  const size=()=>Number(v.getBigUint64(take(8),true));
-  const real=()=>v.getFloat64(take(8),true);
-  if(![84,69,84,82,65,1,0,0].every(x=>byte()===x)||word()!==3||
-     byte()!==3||size()!==1||size()!==4)throw Error('TETRA v3 · T¹');
-  take(32);
-  function flag(){const x=byte();if(x>1)throw Error('flag');return x}
-  if(flag())take(word());
-  const count=size(),frames=[];
-  if(!count||count>(v.byteLength-p)/300)throw Error('frames');
-  for(let i=0;i<count;i++){
-    const tick=String(v.getBigInt64(take(8),true));
-    if(size()!==4)throw Error('sites');
-    const psi=Array.from({length:4},()=>[real(),real()]);
-    if(!psi.flat().every(Number.isFinite))throw Error('ψ');
-    for(let k=0;k<3;k++){if(size()!==4)throw Error('vector');take(64)}
-    if(size()!==4)throw Error('symbols');
-    for(let k=0;k<4;k++)if(flag())take(16);
-    frames.push({tick,psi});
-  }
-  if(p!==bytes.length)throw Error('tail');
-  return frames;
-}
 const nav=()=>globalThis.SSSDisplayNavigation;
 const corners=()=>Array.from('wxyz',g=>nav().V0[nav().GENES.indexOf(g)]);
 const shader={id:'shader:organism:tet',clear:[.015,.022,.03,1],fragment:`#version 300 es
@@ -40,7 +11,9 @@ uniform mat4 uModel;
 uniform vec3 axes[4];
 uniform vec2 psi[4];
 uniform float peak;
+uniform bool uInspector;
 void main(){
+ if(uInspector)discard;
  float edge=pow(1.-abs(normalize(vN).z),2.);
  if(peak<=0.){
    float wave=.5+.5*cos(68.*vW.x+14.*sin(vW.y*7.));
@@ -61,16 +34,17 @@ void main(){
  vec3 ink=vec3(.019,.046,.054)+tint*(sqrt(m)*.93+.26*contour*step(.002,m));
  outColor=vec4(ink+(.27*edge+.36*max(0.,rim-1.))*vec3(.88,.96,.91),1.);
 }`,
-focus(){return current?.frame?{center:[0,0,0],scale:current.zoom,stiffness:12}:null},
+focus(){return current?.frame?.psi&&!current.inspecting?{center:[0,0,0],scale:current.zoom,stiffness:12}:null},
 beforeDraw({gl,program}){
   const loc=n=>gl.getUniformLocation(program,n);
-  gl.uniform1f(loc('peak'),current?.frame?current.peak:0);
-  if(!current?.frame)return;
+  gl.uniform1i(loc('uInspector'),current?.inspecting?1:0);
+  gl.uniform1f(loc('peak'),current?.frame?.psi&&!current.inspecting?current.peak:0);
+  if(!current?.frame?.psi||current.inspecting)return;
   gl.uniform3fv(loc('axes[0]'),corners().flat());
   gl.uniform2fv(loc('psi[0]'),current.frame.psi.flat());
 },
 afterDraw({context2D:ctx,model,view,proj,rect}){
-  if(!ctx||!current?.frame)return;
+  if(!ctx||!current?.frame?.psi||current.inspecting)return;
   const mul=(v,m)=>v.map((_,i)=>v.reduce((s,x,j)=>s+x*m[i+j*4],0));
   const points=corners().map(p=>[model,view,proj].reduce(mul,[...p,1]));
   const faces=[[0,1,2],[0,1,3],[0,2,3],[1,2,3]];
@@ -105,6 +79,7 @@ let draft=null, current=null;
 function unmount({host}){
   if(current){
     current.worker?.terminate();current.observer?.terminate();clearInterval(current.timer);
+    current.inspector?.dispose();current.shortcut?.abort();
     current.urls.forEach(u=>URL.revokeObjectURL(u));
     current=null;
   }
@@ -115,13 +90,17 @@ function render({host,content,projection,language,dependency,ui}){
   if(current && current.language===language)return true;
   if(current)unmount({host});
   host.hidden=false;
-  const s=current={language,urls:[]};
+  const s=current={language,urls:[],generation:0,vortex:false};
   const de=language==='de',member=name=>dependency(projection.package,name);
   content.innerHTML=`<section class="tet-lab" data-type-fold="off">
     <div class="tet-bar"><strong>TET</strong><small>WASM · 7cd9b27b</small>
-    <button class="example">Kairos</button><label>${de?'Öffnen':'Open'}<input type="file" accept=".tet" hidden></label>
+    <button class="example">Kairos</button><label>${de?'Öffnen':'Open'}<input class="open-code" type="file" accept=".tet" hidden></label>
+    <label>${de?'Spur ansehen':'View trace'}<input class="open-trace" type="file" accept=".tetra" hidden></label>
     <button class="save">${de?'Speichern':'Save'}</button>
     <button class="run" disabled>▶ Start</button></div>
+    <div class="tet-vortex-stage" hidden>
+      <canvas tabindex="0" aria-label="TET · ψ"></canvas><div class="tet-vortex-tip" hidden></div><output class="tet-vortex-site"></output>
+    </div>
     <div class="tet-field" hidden>
       <div class="tet-readout"></div><div class="tet-values"></div>
       <div class="tet-controls">
@@ -129,8 +108,10 @@ function render({host,content,projection,language,dependency,ui}){
         <button class="step" aria-label="Step">›</button>
         <button class="wider" aria-label="Zoom −">−</button>
         <button class="closer" aria-label="Zoom +">+</button>
+        <button class="vortex" aria-pressed="false" aria-keyshortcuts="P" title="Vortex (P)">Vortex</button>
         <button class="edit">Code</button>
       </div>
+      <div class="tet-field-status" role="status"></div>
       <div class="tet-key">ψ · ${de?'Helligkeit = Betrag · Farbe = Phase':'brightness = magnitude · hue = phase'}</div>
     </div>
     <div class="tet-work"><textarea aria-label="TET" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
@@ -139,12 +120,52 @@ function render({host,content,projection,language,dependency,ui}){
   </section>`;
   const q=selector=>content.querySelector(selector);
   ui.bind(q('.tet-lab'),'studio');
-  const src=q('textarea'),run=q('.run'),status=q('output'),files=q('.exports'),canvas=q('canvas'),log=q('pre');
+  const src=q('textarea'),run=q('.run'),status=q('.tet-work output'),files=q('.exports'),canvas=q('.tet-work canvas'),log=q('pre');
   const lab=q('.tet-lab'),panel=q('.tet-field'),readout=q('.tet-readout'),play=q('.play');
+  const stage=q('.tet-vortex-stage'),vx=q('.vortex'),fieldStatus=q('.tet-field-status');
+  const getCodec=()=>{
+    if(!s.codec)s.codec=import(member('vortex-view.mjs')).catch(e=>{s.codec=null;throw e});
+    return s.codec;
+  };
+  function refreshInspector(){
+    const visible=!!s.frame&&lab.classList.contains('observe');
+    s.inspecting=visible&&(!s.frame.psi||s.vortex);
+    vx.setAttribute('aria-pressed',String(s.vortex));
+    if(!s.inspecting){s.inspector?.hide();return}
+    const frame=s.frame;
+    const generation=s.generation;
+    getCodec().then(mod=>{
+      if(current!==s||generation!==s.generation||s.frame!==frame||!s.inspecting)return;
+      s.inspector??=mod.mountInspector(stage,member,{
+        onUnavailable(){
+          if(current!==s)return;
+          s.vortex=false;refreshInspector();
+          fieldStatus.textContent=de?'WebGL2 nicht verfügbar.':'WebGL2 unavailable.';
+        },
+        onError(e){if(current===s)fieldStatus.textContent=String(e)},
+      });
+      s.inspector.setPlaying(!!s.timer);
+      s.inspector.show(frame,s.vortex);
+    }).catch(e=>{if(current===s&&generation===s.generation)fieldStatus.textContent=String(e)});
+  }
+  function toggleVortex(){
+    if(!s.frame||!lab.classList.contains('observe'))return;
+    fieldStatus.textContent='';
+    s.vortex=!s.vortex;refreshInspector();
+  }
+  vx.onclick=toggleVortex;
+  s.shortcut=new AbortController();
+  document.addEventListener('keydown',e=>{
+    if(current!==s||!s.frame||!lab.classList.contains('observe')||e.defaultPrevented||
+       e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.key.toLowerCase()!=='p'||
+       e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+    e.preventDefault();toggleVortex();
+  },{signal:s.shortcut.signal});
   const fit=()=>Math.min(.88,innerWidth/innerHeight*.83);
-  const pause=()=>{clearInterval(s.timer);s.timer=null;play.textContent='▶'};
+  const pause=()=>{clearInterval(s.timer);s.timer=null;play.textContent='▶';s.inspector?.setPlaying(false)};
   function clearField(){
-    pause();panel.hidden=true;lab.classList.remove('observe');
+    ++s.generation;pause();panel.hidden=true;lab.classList.remove('observe');
+    fieldStatus.textContent='';s.vortex=false;s.inspecting=false;s.inspector?.hide();
     delete lab.dataset.body;delete lab.dataset.tick;
     s.frame=null;s.sequence=[];s.index=0;
     s.observer?.terminate();s.observer=null;
@@ -153,7 +174,8 @@ function render({host,content,projection,language,dependency,ui}){
     s.index=index;
     const frame=s.frame=s.sequence[index];
     readout.textContent=frame.name+' · '+(frame.input?(de?'Eingang':'input'):(de?'Ausgang':'output'))+' · t '+frame.tick;
-    q('.tet-values').textContent=frame.psi.map(([x,y],i)=>'WXYZ'[i]+' '+Number(x.toPrecision(4))+(y?(y>0?'+':'')+Number(y.toPrecision(4))+'i':'')).join('  ');
+    q('.tet-values').textContent=frame.psi?frame.psi.map(([x,y],i)=>'WXYZ'[i]+' '+Number(x.toPrecision(4))+(y?(y>0?'+':'')+Number(y.toPrecision(4))+'i':'')).join('  '):'T' + frame.rank + ' · ' + frame.sites + (de?' Orte':' sites');
+    refreshInspector();
     lab.dataset.body=frame.name;
     lab.dataset.tick=frame.tick;
   }
@@ -164,36 +186,39 @@ function render({host,content,projection,language,dependency,ui}){
   function replay(){
     if(s.timer)return pause();
     if(s.index===s.sequence.length-1)show(0);
-    play.textContent='Ⅱ';s.timer=setInterval(advance,1450);
+    play.textContent='Ⅱ';s.timer=setInterval(advance,1450);s.inspector?.setPlaying(true);
   }
   q('.step').onclick=()=>{pause();show((s.index+1)%s.sequence.length)};
   play.onclick=replay;
-  q('.edit').onclick=()=>{pause();lab.classList.toggle('observe');q('.edit').textContent=lab.classList.contains('observe')?'Code':(de?'Feld':'Field')};
-  q('.closer').onclick=()=>s.zoom=Math.min(1.38,s.zoom*1.18);
-  q('.wider').onclick=()=>s.zoom=Math.max(.16,s.zoom/1.18);
-  function present(filesIn,inputs){
-    if(current!==s)return;
+  q('.edit').onclick=()=>{pause();lab.classList.toggle('observe');q('.edit').textContent=lab.classList.contains('observe')?'Code':(de?'Feld':'Field');refreshInspector()};
+  q('.closer').onclick=()=>{if(s.inspecting)s.inspector?.zoom(1.18);else s.zoom=Math.min(1.38,s.zoom*1.18)};
+  q('.wider').onclick=()=>{if(s.inspecting)s.inspector?.zoom(1/1.18);else s.zoom=Math.max(.16,s.zoom/1.18)};
+  async function present(filesIn,inputs){
+    const generation=s.generation;
+    let decodeTrace;
+    try{({decodeTrace}=await getCodec())}catch(e){if(current===s&&generation===s.generation)status.textContent=String(e);return}
+    if(current!==s||generation!==s.generation)return;
     const bodies=new Map();
     for(const [path,bytes] of Object.entries(filesIn)){
       if(!path.endsWith('.tetra'))continue;
       try{
         const name=path.split('/').pop().slice(0,-6);
-        bodies.set(name,decode(bytes).map(f=>({...f,name})));
-      }catch{status.textContent+=de?' · Feld nur für T¹ v3':' · field requires T¹ v3'}
+        bodies.set(name,decodeTrace(bytes,name));
+      }catch(e){status.textContent+=' · '+name+': '+e.message}
     }
     const sequence=[];
     if(inputs&&bodies.has('nexta')&&bodies.has('nextb')){
       try{
         for(const name of ['a','b']){
           const file=Object.entries(inputs).find(([p])=>p.endsWith('/'+name+'.tetra'))[1];
-          sequence.push({...decode(file)[0],name,input:true},...bodies.get('next'+name));
+          sequence.push({...decodeTrace(file,name)[0],name,input:true},...bodies.get('next'+name));
         }
       }catch{sequence.length=0}
     }
     s.sequence=sequence.length?sequence:[...bodies.values()].flat();
     if(!s.sequence.length)return;
     s.peak=0;
-    for(const frame of s.sequence)for(const z of frame.psi)s.peak=Math.max(s.peak,Math.hypot(...z));
+    for(const frame of s.sequence)for(const z of frame.psi||[])s.peak=Math.max(s.peak,Math.hypot(...z));
     s.peak=s.peak||1;s.zoom=fit();panel.hidden=false;lab.classList.add('observe');
     q('.edit').textContent='Code';
     play.hidden=q('.step').hidden=s.sequence.length===1;
@@ -236,9 +261,23 @@ function render({host,content,projection,language,dependency,ui}){
   src.oninput=()=>{clearField();draft=src.value;run.disabled=!draft.trim()&&!s.worker};
   q('.save').onclick=()=>link('Programm.tet',src.value).click();
   q('.example').onclick=example;
-  q('input').onchange=async e=>{
+  q('.open-code').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     const text=await f.text();if(current===s)set(text);
+  };
+  q('.open-trace').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    clearField();
+    const generation=s.generation;
+    try{
+      const {MAX_TRACE_BYTES}=await getCodec();
+      if(f.size>MAX_TRACE_BYTES)throw Error('TETRA > 16 MiB');
+      const buf=await f.arrayBuffer();
+      if(current===s&&generation===s.generation){
+        status.textContent='';
+        present({[f.name]:buf});
+      }
+    }catch(err){if(current===s&&generation===s.generation)status.textContent=String(err)}
   };
   const stop=msg=>{
     s.worker?.terminate();s.worker=null;
@@ -246,7 +285,7 @@ function render({host,content,projection,language,dependency,ui}){
   };
   run.onclick=()=>{
     if(s.worker)return stop(de?'Angehalten':'Stopped');
-    clearField();const source=src.value;
+    clearField();const source=src.value, generation=s.generation;
     files.replaceChildren();canvas.hidden=true;log.textContent='';
     s.urls.splice(0).forEach(u=>URL.revokeObjectURL(u));
     run.textContent='■ Stop';status.textContent=de?'Läuft …':'Running …';
@@ -267,7 +306,7 @@ function render({host,content,projection,language,dependency,ui}){
           }
           ctx.putImageData(img,0,0);canvas.hidden=false;
         }
-        if(data.code===0&&source===src.value)observe(source,data.files);
+        if(data.code===0&&generation===s.generation&&source===src.value)observe(source,data.files);
       };
       w.postMessage(source);
     }catch(e){stop(String(e))}
