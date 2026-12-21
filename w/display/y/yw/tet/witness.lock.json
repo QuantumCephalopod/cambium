@@ -1,7 +1,7 @@
 {
-  "status": "cross-crystal BPTT runtime build",
+  "status": "existing cross-crystal BPTT binary with Vortex browser inspector",
   "package": "@sss/tet-web",
-  "version": "0.1.0-probe.3+7cd9b27b",
+  "version": "0.1.0-probe.4+7cd9b27b",
   "source": "QuantumCephalopod/tet@7cd9b27b406dcacbe630ac89114219a0ad7fac5a",
   "drive_manifest_sha256": "be6da96ad20bff1cf72f8c202b70ae917890a244668ff453f6bf8088750d1e59",
   "rust": "1.90.0",
@@ -14,12 +14,13 @@
   },
   "display_tested": "self-similar-systems/cambium@420e1b656b2a94168c3efc2d00158c19c4b6065d with these package pins",
   "builder_sha256": "7f8e7b416c9686ee9a5bdfa3dabb0687f6e5431fef470ad42a8e6f699b03ba3e",
-  "version_file_sha256": "9ca0ae79361cf4031bad8c13b1d73cf33576b14660e30efd37a00787a43a46db",
+  "version_file_sha256": "6c0a1d24ffe480b99b9bee257fe8b7f353060cb23ceb566c43edf5ecf98e7adb",
   "native_reference": {
     "media.map": "f94debc36e77b65f51175d638546b914fcb5f52ea7842eb7913c556544bd0cd6",
     "media.live": "011a941bfa4fc64941b956f24ad0e75d6452a47ece4c8111b3f267be9357f904",
     "frame_0000.ppm": "0169c558c2ba87b6e8e49836d14688682c004cba12e2072da41fef146267f147",
     "nexta.tetra": "d86fcf4f0d7914b0134ce04b12fff659e96ad64beccd956515d5b988e6b04ee8",
     "nextb.tetra": "e4097fcd893e79191938add9e452b2d050ecbbeee5ab50c7ba049dd876000c07"
-  }
+  },
+  "runner_source": "QuantumCephalopod/tet@9377077eb33b05d98e860b4d081bd17c98a270d0"
 }

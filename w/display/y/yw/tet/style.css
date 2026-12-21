@@ -24,3 +24,17 @@
 .tet-values{white-space:pre-wrap;overflow-wrap:anywhere}
 .tet-key{color:#abd2bd}
 @media(orientation:portrait){.tet-lab.observe .tet-field{top:5%;left:3%;max-width:72%;padding:6px}}
+
+/* The desktop mesh and Vortex share this local camera; no pointer events on the overlay. */
+.tet-vortex-stage{position:absolute;inset:0;pointer-events:none;isolation:isolate}
+.tet-vortex-stage[hidden],.tet-vortex-stage [hidden]{display:none!important}
+.tet-lab .tet-vortex-stage canvas{position:absolute;inset:0;width:100%;height:100%;float:none;image-rendering:auto}
+.tet-vortex-stage canvas:first-child{touch-action:none;pointer-events:auto}
+.tet-lab.observe .tet-field{z-index:4}
+.tet-vortex-stage :is(.tet-vortex-tip,.tet-vortex-site){position:absolute;z-index:2;pointer-events:none;background:#071a1b;color:#e5fff7;padding:3px 6px;font:var(--type-rn1)/1.4 var(--mono);max-width:65%;overflow-wrap:anywhere}
+.tet-vortex-stage .tet-vortex-site{bottom:9%;left:5%}
+.tet-vortex-stage .tet-vortex-site:empty,.tet-field-status:empty{display:none}
+.tet-lab .tet-controls .vortex[aria-pressed=true]{border-color:#3ee6b8;color:#3ee6b8}
+@media(max-width:740px){.tet-vortex-stage #vortexHUD{bottom:12px!important}.tet-vortex-stage .tet-vortex-site{bottom:28%;left:3%;max-width:60%}}
+.tet-vortex-stage #vortexHUD{right:clamp(35px,8vw,100px)!important;bottom:56px!important}
+@media(max-width:740px){.tet-vortex-stage #vortexHUD{right:36px!important;bottom:44px!important}}
