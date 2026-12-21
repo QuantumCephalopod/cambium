@@ -1,0 +1,48 @@
+:host{display:block;color-scheme:dark;pointer-events:none}
+.runner{height:clamp(390px,74dvh,950px);background:transparent;overflow:visible;font-size:13px;--head:48px;--foot:25px;--panel:#10151ded}
+.runner header,.runner footer,.runner .timeline{pointer-events:auto;background:#0d141bf2}
+.runner main{grid-template-columns:clamp(205px,23%,350px) minmax(0,1fr) clamp(205px,23%,350px)}
+.runner .code,.runner .inspect{pointer-events:auto;min-width:0}
+.runner .stage,.runner #viewport,.runner .under{background:transparent;border-color:transparent;pointer-events:none}
+.runner .stageTop,.runner .stageBottom,.runner .tools{pointer-events:none}
+.runner .stageTop select,.runner .tools button,.runner .under button,.runner .under select,.runner #pairButtons,.runner dialog{pointer-events:auto}
+.runner .stageTop,.runner .stageBottom,.runner .phaseKey,.runner #measure,.runner #meshInfo,.runner #cover{filter:drop-shadow(0 1px 3px #000)}
+.runner #cover{background:transparent;pointer-events:none;text-align:center;padding:8px;font-size:12px}
+.runner #meshInfo{white-space:normal}
+.runner .under{padding-inline:6px;flex-wrap:wrap}
+.runner .stageTop{flex-wrap:wrap}
+.runner #track{max-width:100%}
+.runner .tools{right:6px}
+.runner #pairHUD{position:absolute;top:auto;bottom:62px;left:8px;pointer-events:none}
+.runner #compValues{white-space:pre-line;color:var(--orange);font:12px/1.5 var(--mono);margin:7px 0}
+.runner .wave{min-width:0}
+.runner #bars button{width:100%;height:100%;justify-content:flex-start;background:#15282d;color:var(--mint);overflow:hidden}
+.runner #bars button+button{margin-top:2px}
+.runner #bars{max-height:56px;display:block;overflow:auto;min-height:14px}
+.runner #bars:empty{display:none}
+.runner .drawer .file span{overflow:hidden;text-overflow:ellipsis}
+.runner [hidden]{display:none!important}
+.runner .path{max-width:25%;margin-left:4px}
+.runner .dropzone{pointer-events:auto}
+.runner #toast{position:absolute;right:4px;bottom:30px}
+@media(max-width:900px){
+ .runner{height:clamp(350px,68dvh,690px);--head:43px;--foot:22px}
+ .runner .mobile{pointer-events:auto}
+ .runner main{grid-template-columns:minmax(0,1fr)}
+ .runner .stageTop{top:3px}
+ .runner .stageBottom{bottom:4px}
+ .runner .under{gap:4px}
+ .runner #measure{font-size:10px}
+ .runner header{padding-inline:4px}
+ .runner header .brand{font-size:16px}
+ .runner .path{display:none!important}
+ .runner footer #hint{display:none}
+ .runner .transport{flex-wrap:wrap}
+}
+.runner .vortex-controls{position:absolute;z-index:3;left:8px;bottom:15px;display:flex;align-items:center;gap:4px;pointer-events:auto;background:#111b26dd;border:1px solid var(--line);border-radius:8px;padding:4px}
+.runner .vortex-controls input{width:63px;padding:0;accent-color:var(--mint)}
+.runner .vortex-controls select{max-width:83px}
+.runner .world-letters{position:absolute;inset:0;pointer-events:none}
+.runner .world-letters span{position:absolute;top:0;left:0;min-width:12px;color:#c5e0dc;font:12px var(--mono);text-shadow:0 1px 3px #000}
+.runner #modalBody img{max-width:100%;image-rendering:pixelated}
+.runner #modalBody pre{overflow:auto;max-height:45dvh}
