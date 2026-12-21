@@ -120,7 +120,7 @@ function render({host,content,projection,language,dependency,ui}){
   </section>`;
   const q=selector=>content.querySelector(selector);
   ui.bind(q('.tet-lab'),'studio');
-  const src=q('textarea'),run=q('.run'),status=q('output'),files=q('.exports'),canvas=q('.tet-work canvas'),log=q('pre');
+  const src=q('textarea'),run=q('.run'),status=q('.tet-work output'),files=q('.exports'),canvas=q('.tet-work canvas'),log=q('pre');
   const lab=q('.tet-lab'),panel=q('.tet-field'),readout=q('.tet-readout'),play=q('.play');
   const stage=q('.tet-vortex-stage'),vx=q('.vortex'),fieldStatus=q('.tet-field-status');
   const getCodec=()=>{

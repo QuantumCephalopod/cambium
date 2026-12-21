@@ -36,5 +36,5 @@
 .tet-vortex-stage .tet-vortex-site:empty,.tet-field-status:empty{display:none}
 .tet-lab .tet-controls .vortex[aria-pressed=true]{border-color:#3ee6b8;color:#3ee6b8}
 @media(max-width:740px){.tet-vortex-stage #vortexHUD{bottom:12px!important}.tet-vortex-stage .tet-vortex-site{bottom:28%;left:3%;max-width:60%}}
-.tet-vortex-stage #vortexHUD{right:clamp(35px,8vw,100px)!important;bottom:56px!important}
-@media(max-width:740px){.tet-vortex-stage #vortexHUD{right:36px!important;bottom:44px!important}}
+.tet-vortex-stage #vortexHUD{left:clamp(14px,5vw,70px)!important;right:auto!important;bottom:56px!important}
+@media(max-width:740px){.tet-vortex-stage #vortexHUD{left:12px!important;right:auto!important;top:clamp(198px,24vh,240px)!important;bottom:auto!important}}
