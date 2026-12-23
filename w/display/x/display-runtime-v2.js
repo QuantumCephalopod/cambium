@@ -203,12 +203,13 @@ function resolveGlobal(path=''){return registry.resolve(GLOBAL_SCOPE,path,{width
 function snap(){return {globalScope:GLOBAL_SCOPE,activeIds:[...activeIds],activeAddress,stack:stack.map(x=>({...x,activeIds:[...x.activeIds]})),localView:W.view}}
 function composition(){const c=H.composeInterlocutors(activeIds.map(interlocutorId=>({interlocutorId})),{width:innerWidth,height:innerHeight});document.documentElement.dataset.composition=c.mode;document.documentElement.dataset.compositionAxis=c.axis||'';stage.dataset.composition=c.mode;stage.dataset.axis=c.axis||'';stage.style.setProperty('--interlocutor-columns',String(c.columns||1));return c}
 function syncMembraneGrid(){
- const ui=activeIds.map(id=>uiById.get(id)).find(u=>u?.bounded&&u.state.fields.compass)||uiById.get(ROOT_IDS[0]);
- const mini=document.getElementById('mini');if(!mini||!ui?.bounded||!ui.state.fields.compass)return;
- // The overview can lend its compass while its own host is hidden. All sites
- // project their canonical fields through the single global screen orientation.
- const info=ui.field('compass',{x:0,y:0,w:innerWidth,h:innerHeight});mini.dataset.gridBounded='true';
- Membrane.useCompass(ui.state,info);
+ const navigator=uiById.get(ROOT_IDS[0]);
+ const ui=activeIds.map(id=>uiById.get(id)).find(u=>u?.bounded&&u.state.fields.compass)||navigator;
+ const mini=document.getElementById('mini');if(!mini||!navigator?.bounded||!navigator.state.fields.compass)return;
+ // The navigator belongs to the outer membrane. A mounted site's controls
+ // must not replace its address and shrink the map when entering that site.
+ const info=navigator.field('compass',{x:0,y:0,w:innerWidth,h:innerHeight});mini.dataset.gridBounded='true';
+ Membrane.useCompass(navigator.state,info);
  const layout=Membrane.snapshot(),r=layout.container;
  globalThis.SSSDisplayGlass?.invalidate?.();
  if(ascentSlot){

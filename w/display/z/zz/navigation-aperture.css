@@ -149,7 +149,7 @@ html[data-display-orientation="portrait"] #display-ascent-slot{grid-template-row
 #mini-core[data-scroll="true"]{pointer-events:auto}
 #mini-state{position:static;flex:none;min-width:0;margin:0;font:var(--type-rn2)/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:rgba(241,239,233,.7);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #mini-instrument{
-  --rail-contact:min(1.75rem,calc(var(--hud-t) / 4));
+  --rail-contact:min(1.75rem,calc(var(--hud-t) / 3));
   position:relative;flex:none;align-self:center;inline-size:var(--hud-t);block-size:var(--hud-t);
   display:grid;grid-template-columns:var(--rail-contact) minmax(0,1fr);
   grid-template-rows:minmax(0,1fr) var(--rail-contact);
@@ -270,3 +270,9 @@ html #mini[data-grid-bounded="true"] #navTwin{max-width:100%;max-height:100%}
 
 html #mini[data-grid-bounded="true"]>#mini-help-toggle{position:absolute;pointer-events:auto;z-index:4;left:calc(var(--membrane-help-x) + (var(--membrane-help-w) - min(2rem,var(--membrane-help-w)))/2);top:calc(var(--membrane-help-y) + (var(--membrane-help-h) - min(2rem,var(--membrane-help-h)))/2);width:min(2rem,var(--membrane-help-w));height:min(2rem,var(--membrane-help-h));right:auto;bottom:auto}
 @container compass-pocket (max-width:12rem){#mini[data-grid-bounded="true"] #mini-help-bar{display:none}}
+
+/* In the narrow pocket the help itself can scroll. Do not spend a strip
+ * beside the crystal on a second scrollbar that is normally empty. */
+@container compass-pocket (max-width:7rem){
+  html #mini[data-grid-bounded="true"] #mini-core{padding-inline:.125rem;scrollbar-width:none;scrollbar-gutter:auto}
+}
