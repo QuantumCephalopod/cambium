@@ -5,13 +5,16 @@ import { TET } from './runner-format.mjs';
 const enc = new TextEncoder();
 const byteLength = s => enc.encode(s).length;
 export const MAX_BYTES = 96 * 1024 ** 2;
-const MAX_INPUT = 32 * 1024 ** 2, MAX_PROGRAM = 192 * 1024;
+const MAX_INPUT = 32 * 1024 ** 2;
+export const MAX_PROGRAM = 4 * 1024 ** 2;
+export const programBytes = source => byteLength(source);
 const MAX_CAPTURE = 3072, MAX_TICKS = 200000, MAX_FRAMES = 20000;
+const MAX_AUTO_SLOTS = 24, MAX_AUTO_PROBE_BYTES = 192 * 1024;
 const ROOT = /^(P|E|F|T|D\+?[0-9]+)(?:\.([^@\s(]+))?(?=[\s(@]|$)/;
 const WINDOW = /^[+-]?(?:[0-9]+(?:,[0-9]*)?|,[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
 const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³]) *(?:\.|$)/i;
 const LITERAL = /"([^"\r\n]+)"/g;
-const SUB_P = /^\/(?:\[(?:\{(?:[wxyz]|[0-9]+)(?:\.(?:[wxyz]|[0-9]+))*\}){1,4}\])?(?:[0-9]+(?:,[0-9]+)?:[°∠]|:[°∠][+-]?[0-9]+(?:,[0-9]+)?)>[PEFT](?:@{1,2}[+-]?[0-9]+(?:\.[+-]?[0-9]+)?)?$/;
+const SUB_P = /^\/(?:\[(?:\{(?:[wxyz]|[0-9]+)(?:\.(?:[wxyz]|[0-9]+))*\}){1,4}\])?(?:[+-]?[0-9]+(?:,[0-9]+)?:[°∠]|:[°∠][+-]?[0-9]+(?:,[0-9]+)?)>[PEFT](?:@{1,2}[+-]?[0-9]+(?:\.[+-]?[0-9]+)?)?$/;
 const extOf = n => n.slice(n.lastIndexOf('.')).toLowerCase();
 const digit = (n, w=2) => String(n).padStart(w,'0');
 const indentOf = line => line.slice(0,line.length-line.trimStart().length);
@@ -86,7 +89,6 @@ function rootPlan(source){
     const r=spans.at(-1);r.rank=Math.max(r.rank,stack.length);
     r.nested.push([line,stack.length]);
   });
-  if(spans.length>24)throw Error('Bitte höchstens 24 äußere Tensoren pro Lauf öffnen.');
   for(const r of spans)if(r.clock&&new RegExp('^\\s*⊥(?!\\s*&)[^>\\n]*>\\s*'+escaped(r.label)+'(?=[@!¡\\s=;~+_-]|$)','m').test(source))r.clock=false;
   return spans;
 }
@@ -113,7 +115,7 @@ function horizonRisk(plan,lines){
 }
 function windows(r,index,stop,step,budget){
   const stem='track'+digit(index), name=stem+'.tetra';
-  budget=Math.max(1,Math.min(budget,Math.floor(MAX_PROGRAM/(byteLength(r.indent)+48))));
+  budget=Math.max(1,Math.min(budget,Math.floor(MAX_AUTO_PROBE_BYTES/(byteLength(r.indent)+48))));
   if(step>1&&stop===r.end&&Math.ceil((stop-r.start+1)/step)>budget)
     return [name,[name],r.indent+'⊤>"'+name+'"@'+r.start+'@@'+(step-1)+'.1'];
   const span=step>1?1:Math.ceil((stop-r.start+1)/budget);
@@ -142,14 +144,13 @@ const signatures={
   '.ppm':d=>/^P[36]$/.test(ascii(d,2)),
 };
 export async function planRun({source,inputs=[],probe=true,limit=240,stride=0,preserveHorizon=false,size=192}){
-  if(typeof source!=='string'||!source.trim()||byteLength(source)>MAX_PROGRAM)throw Error('Leeres oder zu großes Programm (max. 192 KiB).');
+  if(typeof source!=='string'||!source.trim()||byteLength(source)>MAX_PROGRAM)throw Error('Leeres oder zu großes Programm (max. 4 MiB).');
   asInt(limit,1,MAX_CAPTURE,'Messlänge außerhalb des Bereichs.');
   asInt(stride,0,100000,'Schrittweite außerhalb des Bereichs.');
   asInt(size,16,1024,'Bildgröße außerhalb des Bereichs (16–1024).');
   source=source.replace(/^\ufeff+/,'').replace(/\r\n?/g,'\n');
   if(source.includes('\0'))throw Error('NUL im Quelltext.');
   const lines=source.split('\n');
-  if(lines.length>4096)throw Error('Mehr als 4096 Zeilen.');
   if(!Array.isArray(inputs)||inputs.length>32)throw Error('Bitte bis zu 32 Eingabedateien wählen.');
   const byName=new Map(), slots=Object.create(null), names=Object.create(null), output=new Map(), staged=new Map(), after=new Map();
   const notes=[], caveats=[];
@@ -180,6 +181,7 @@ export async function planRun({source,inputs=[],probe=true,limit=240,stride=0,pr
     if(rest.endsWith(':')&&ROOT.test(rest.slice(0,-1).trim()))rest=rest.slice(0,-1);
     rest=rest.replace(/^[\\/]/,'');
     if(SUB_P.test(bare.trim()))rest=rest.replace(':','');
+    else if(!/[⊤/]/.test(bare))rest=rest.replace(/:(?=[°∠])/g,'');
     if(/[/\\:]|\.\./.test(rest))deny('Pfade nur in Anführungszeichen. Keine externen Ausgabepfade.');
     if(bare.trimStart().startsWith('⊤')&&[...bare.matchAll(/[.\[]([^\s@\]!¡]+)/g)].some(([,x])=>RESERVED.test(x.replace(/[=;~+_-]+$/,''))))deny('Ungültiger Zielname.');
     if(bare.length>8192||(bare.match(/\*/g)||[]).length>128||/(?:\*\.){9}/.test(bare))deny('Eingabe zu groß für den interaktiven Lauf.');
@@ -197,12 +199,18 @@ export async function planRun({source,inputs=[],probe=true,limit=240,stride=0,pr
       return '"'+alias+'"';
     });
   }
-  const roots=rootPlan(source), risky=probe?horizonRisk(roots,lines):[];
+  const roots=rootPlan(source);
+  if(probe&&roots.length>MAX_AUTO_SLOTS){
+    probe=false;
+    notes.push(roots.length+" Körper: ohne zusätzliche Messpunkte. Zu sehen ist, was das Programm selbst ausgibt.");
+  }
+  const risky=probe?horizonRisk(roots,lines):[], atRisk=new Set(risky);
+  if(roots.length>256)notes.push(roots.length+' Körper: Große Netze können länger rechnen und mehr Speicher benötigen.');
   const namesOf=xs=>xs.slice(0,3).map(r=>r.label.slice(0,40)+' (Z. '+r.line+')').concat(xs.length>3?[xs.length-3+' weitere']:[]).join(', ');
   if(risky.length){
     if(preserveHorizon)caveats.push('Keine zusätzlichen Messpunkte für '+namesOf(risky)+', damit der gemeinsame Endtick von tet erhalten bleibt.');
     else{
-      const others=roots.filter(r=>!r.clock&&!risky.includes(r));
+      const others=roots.filter(r=>!r.clock&&!atRisk.has(r));
       caveats.push('Zusätzliche ⊤-Messpunkte bei '+namesOf(risky)+' können den gemeinsamen Endtick von tet ändern'+(others.length?', auch für '+namesOf(others):'')+'. „Messpunkte ergänzen“ ausschalten, um nur mit den eigenen Kanten zu laufen.');
     }
   }
@@ -210,7 +218,7 @@ export async function planRun({source,inputs=[],probe=true,limit=240,stride=0,pr
   for(const [j,r] of roots.entries()){
     if(r.clock){notes.push(r.label+' ist ein Zeitgeber. Kein eigener räumlicher Körper.');continue;}
     const size=sites(r.arity,r.rank)*81+48;
-    if(!probe||(preserveHorizon&&risky.includes(r)))continue;
+    if(!probe||(preserveHorizon&&atRisk.has(r)))continue;
     const stop=Math.min(r.start+limit-1,r.end??Infinity), width=stop-r.start+1;
     const cap=Math.max(1,Math.floor((MAX_BYTES-68)/size)), step=stride||Math.max(1,Math.ceil(width/cap));
     reserved+=68+Math.ceil(width/step)*size;
@@ -219,7 +227,7 @@ export async function planRun({source,inputs=[],probe=true,limit=240,stride=0,pr
     if(r.end===null||stop<r.end)notes.push(r.label+': Messfenster '+r.start+' … '+stop+'. Die Laufzeit bestimmt das Programm.');
     const [name,parts,taps]=windows(r,j+1,stop,step,Math.floor(MAX_CAPTURE/Math.max(1,roots.length)));
     observerBytes+=byteLength(taps);
-    if(observerBytes>2*MAX_PROGRAM)throw Error('Zu viele Messpunkte für den interaktiven Lauf.');
+    if(observerBytes>2*MAX_AUTO_PROBE_BYTES)throw Error('Zu viele Messpunkte für den interaktiven Lauf.');
     after.set(r.line,taps);
     slots[name]={label:r.label,line:r.line,rank:r.arity===1?1:r.rank,step,reverse:r.reverse,start:r.start,end:r.end,stop,opening:r.nested,parts};
   }

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {TET} from '../../../w/wy/tet-web/runner-format.mjs';
-import {planRun} from '../../../w/wy/tet-web/runner-plan.mjs';
+import {MAX_PROGRAM,planRun,programBytes} from '../../../w/wy/tet-web/runner-plan.mjs';
 import {encodeGif, nativePpmPaths, observedRasterFrames, readPpm} from '../../../w/wy/tet-web/runner-media.mjs';
 
 const workerAssets=new URL('../../../w/wy/tet-web/',import.meta.url);
@@ -51,4 +51,61 @@ test('Media retains first pixel even when byte is whitespace',()=>{
   const bytes=Buffer.concat([Buffer.from('P6\n1 1\n255\n'),Buffer.from([10,32,13])]);
   assert.deepEqual([...readPpm(bytes).rgb],[10,32,13]);
   assert.throws(()=>readPpm(bytes.subarray(0,-1)),/unvollständig/);
+});
+
+test('The Display accepts large 600-body source while retaining byte and trace budgets', async()=>{
+  const large=Array.from({length:600},(_,i)=>
+    'T.body'+i+'@0.0:\nw 1°0!\nx 1°90!\ny 1°180!\nz 1°270!\n\n# '+'x'.repeat(320)
+  ).join('\n');
+  assert.ok(large.split('\n').length>4096);
+  assert.ok(programBytes(large)>192*1024);
+  const {plan}=await planRun({source:large});
+  assert.equal(plan.roots.length,600);
+  assert.equal(Object.keys(plan.slots).length,0);
+  assert.equal(plan.prepared,large);
+  assert.equal(plan.probe,false);
+  assert.ok(plan.notes.some(s=>s.includes('600 Körper: ohne zusätzliche Messpunkte')));
+  const auto=(await planRun({source: Array.from({length:24},(_,i)=>'T.c'+i+'@0.0:\nw 1°0!').join('\n')})).plan;
+  assert.equal(Object.keys(auto.slots).length,24);
+  assert.equal(MAX_PROGRAM,4*1024**2);
+  assert.equal(programBytes('°'),2);
+  await assert.rejects(planRun({source:'°'.repeat(MAX_PROGRAM/2+1),probe:false}),/max. 4 MiB/);
+  const long=Array.from({length:24},(_,i)=>'T.body'+i+'@0.2000:\n  T:\n    T:\nw 1°0!').join('\n');
+  await assert.rejects(planRun({source:long,limit:3072}),/Messungen zusammen größer als 96 MiB/);
+});
+test('Signed Sub-P passes Display transport for supported forms only', async()=>{
+  for(const row of ['/-1:°>P','/+1:°>P','/:°-90>P','⊥-1:°>P.sign','\\[{w}]-1:°<P.sign','w -1:°!']){
+    const source='T@0.0:\nw 1°0!\n'+row+'\n';
+    assert.equal((await planRun({source,probe:false})).plan.prepared,source);
+  }
+  for(const row of ['⊤-1:°>P.sign','/-1:°>P.sign','/-1:°>P:output']){
+    const source='T@0.0:\nw 1°0!\n'+row+'\n';
+    await assert.rejects(planRun({source,probe:false}),/Pfade nur in Anführungszeichen/);
+  }
+});
+test('Display Worker executes signed Sub-P as opposite nonzero phasors',async t=>{
+  const wasm=await readFile(new URL('tet.wasm',workerAssets));
+  t.mock.method(globalThis,'fetch',async name=>{
+    assert.equal(name,'./tet.wasm');return new Response(wasm);
+  });
+  t.mock.method(console,'log',()=>{});
+  const {runRequest}=await import(new URL('worker.js',workerAssets));
+  for(const sign of [1,-1]){
+    const source='P.sign@0.0:\nw 1°90!\n\nT@0.0:\n\\[{w}]'+sign+':°<P.sign\n/>T.edge\n';
+    const result=await runRequest({source,probe:false,observeMedia:false});
+    assert.equal(result.code,0,result.error);assert.deepEqual(result.errors,[]);
+    const abc=Buffer.from(result.files['out/body/run.abc']);
+    let at=abc.indexOf(Buffer.from('TETABC3\0'));
+    assert(at>=0);
+    at+=8;
+    assert.equal(abc.readBigUInt64LE(at+2),1n);
+    at+=10;
+    at+=2+abc.readUInt16LE(at);
+    assert.deepEqual([0,8,16,24].map(offset=>abc.readBigUInt64LE(at+offset)),[1n,4n,1n,4n]);
+    at+=32;
+    for(let i=0;i<4;i++){
+      assert(Math.abs(abc.readDoubleLE(at+16*i))<1e-12);
+      assert(Math.abs(abc.readDoubleLE(at+16*i+8)-sign*.25)<1e-12);
+    }
+  }
 });

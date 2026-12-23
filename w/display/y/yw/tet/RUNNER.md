@@ -1,9 +1,10 @@
 # TET Runner on Display
 
-The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The interpreter is the existing WASM build `7cd9b27b`. This Display port does not replace the Drive Runner or its native implementation.
+The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter and current Browser Runner transport policy are pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.
 
 - Only the existing Siteholon layer draws T kernels. It uses Display's current model, view, projection, and global Compass. The Runner supplies snapshot/plane/selected location, never a second viewpoint.
 - Start performs the Drive Runner's bounded measurement preparation and collects complete native traces in a dedicated local worker. Its playhead can address those exact ticks. There is no progressive analysis during a running WASM job; Stop terminates the worker.
+- Programs up to 4 MiB share the canonical Runner budget. More than 24 top-level bodies run without automatic per-body captures; authored outputs remain available. Trace output and elapsed time remain bounded to 96 MiB and 180 s.
 - Opening a TETRA v3 trace requires no program run. T ranks 1–8 share the Siteholon viewport; other supported native shapes retain the trace, inspector and timeline, but are not rendered as tetrahedra. No flattening or false shape.
 - Both A/B and A−B use one specimen viewport at a common native tick. Vortex modes draw in that same Siteholon frame; orbit axes are the canonical C3 transforms.
 - GIF is encoded locally from the interpreter's 24 Hz RGB frames. It retains native size, applies a palette only where necessary and is not the desktop FFmpeg Lanczos output. Native WAV/TETRA remain downloadable. Browser input supports opaque still PNG/JPEG/WebP (staged as PPM), native PPM, WAV and TETRA; transparent inputs and animated GIF input are not supported. No remote conversion.

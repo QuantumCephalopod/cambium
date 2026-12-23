@@ -1,10 +1,10 @@
 {
-  "status": "Drive Runner browser shell and Siteholon-owned TET geometry on existing WASM engine",
+  "status": "Signed Phasors WASM and Browser Runner measurement policy",
   "package": "@sss/tet-web",
-  "version": "0.1.0-probe.5+7cd9b27b",
-  "source": "QuantumCephalopod/tet@7cd9b27b406dcacbe630ac89114219a0ad7fac5a",
-  "drive_manifest_sha256": "be6da96ad20bff1cf72f8c202b70ae917890a244668ff453f6bf8088750d1e59",
-  "rust": "1.90.0",
+  "version": "0.1.0-probe.6+986f6fd4",
+  "source": "QuantumCephalopod/tet@986f6fd4896f5646f516eb1a944cad961eabfe69",
+  "drive_manifest_sha256": "ef7e2ad447fe563e3e92d17a0089fa1de914c73d3dfeebd4c3abd7bfde0d51ea",
+  "rust": "1.100.1",
   "build": "cargo build --release --locked --target wasm32-wasip1",
   "shim": {
     "version": "0.4.2",
@@ -12,15 +12,14 @@
     "integrity": "sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==",
     "license": "MIT OR Apache-2.0"
   },
-  "display_tested": "self-similar-systems/cambium@420e1b656b2a94168c3efc2d00158c19c4b6065d with these package pins",
-  "builder_sha256": "7f8e7b416c9686ee9a5bdfa3dabb0687f6e5431fef470ad42a8e6f699b03ba3e",
-  "version_file_sha256": "456a27aca60602de1b0b2d1b7befc4f3d022ae5ed1dfadfc693577ba7e0f4deb",
-  "native_reference": {
-    "media.map": "f94debc36e77b65f51175d638546b914fcb5f52ea7842eb7913c556544bd0cd6",
-    "media.live": "011a941bfa4fc64941b956f24ad0e75d6452a47ece4c8111b3f267be9357f904",
-    "frame_0000.ppm": "0169c558c2ba87b6e8e49836d14688682c004cba12e2072da41fef146267f147",
-    "nexta.tetra": "d86fcf4f0d7914b0134ce04b12fff659e96ad64beccd956515d5b988e6b04ee8",
-    "nextb.tetra": "e4097fcd893e79191938add9e452b2d050ecbbeee5ab50c7ba049dd876000c07"
-  },
-  "runner_source": "QuantumCephalopod/tet@9377077eb33b05d98e860b4d081bd17c98a270d0"
+  "display_tested": "self-similar-systems/cambium@45698cab0c1a31786ec0b7827d6d8f5d357024a9 with this package and transport diff",
+  "builder_sha256": "16fe4ff29d4875e541cd73c0927d408235c71dcee32c0107bd4dcdaa32099969",
+  "version_file_sha256": "5036c1cd043c541e3b7b65cec919f9466c4f262704dfec42cf3e590a099a5bda",
+  "runner_source": "QuantumCephalopod/tet@9377077eb33b05d98e860b4d081bd17c98a270d0",
+  "runner_transport_source": "QuantumCephalopod/tet@986f6fd4896f5646f516eb1a944cad961eabfe69",
+  "signed_edge_reference": {
+    "positive_four_sites_imaginary": 0.25,
+    "negative_four_sites_imaginary": -0.25,
+    "verification": "Native Linux and Node WASI match byte-for-byte; the Display Worker independently decodes both signed outputs."
+  }
 }
