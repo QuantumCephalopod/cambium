@@ -151,20 +151,22 @@ html[data-display-orientation="portrait"] #display-ascent-slot{grid-template-row
 #mini-instrument{
   --rail-contact:min(1.75rem,calc(var(--hud-t) / 4));
   position:relative;flex:none;align-self:center;inline-size:var(--hud-t);block-size:var(--hud-t);
+  display:grid;grid-template-columns:var(--rail-contact) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) var(--rail-contact);
 }
-#navTwin{position:static;display:block;width:100%;height:100%;min-width:0;min-height:0;pointer-events:auto;touch-action:none;outline:none;cursor:default}
+/* The square map is the instrument. Its two sides are the rails' length
+ * references; the separate strips never intercept the map's target pixels. */
+#navTwin{grid-column:2;grid-row:1;position:static;display:block;width:100%;height:100%;min-width:0;min-height:0;pointer-events:auto;touch-action:none;outline:none;cursor:default}
 #navTwin:focus-visible{outline:1px solid currentColor;outline-offset:-1px}
 #mini .axis{position:absolute;z-index:2;min-width:0;pointer-events:auto}
-/* The stroke and knob sit on the frame; each hit strip extends inward.
- * Trimming both ends leaves the shared corner and the centre for the map. */
-#mini #axis-x{left:var(--rail-contact);right:var(--rail-contact);bottom:0;top:auto;width:auto;height:var(--rail-contact)}
-#mini #axis-x::before{left:0;right:0;bottom:0;top:auto;height:1px}
-#mini #axis-x .knob{top:100%;left:50%}
-#mini #axis-x .axis-letter{right:0;bottom:0;top:auto}
-#mini #axis-y{left:0;top:var(--rail-contact);bottom:var(--rail-contact);right:auto;width:var(--rail-contact);height:auto}
-#mini #axis-y::before{top:0;bottom:0;left:0;width:1px}
-#mini #axis-y .knob{left:0;top:50%}
-#mini #axis-y .axis-letter{left:.2rem;top:0}
+#mini #axis-x{left:var(--rail-contact);right:0;bottom:0;top:auto;width:auto;height:var(--rail-contact)}
+#mini #axis-x::before{left:0;right:0;bottom:auto;top:50%;height:1px}
+#mini #axis-x .knob{top:50%;left:50%}
+#mini #axis-x .axis-letter{right:.1rem;bottom:.1rem;top:auto}
+#mini #axis-y{left:0;top:0;bottom:var(--rail-contact);right:auto;width:var(--rail-contact);height:auto}
+#mini #axis-y::before{top:0;bottom:0;left:50%;width:1px}
+#mini #axis-y .knob{left:50%;top:50%}
+#mini #axis-y .axis-letter{left:.1rem;top:.1rem}
 #mini .axis .knob{pointer-events:auto}
 #mini-help-bar{display:flex;flex:none;gap:.5rem;align-items:center;min-width:0;pointer-events:auto}
 #mini-help{position:static;display:grid;flex:1;min-width:0;font:var(--type-rn2)/1.4 var(--mono);letter-spacing:0;color:rgba(241,239,233,.62);overflow-wrap:anywhere;pointer-events:none}
@@ -261,7 +263,7 @@ html[data-composition="split"][data-composition-axis="horizontal"] #mini::before
  * links and trigger. Opening/help/scrolling never grows or relocates that box. */
 html #mini[data-grid-bounded="true"]{box-sizing:border-box;overflow:hidden;contain:layout paint;container-type:inline-size;transition:none;padding:.25rem;--hud-edge:0px;--hud-t:var(--compass-map-cap,0px)}
 html #mini[data-grid-bounded="true"] #mini-pocket{left:var(--membrane-pocket-x);top:var(--membrane-pocket-y);width:var(--membrane-pocket-w);height:var(--membrane-pocket-h);right:auto;bottom:auto;transform:none;clip-path:none;overflow:hidden;container:compass-pocket / inline-size}
-html #mini[data-grid-bounded="true"] #mini-core{max-height:100%;height:auto;min-height:0;box-sizing:border-box;padding:min(.5rem,6.25cqw);overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin}
+html #mini[data-grid-bounded="true"] #mini-core{max-height:100%;height:auto;min-height:0;box-sizing:border-box;padding:min(.5rem,6.25cqw) min(.25rem,3.125cqw);overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin}
 html #mini[data-grid-bounded="true"] #mini-trigger{left:calc(var(--membrane-trigger-x) + var(--membrane-trigger-w) - min(2.5rem,var(--membrane-trigger-w)));top:calc(var(--membrane-trigger-y) + var(--membrane-trigger-h) - min(2.5rem,var(--membrane-trigger-h)));width:min(2.5rem,var(--membrane-trigger-w));height:min(2.5rem,var(--membrane-trigger-h));right:auto;bottom:auto;transform:none}
 html #mini[data-grid-bounded="true"] #legal-links{left:var(--membrane-legal-x);top:var(--membrane-legal-y);width:var(--membrane-legal-w);height:var(--membrane-legal-h);right:auto;bottom:auto;max-height:none;overflow:auto;justify-content:flex-end;align-content:safe flex-end}
 html #mini[data-grid-bounded="true"] #navTwin{max-width:100%;max-height:100%}

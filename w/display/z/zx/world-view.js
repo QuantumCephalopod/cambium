@@ -22,7 +22,10 @@ let mapZoom=1,mapOffset={x:0,y:0},bodyTree=null,clusterInk=[];
 const twin=document.getElementById('navTwin'),tc=twin.getContext('2d');
 const miniState=document.getElementById('mini-state');
 
-function miniProject(p){const scale=twin.width/2.9*mapZoom,q=qRot(orient,p);return {x:twin.width/2+mapOffset.x+q[0]*scale,y:twin.height/2+mapOffset.y-q[1]*scale,z:q[2]}}
+// Fit the actual unit tetrahedron's rotation envelope to the square, with
+// edge clearance for strokes and focus. Projection and picking share it.
+const mapRadius=Math.max(...N.V0.map(v=>Math.hypot(...v)));
+function miniProject(p){const scale=.465*Math.min(twin.width,twin.height)/mapRadius*mapZoom,q=qRot(orient,p);return {x:twin.width/2+mapOffset.x+q[0]*scale,y:twin.height/2+mapOffset.y-q[1]*scale,z:q[2]}}
 function targetActive(t){return t.locus===activeGlobalLocus || t.path===activeGlobalAddress}
 function rebuildBodies(){
   const node=path=>({path,tet:N.cellForPath(path).tet,children:new Map(),bodies:[]});bodyTree=node('');
