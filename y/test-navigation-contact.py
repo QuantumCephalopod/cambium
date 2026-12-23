@@ -64,6 +64,18 @@ def slot_geometry(page, portrait):
     for k,v in expected.items():assert abs(s[k]-v)<1,values
     return values
 
+def compass_docks(page):
+    boxes = page.evaluate('''()=>Object.fromEntries(['navTwin','axis-x','axis-y'].map(id=>{
+      const r=document.getElementById(id).getBoundingClientRect();
+      return [id,{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}];
+    }))''')
+    crystal, x, y = (boxes[k] for k in ('navTwin','axis-x','axis-y'))
+    assert crystal['width'] > 0 and abs(crystal['width']-crystal['height']) < .2, boxes
+    assert min(x['height'],y['width']) > 0, boxes
+    for p,q in ((x['x'],crystal['x']), (x['right'],crystal['right']), (x['y'],crystal['bottom']),
+                (y['y'],crystal['y']), (y['bottom'],crystal['bottom']), (y['right'],crystal['x'])):
+        assert abs(p-q) < .2, boxes
+
 try:
     with sync_playwright() as pw:
         flags=['--disable-webgl'] if args.backend=='canvas2d' else ['--use-angle=swiftshader','--enable-unsafe-swiftshader']
@@ -78,6 +90,7 @@ try:
         mounts=page.evaluate('''()=>Object.fromEntries(['papers','crawlerbait'].map(id=>[id,SSSDisplayRuntime.registry.getMount('organism:'+id).rawAddress]))''')
         assert mounts == {'papers':'w','crawlerbait':'y'}, mounts
         slot_geometry(page,False)
+        compass_docks(page)
 
         # Actual blank contact: one click is inert; a double click returns one local rank.
         page.evaluate("SSSInterlocutorFields.get('organism:philosophy').descendTo('w','browser-witness')")
@@ -135,6 +148,7 @@ try:
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(base+'#main:overview',wait_until='domcontentloaded');ready(page,'organism:philosophy')
         values=slot_geometry(page,True)
+        compass_docks(page)
         page.locator('#display-ascent').focus();page.keyboard.press('Enter')
         assert page.evaluate('SSSDisplayRuntime.state.activeAddress')==''
         assert not errors,errors

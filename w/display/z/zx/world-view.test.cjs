@@ -63,7 +63,7 @@ console.log('PASS — wide/narrow mouse/touch520ms swell/lock/rearm/cancel and k
 /* The compass consumes the same host-space frame and clock as the actual field.
  * Semantic address loci remain unchanged; moving geometry is what gets picked. */
 const atom=noun=>({noun,children:{}}),split=()=>({noun:'space',children:Object.fromEntries(N.GENES.map(g=>[g,atom(g)]))});
-function project(q,p){const [w,x,y,z]=q,[a,b,c]=p;return {x:150+(a*(1-2*y*y-2*z*z)+b*(2*x*y-2*w*z)+c*(2*x*z+2*w*y))*300/2.9,y:150-(a*(2*x*y+2*w*z)+b*(1-2*x*x-2*z*z)+c*(2*y*z-2*w*x))*300/2.9}}
+function project(q,p){const [w,x,y,z]=q,[a,b,c]=p;return {x:150+(a*(1-2*y*y-2*z*z)+b*(2*x*y-2*w*z)+c*(2*x*z+2*w*y))*139.5,y:150-(a*(2*x*y+2*w*z)+b*(1-2*x*x-2*z*z)+c*(2*y*z-2*w*x))*139.5}}
 for(const width of [390,1280]){
  const f=boot('',{width}),root=split();root.children.x=split();root.children.x.children.x=split();
  f.W.setScope({id:'main',projection:{root}});

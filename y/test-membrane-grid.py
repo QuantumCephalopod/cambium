@@ -113,11 +113,12 @@ try:
      compass=measured['state']['compass']
      pocket=next(c['expected'] for c in measured['controls'] if c['field']=='pocket')
      usable=min(max(0,pocket['height']-measured['chrome']),measured['coreWidth'])
-     assert measured['map']['width']>=usable-1,(site,measured['map'],compass,pocket,measured['chrome'])
-     assert abs(measured['map']['width']-measured['map']['height'])<1.1,(site,measured['map'])
      horizontal,vertical=measured['instruments']['axis-x'],measured['instruments']['axis-y']
-     assert abs(horizontal['bottom']-measured['map']['bottom'])<1 and horizontal['width']>0,(site,horizontal)
-     assert abs(vertical['left']-measured['map']['left'])<1 and vertical['height']>0,(site,vertical)
+     crystal=measured['map']
+     assert abs(crystal['width']+vertical['width']-usable)<1.1,(site,crystal,vertical,usable)
+     assert abs(crystal['width']-crystal['height'])<1.1,(site,crystal)
+     assert abs(horizontal['top']-crystal['bottom'])<1 and abs(horizontal['width']-crystal['width'])<1,(site,horizontal)
+     assert abs(vertical['right']-crystal['left'])<1 and abs(vertical['height']-crystal['height'])<1,(site,vertical)
      previous=measured['oldBack']
      for key,value in [('left',previous['x']*width),('top',previous['y']*height),('width',previous['w']*width),('height',previous['h']*height)]:
       assert abs(pocket[key]-value)<.5,(site,'compass did not take the original Back field',pocket,previous)
