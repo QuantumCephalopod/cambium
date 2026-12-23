@@ -1,12 +1,13 @@
 // Browser controller for the Drive Runner shell. All 3D geometry is painted by
 // the Siteholon's existing shader/camera; the DOM here is only controls/data.
 import {TET} from './runner-format.mjs';
+import {MAX_PROGRAM,programBytes} from './runner-plan.mjs';
 import {createSiteField} from './site-field.mjs';
 import {TapScore} from './runner-taps.mjs';
 import {encodeGif,nativePpmPaths,observedRasterFrames,readPpm} from './runner-media.mjs';
 
 const meshCache=new Map();
-const cap=32*1024*1024, traceCap=96*1024*1024, programCap=192*1024;
+const cap=32*1024*1024, traceCap=96*1024*1024;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(!!on));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -267,7 +268,8 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
   }
   function run(){
     if(worker){stop();status('Angehalten');$('cover').hidden=true;return}
-    const src=$('src').value;if(!src.trim()||src.length>programCap)return;
+    const src=$('src').value;if(!src.trim())return;
+    if(programBytes(src)>MAX_PROGRAM){fail(Error('Programm größer als 4 MiB.'));return}
     clear();outputs.clear();resultPlan=null;listFiles();
     $('cover').hidden=false;$('coverTxt').textContent='TET rechnet …';$('process').textContent='';$('actual').textContent='';
     const g=++token;
@@ -293,7 +295,7 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
     if(worker)throw Error('Zuerst den Lauf stoppen.');
     const list=Array.from(files), programs=list.filter(f=>/\.tet$/i.test(f.name));
     if(programs.length>1)throw Error('Bitte nur ein Programm gleichzeitig öffnen.');
-    if(programs[0]?.size>programCap)throw Error('Programm größer als 192 KiB.');
+    if(programs[0]?.size>MAX_PROGRAM)throw Error('Programm größer als 4 MiB.');
     const next=new Map(inputs), replay=new Map();
     for(const f of list){
       if(/\.tet$/i.test(f.name))continue;
