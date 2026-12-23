@@ -1,9 +1,9 @@
 {
-  "status": "Signed Phasors WASM and Browser Runner measurement policy",
+  "status": "TET runtime speedup WASM; default Browser transport parity",
   "package": "@sss/tet-web",
-  "version": "0.1.0-probe.6+986f6fd4",
-  "source": "QuantumCephalopod/tet@986f6fd4896f5646f516eb1a944cad961eabfe69",
-  "drive_manifest_sha256": "ef7e2ad447fe563e3e92d17a0089fa1de914c73d3dfeebd4c3abd7bfde0d51ea",
+  "version": "0.1.0-probe.7+ba3d6eae",
+  "source": "QuantumCephalopod/tet@ba3d6eae40e4f2588e357d6332895a2e9e7acd66",
+  "drive_manifest_sha256": "c6fb136714e6396b07e6de601f032e1f43c3dfa083d6b2eebea2ce5e0f192852",
   "rust": "1.100.1",
   "build": "cargo build --release --locked --target wasm32-wasip1",
   "shim": {
@@ -12,14 +12,20 @@
     "integrity": "sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==",
     "license": "MIT OR Apache-2.0"
   },
-  "display_tested": "self-similar-systems/cambium@45698cab0c1a31786ec0b7827d6d8f5d357024a9 with this package and transport diff",
-  "builder_sha256": "16fe4ff29d4875e541cd73c0927d408235c71dcee32c0107bd4dcdaa32099969",
-  "version_file_sha256": "5036c1cd043c541e3b7b65cec919f9466c4f262704dfec42cf3e590a099a5bda",
+  "display_tested": "self-similar-systems/cambium@35c652c79262d9e2c319ad1f03a510286e5e3ad7 Worker/plan/WASI shim with candidate tet.wasm in Node/V8; live delivery pending",
+  "builder_sha256": "7f8e7b416c9686ee9a5bdfa3dabb0687f6e5431fef470ad42a8e6f699b03ba3e",
+  "version_file_sha256": "3265ad3ebeb23ef7a73cd527f11dfd2b71e8c9387583b92b5a312b8ae96a897b",
   "runner_source": "QuantumCephalopod/tet@9377077eb33b05d98e860b4d081bd17c98a270d0",
   "runner_transport_source": "QuantumCephalopod/tet@986f6fd4896f5646f516eb1a944cad961eabfe69",
   "signed_edge_reference": {
     "positive_four_sites_imaginary": 0.25,
     "negative_four_sites_imaginary": -0.25,
     "verification": "Native Linux and Node WASI match byte-for-byte; the Display Worker independently decodes both signed outputs."
+  },
+  "runtime_sha256": "55eff9f20f361e87fb2b120f0feed4f0071a3b4d940d8dd2187cadd67b01efd2",
+  "compatibility": {
+    "worker_tests": "7/7; signed ABC, staged TETRA, and authored same-path exact snapshot replacement",
+    "site_field_tests": "4/4",
+    "equivalence": "T.Ruf and native media outputs byte-match probe.6; named cross-process .tetras and --no-flush are not exposed by the Browser Worker"
   }
 }

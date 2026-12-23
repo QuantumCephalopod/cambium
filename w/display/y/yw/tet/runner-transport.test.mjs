@@ -109,3 +109,39 @@ test('Display Worker executes signed Sub-P as opposite nonzero phasors',async t=
     }
   }
 });
+
+test('Display Worker preserves immutable input staging and in-run exact .tetra reads',async t=>{
+  const wasm=await readFile(new URL('tet.wasm',workerAssets));
+  t.mock.method(globalThis,'fetch',async name=>{
+    assert.equal(name,'./tet.wasm');return new Response(wasm);
+  });
+  t.mock.method(console,'log',()=>{});
+  const {runRequest}=await import(new URL('worker.js',workerAssets));
+  const options={probe:false,observeMedia:false,size:16};
+  const run=async (source,inputs=[])=>{
+    const job=await runRequest({source,inputs,...options});
+    assert.equal(job.code,0,job.error);assert.deepEqual(job.errors,[]);
+    return job.files;
+  };
+  const real=bytes=>{
+    const track=TET.file(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+    return TET.polar(track.values[0],0,0).re;
+  };
+  const stage=[];for(const [i,n] of [1,2].entries()){
+    const out=await run('⊤>[sample]@0.0\nT.origin@0.0:\nw '+n+'°0!\n');
+    stage.push({name:'pick'+i+'.tetra',data:out['out/tetra/sample.tetra']});
+  }
+  const exact=await run([
+    '\\<"pick0.tetra"@0.0','⊤>[first]@0.0','T.a@0.0:',
+    '\\<"pick1.tetra"@1.1','⊤>[second]@1.1','T.b@1.1:',
+  ].join('\n'),stage);
+  assert.deepEqual(['first','second'].map(k=>real(exact['out/tetra/'+k+'.tetra'])),[1,2]);
+  const internal=await run([
+    '⊤>"carry.tetra"','T.p1@0.0:','w 1°0!',
+    '\\<"carry.tetra"@1.1','⊤>[first]@1.1','T.r1@1.1:',
+    '⊤>"carry.tetra"','T.p2@2.2:','w 2°0!',
+    '\\<"carry.tetra"@3.3','⊤>[second]@3.3','T.r2@3.3:',
+  ].join('\n'));
+  assert.deepEqual(['first','second'].map(k=>real(internal['out/tetra/'+k+'.tetra'])),[1,2]);
+  assert.equal(real(internal['export01.tetra']),2);
+});
