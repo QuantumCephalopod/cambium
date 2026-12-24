@@ -4,3 +4,34 @@
 @media(max-width:1050px){.tet-runner-site{padding-inline:3vw 23vw}}
 @media(max-width:900px){.tet-runner-site{padding:clamp(39px,6vh,60px) 19vw 16vh 3vw}}
 @media(max-width:520px){.tet-runner-site{padding:36px 15vw 20vh 2vw}}
+
+/* The app switch sits below the global header. It does not own the Compass. */
+.tet-app-switch{display:flex;gap:.45rem;pointer-events:none;position:absolute;z-index:20;left:3vw;top:max(84px,8vh)}
+.tet-app-switch button,.tet-pong button{font:600 .85rem system-ui;cursor:pointer;min-height:38px;border-radius:.42rem;padding:.4rem .8rem;border:1px solid #426464;color:#e5efee;background:#142427;pointer-events:auto}
+.tet-app-switch button[aria-pressed=true],.tet-pong .pong-flip[aria-pressed=true]{color:#102628;background:#89ebcd;border-color:#89ebcd}
+.tet-runner-site{padding-top:calc(max(84px,8vh) + 46px)}
+.tet-pong{box-sizing:border-box;pointer-events:auto;width:min(100%,55rem);padding:clamp(.65rem,2.4vw,1.35rem);border:1px solid #426464;border-radius:1rem;background:#101b20;color:#e6f4f3;font:400 .95rem/1.45 system-ui;box-shadow:0 12px 40px #0005}
+.tet-pong header{display:block;position:static;background:none;margin:0;padding:0}
+.tet-pong header span{font-size:.67rem;font-weight:700;letter-spacing:.13em;color:#89ebcd}
+.tet-pong h2{color:inherit;font:650 clamp(1.25rem,3vw,2.2rem)/1.08 system-ui;margin:.25rem 0}
+.tet-pong p{margin:.4rem 0 .7rem;max-width:48ch;color:#b1c7c7}
+.tet-pong-screen{background:#0b141a;border:1px solid #29474b;border-radius:.65rem;overflow:hidden}
+.tet-pong-screen svg{display:block;width:100%;height:auto;max-height:43vh}
+.tet-pong-screen .court-lines{stroke:#375456;stroke-width:1.5;stroke-dasharray:5 7}
+.tet-pong-screen .court-wall{stroke:#739590;stroke-width:3}
+.tet-pong-screen .court-paddle{fill:#89ebcd}
+.tet-pong[data-reversed="1"] .court-paddle{fill:#f4bd86}
+.tet-pong-screen .court-ball{fill:#f4f5dc}
+.tet-pong[data-event="-1"] .court-ball{fill:#ff9a85}
+.tet-pong[data-event="1"] .court-ball{fill:#89ebcd}
+.tet-pong-numbers{display:flex;flex-wrap:wrap;gap:.2rem 1.15rem;margin:.5rem 0}
+.tet-pong-numbers dt{color:#a7bbbb;font-size:.7rem}
+.tet-pong-numbers dd{margin:0;font:600 .9rem/1.45 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tet-pong-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+.tet-pong-actions button{min-height:44px}
+.tet-pong button:disabled{cursor:default;opacity:.5}
+.tet-pong button:focus-visible,.tet-app-switch button:focus-visible{outline:2px solid #e4fa9b;outline-offset:3px}
+.tet-pong .tet-pong-mode{margin:.43rem 0 0;font-size:.82rem;min-height:1.3em}
+@media(max-width:520px){.tet-app-switch{top:72px;left:2vw}.tet-runner-site{padding-top:118px}}
+html[data-display-orientation="portrait"] [data-interlocutor] .tet-runner-site[data-ui-global-right="true"]{padding-block-start:calc(max(84px,8vh) + 46px)}
+@media(max-width:520px){html[data-display-orientation="portrait"] [data-interlocutor] .tet-runner-site[data-ui-global-right="true"]{padding-block-start:118px}}
