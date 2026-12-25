@@ -1,7 +1,32 @@
-[data-interlocutor="organism:zimmer"] .zimmer-content{position:absolute;inset:0;pointer-events:none;color:#f6ecd9}
-.zimmer-entrance{padding:0 1rem;display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:.5rem}
-.zimmer-entrance h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.zimmer-entrance p{margin:0;max-width:44ch;font:var(--type-r0)/1.35 var(--mono)}
-.zimmer-entrance a{pointer-events:auto;display:flex;align-items:center;min-height:44px;padding:0 1rem;background:#f5a35c;color:#3a0d22;font:600 var(--type-r0)/1.2 var(--mono);text-decoration:none}
-.zimmer-entrance a:hover{background:#f6ecd9}
-.zimmer-entrance a:focus-visible{outline:3px solid #f6ecd9;outline-offset:3px}
+@font-face{font-family:"Zimmer Anybody";src:url("/256-zimmer/anybody.woff2") format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+[data-interlocutor="organism:zimmer"] .zimmer-content{position:absolute;inset:0;pointer-events:none}
+.zimmer-room{--ink:#eadcf7;--ground:#241436;display:flex;flex-direction:column;gap:8px;padding:112px 25.5vw 14px 18px;color:var(--ink);font:500 16px/1.35 "Zimmer Anybody","Arial Narrow",sans-serif;letter-spacing:0;text-transform:none}
+.zimmer-room [hidden]{display:none!important}
+.zimmer-room button,.zimmer-room a{pointer-events:auto;font:inherit;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;cursor:pointer;text-decoration:none}
+.zimmer-room button:focus-visible,.zimmer-room a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.zimmer-bar{display:flex;flex-wrap:wrap;gap:8px}
+.zimmer-bar button,.zimmer-bar a,.zimmer-go button{border:1.5px solid currentColor;padding:0 14px;background:var(--ground)}
+.zimmer-bar a{display:flex;align-items:center}
+.zimmer-bar button[aria-pressed=true],.zimmer-go button:first-child{background:var(--ink);color:var(--ground)}
+.zimmer-stage{flex:1;min-height:60px}
+.zimmer-foot{display:flex;align-items:flex-end;gap:20px}
+.zimmer-map{flex:none;width:132px;height:132px;pointer-events:auto;touch-action:none;cursor:crosshair}
+.zimmer-words{flex:1;min-width:0;display:grid;justify-items:center}
+.zimmer-name{margin:0;white-space:nowrap;line-height:1.1;font-family:inherit;font-weight:500;transform-origin:50% 80%;transition:font-variation-settings .8s cubic-bezier(.2,.9,.2,1),transform .8s cubic-bezier(.2,.9,.2,1)}
+.zimmer-lock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(620px,100%);text-align:center}
+.zimmer-lock small{font-size:13px;line-height:1.2}
+.zimmer-lock button{width:100%;display:block}
+.zimmer-room .zimmer-v{font-size:clamp(13px,1.9vw,24px);font-weight:800;line-height:1.1;overflow:hidden}
+.zimmer-room .zimmer-up,.zimmer-room .zimmer-dn{min-height:32px}
+.zimmer-up::before,.zimmer-dn::before{content:"";display:inline-block;width:11px;height:11px;border:solid currentColor;border-width:2.5px 0 0 2.5px;transform:translateY(4px) rotate(45deg)}
+.zimmer-dn::before{transform:translateY(-3px) rotate(225deg)}
+.zimmer-intro{display:grid;justify-items:center;gap:6px;text-align:center}
+.zimmer-intro p{margin:0;max-width:34em;text-wrap:balance}
+.zimmer-intro .zimmer-q{font-weight:800;font-size:clamp(17px,2vw,24px)}
+.zimmer-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(500px,100%);justify-self:center}
+.zimmer-room .zimmer-four button{font-weight:800;font-size:clamp(13px,1.6vw,18px);opacity:.65;border-radius:0;border-bottom:3px solid transparent}
+.zimmer-room .zimmer-four button[aria-pressed=true]{opacity:1;border-color:currentColor}
+.zimmer-go{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+@media(orientation:portrait){.zimmer-room{padding:34px 27vw 26vh 10px}.zimmer-map{display:none}.zimmer-room{font-size:14px}.zimmer-bar button,.zimmer-bar a{padding:0 10px}.zimmer-room .zimmer-v,.zimmer-room .zimmer-four button{font-size:clamp(12px,3.3vw,22px)}}
+@media(max-height:620px){.zimmer-room{padding-top:84px}.zimmer-lock small{display:none}}
+@media(prefers-reduced-motion:reduce){.zimmer-name{transition:none}}
