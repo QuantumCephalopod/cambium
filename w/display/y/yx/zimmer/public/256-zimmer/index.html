@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>256 Zimmer</title>
+<meta name="claude:search" content="An interactive motion-graphics piece in German and English: one body of 4,096 small tetrahedra that can take 256 forms. Four dials set relation, scale, time and latency (Create to Cultivate, Meta to Micro, Rise to Ripen, Lie to Loom), and each combination moves differently and carries its own name. A short opening shows what each dial does. Drag to turn it, scrub a 16 by 16 board to jump, or let it wander; optional sound. Generative art, combination lock, WebGL toy.">
+<meta name="description" content="256 Zimmer von Mnemos: ein Körper aus 4.096 Tetraedern, vier Fragen, 256 Bewegungen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Anybody;src:url(anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+:root{color-scheme:dark;--ink:#f6ecd9;--bg:#05262b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.35 Anybody,"Arial Narrow",system-ui,sans-serif;transition:color .9s}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#c:active{cursor:grabbing}
+header{position:fixed;top:14px;left:18px;pointer-events:none;max-width:46vw}
+h1{margin:0 0 8px;font-size:20px;font-weight:700;line-height:1.1}
+header div{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:10px;min-height:44px}
+button:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+header button{border:1.5px solid currentColor;padding:0 14px;background:var(--bg)}
+header button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#map{position:fixed;top:16px;right:18px;width:clamp(112px,17vmin,168px);aspect-ratio:1;touch-action:none;cursor:crosshair;background:var(--bg);border-radius:10px;outline:6px solid var(--bg)}
+footer{position:fixed;inset:auto 0 0;padding:0 18px 14px;pointer-events:none;display:grid;justify-items:center}
+#name{margin:0 0 6px;white-space:nowrap;line-height:1.1;font-size:64px;transform-origin:50% 80%;
+ transition:font-variation-settings .8s cubic-bezier(.2,.9,.2,1),transform .8s cubic-bezier(.2,.9,.2,1),opacity .18s}
+#lock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(720px,100%);pointer-events:auto}
+#lock>div{display:grid;justify-items:stretch;text-align:center;touch-action:pan-x}
+#lock button{width:100%}
+#lock .v{font-size:clamp(14px,4vw,27px);font-weight:800;line-height:1.1;overflow:hidden}
+#lock .v span{display:inline-block}
+#lock small{font-size:13px;line-height:1.2}
+#lock svg{width:20px;height:12px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.5}
+#intro{width:min(720px,100%);display:grid;justify-items:center;gap:6px;text-align:center;pointer-events:auto}
+#intro p{margin:0;font-size:clamp(16px,2.4vw,19px);line-height:1.35;max-width:34em;text-wrap:balance}
+#intro .q{font-weight:800;font-size:clamp(18px,3vw,24px)}
+#four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(520px,100%)}
+#four button{font-weight:800;font-size:clamp(14px,3.8vw,19px);opacity:.65;border-radius:0;border-bottom:3px solid transparent}
+#four button[aria-pressed=true]{opacity:1;border-color:currentColor}
+#intro .go{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+#intro .go button{border:1.5px solid currentColor;padding:0 18px}#intro .go button:first-child{background:var(--ink);color:var(--bg)}
+a{color:inherit}#home{pointer-events:auto;margin:0 0 6px;font-size:14px;line-height:30px}#home a{margin-right:10px}
+[hidden]{display:none!important}
+#no{position:fixed;inset:40% 10% auto;text-align:center}
+@media(max-height:560px){#lock .up,#lock .dn{min-height:30px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Ein Körper aus 4096 kleinen Tetraedern, der sich nach den vier gewählten Wörtern bewegt. Ziehen dreht ihn."></canvas>
+<header><h1>256 Zimmer</h1><p id="home" hidden><a href="/">sss.saarland</a> <a href="/impressum/">Impressum</a> <a href="/privacy/">Datenschutz</a></p><div><button id="walk" aria-pressed="false">Wandern</button><button id="snd" aria-pressed="false">Ton</button><button id="why">Die vier</button><button id="lang">EN</button></div></header>
+<canvas id="map" width="336" height="336" aria-hidden="true"></canvas>
+<footer><p id="name" aria-live="polite"></p><div id="lock" hidden></div><div id="intro"><p class="q" id="q"></p><p id="line"></p><div id="four"></div><div class="go"><button id="on"></button><button id="skip"></button></div></div></footer>
+<p id="no" hidden>Dieser Browser kann kein WebGL 2, darum bleibt der Körper hier unsichtbar.</p>
+
+<script type="x-shader" id="vs">#version 300 es
+precision highp float;precision highp int;
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
+uniform float uT,uF,uAge,uAsp,uDist,uUp,uSlow;
+uniform vec4 uCa,uCb,uRa,uRb;uniform float uMeta,uIn;uniform vec2 uL;uniform mat3 uRot;
+out vec3 vN;out float vFog,vRipe,vAcc,vHot;
+const float PI=3.14159265;
+vec3 V(int k){return k==0?vec3(0,1,0):k==1?vec3(.9428,-.3333,0):k==2?vec3(-.4714,-.3333,.8165):vec3(-.4714,-.3333,-.8165);}
+vec4 hash(uint n){uvec4 v=uvec4(n,n^0x9E37u,n*31u+7u,n*17u+3u);v=v*1664525u+1013904223u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;v^=v>>16u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;return vec4(v&0xFFFFu)/65535.;}
+int dg(int c,int k){return (c>>(10-2*k))&3;}
+mat2 R(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
+vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+// die vier Beziehungen: xyz Ort, w Groesse
+vec4 fCreate(int c,vec4 h){
+ vec4 j=hash(uint(c>>8)+901u);float a=fract(h.x+uF*.075);
+ vec3 d=normalize(V(dg(c,0))+.74*V(dg(c,1))+vec3(.01,.02,.03)+(h.yzw-.5)*.13);
+ float r=.05+1.42*pow(a,.62);d.xz=R(r*2.1)*d.xz;d.y+=.18*sin(r*4.+j.y*6.);
+ return vec4(d*r,(.35+1.5*sin(PI*pow(a,.7)))*smoothstep(0.,.05,a)*(1.-smoothstep(.86,1.,a)));}
+vec4 fCopy(int c){
+ vec3 p=vec3(0);float s=.5;for(int k=1;k<6;k++){p+=V(dg(c,k))*s;s*=.5;}
+ p.xz=R(uF*.45)*p.xz;p.xy=R(.35*sin(uF*.3))*p.xy;
+ vec3 q=V(dg(c,0))*.74;q.xz=R(-uF*.12)*q.xz;return vec4(q+p*.52,1.02);}
+vec4 fControl(int c,vec4 h){
+ int k=dg(c,0),i=c&1023;float ln=float(i&7),m=float(i>>3);
+ float st=uF*.8+float(k)*.25,tk=floor(st)+smoothstep(.0,.38,fract(st));
+ float dirn=(k&1)==0?1.:-1.,a=(m/128.+dirn*tk*3./128.)*2.*PI,r=1.12-.235*float(k);
+ vec3 p=vec3(cos(a)*r,(ln-3.5)*.029,sin(a)*r);
+ float w=uF*(.16+.09*float(k))*dirn;
+ p.xy=R(float(k)*PI/4.+w)*p.xy;p.yz=R(float(k)*PI/3.+w*.8)*p.yz;return vec4(p,1.05);}
+vec4 fCult(int c,vec4 h){
+ float t=5.*pow((float(c&15)+.5+(h.x-.5)*.9)/16.,.62);
+ vec3 p=vec3(0,-1.18,0),d=vec3(0,1,0);float len=.62;
+ for(int k=0;k<5;k++){
+  if(k>0){int g=dg(c,k-1);float a=float(g)*PI*.5+float(k)*2.399+.25*sin(uF*.5+float(k));
+   vec3 u=normalize(cross(d,vec3(.31,.2,.93))),v=cross(d,u);
+   d=normalize(d+(u*cos(a)+v*sin(a))*(.62+.10*sin(uF*.7+float(k)*1.7+float(c>>10))));}
+  p+=d*len*clamp(t-float(k),0.,1.);len*=.80;}
+ p+=(h.yzw-.5)*mix(.17,.03,t/5.);return vec4(p,mix(1.35,.95,t/5.));}
+vec4 form(int c,vec4 h,vec4 w){
+ vec4 o=vec4(0);
+ if(w.x>.002)o+=w.x*fCreate(c,h);if(w.y>.002)o+=w.y*fCopy(c);
+ if(w.z>.002)o+=w.z*fControl(c,h);if(w.w>.002)o+=w.w*fCult(c,h);
+ float mess=1.-max(max(w.x,w.y),max(w.z,w.w));
+ o.xyz+=mess*.55*sin(o.zxy*3.1+h.xyz*4.+uT*.6);return o;}
+float bump(float x,float c){float d=(x-c)*13.;return exp(-d*d);}
+void main(){
+ int c=gl_InstanceID&4095,b=gl_InstanceID>>12;vec4 h=hash(uint(c)+11u);
+ vec4 w=mix(uCa,uCb,h.w),r=mix(uRa,uRb,h.z);w/=dot(w,vec4(1));r/=dot(r,vec4(1));
+ vec4 f=form(c,h,w);vec3 p=f.xyz;float s=f.w*.0205;
+ // Zeit
+ float q=fract(h.y+uT*.11),in1=smoothstep(0.,.42,q),up=1.-in1;
+ p.y-=r.x*up*up*1.5;s*=mix(1.,in1*(1.-smoothstep(.84,1.,q))*1.12,r.x);
+ float len=length(p),ph=fract(uT/2.3-len*.11),bt=bump(ph,.12)+.6*bump(ph,.30);
+ p*=1.+r.z*.24*bt;s*=1.+r.z*.75*bt;
+ float g=r.w*smoothstep(h.x*.75,h.x*.75+.3,1.08*(1.-exp(-uAge/15.)));
+ p.xz=R(g*.85*p.y)*p.xz;p*=1.+.07*g;s*=1.+1.05*g;
+ // Latentes: Richtung (x), Kraft (y)
+ vec3 D=normalize(vec3(.78,.55,.12));float dr=uL.x,kr=uL.y,lm=dr*kr;
+ p.xyz+=vec3(.34,.02,.06)*dr*(p.y+.35);
+ p*=1.-.10*kr;p-=D*lm*(.16+.10*sin(uT*.9))*dot(p,D);
+ p+=kr*uSlow*(.007+.011*lm)*sin(vec3(37.,41.,33.)*uT+h.xyz*40.);
+ s*=mix(.80,1.55,kr);
+ // Naehe
+ int rc=1755;vec4 rh=hash(uint(rc)+11u),rf=vec4(0);
+ if(uIn>.001){vec4 cw=.5*(uCa+uCb);cw/=dot(cw,vec4(1));vec4 nw=cw;nw.x=0.;rf=form(rc,rh,nw)+vec4(.62,.42,.2,0)*cw.x;}
+ vec3 off=vec3(0);
+ if(b>0){float fb=float(b),a=fb*2.39996,y=1.-2.*(fb-.5)/14.;off=vec3(cos(a)*sqrt(1.-y*y),y*.8,sin(a)*sqrt(1.-y*y))*(3.2+1.5*fract(fb*.618));s*=uMeta;p*=uMeta;}
+ vec4 qa=normalize(vec4(h.xyz-.5,.4+.6*sin(uT*.35*uSlow+h.w*6.3)));
+ vec4 qb=normalize(vec4(cross(vec3(0,1,0),D),1.+D.y));if(dot(qa,qb)<0.)qa=-qa;
+ vec4 qq=normalize(mix(qa,qb,dr));
+ vec3 l=aP;l.y*=1.+1.7*dr;l.xz*=1.-.22*dr;
+ vec3 wp=uRot*(p+off-rf.xyz*uIn);
+ float z=uDist-wp.z;s*=smoothstep(.10,.34,z/uDist);
+ vec3 lp=uRot*qr(qq,l*s);wp+=lp;z=uDist-wp.z;
+ vN=uRot*qr(qq,normalize(aN/vec3(1.-.22*dr,1.+1.7*dr,1.-.22*dr)));
+ vFog=smoothstep(uDist*.95,uDist*(1.75+.7*uMeta),z);vRipe=g;vAcc=step(.93,h.y);vHot=lm*(.5+.5*sin(uT*6.+h.x*6.3))+kr*.25;
+ float fl=2.35;vec2 xy=wp.xy*fl*min(1.,uAsp*1.02);
+ gl_Position=vec4(xy.x/uAsp,xy.y+uUp*z,z-.02*uDist-.002*uDist,z);
+ float n=.05*uDist,fr=uDist*4.+8.;gl_Position.z=((fr+n)*z-2.*fr*n)/(fr-n);
+}</script>
+<script type="x-shader" id="fs">#version 300 es
+precision highp float;
+in vec3 vN;in float vFog,vRipe,vAcc,vHot;uniform vec3 uInk,uBg,uRipe,uAcc;uniform vec2 uFade;out vec4 o;
+void main(){vec3 n=normalize(vN);float d=dot(n,normalize(vec3(-.45,.75,.55)));
+ vec3 k=mix(uInk,uAcc,vAcc*(1.-vRipe));k=mix(k,uRipe,vRipe);
+ vec3 sh=mix(k,uBg*.45,.62);vec3 c=mix(sh,k,smoothstep(-.5,.45,d));c=mix(c,mix(k,vec3(1),.55),smoothstep(.72,1.,d)*.8);
+ c=mix(c,mix(k,vec3(1),.6),vHot*.35);c=mix(c,uBg,vFog*.93);o=vec4(mix(c,uBg,.90*(1.-smoothstep(uFade.x,uFade.y,gl_FragCoord.y))),1);}</script>
+<script>{
+const W=["leerer Himmel", "erste Dämmerung", "Urgewitter", "Schöpfungsmorgen", "Ozean", "Gefälle", "Magma", "schlafender Vulkan", "Gezeiten", "Passatwind", "Monsun", "Vorfrühling", "Evolution", "Kontinentaldrift", "Gebirge hebt sich", "neues Zeitalter", "leeres Blatt", "Neugier", "Geburtswehen", "erster Schrei", "Spielkind", "Berufung", "Schaffensdrang", "eine Idee, die nicht loslässt", "neuer Morgen", "Vorfreude", "Hunger", "Einatmen", "Lebensweg", "Sehnsucht", "Lebenswerk", "Aufbruch", "offene Hand", "Knospe", "Fruchtblase", "Wehe", "Gebärmutter", "Zeigefinger", "Drüse", "Stimme vor dem Ton", "Atemzug", "Appetit", "Herzschlag", "Eisprung", "Handwerk", "neuer Trieb", "schwanger", "flügge", "Staubkorn", "Keim", "Zündfunke", "Tautropfen am Rand", "Stammzelle", "Kompassnadel", "Samenkorn", "Pollen im Wind", "Flimmern", "Kribbeln", "Puls", "Gänsehaut", "Mutation", "Wurzelspitze", "Hefe", "Kristallkeim", "unbeschriebene Erde", "Erbe", "Urzelle", "Sprache entsteht", "Fels", "Schwerkraft", "Archiv", "Echo im Tal", "Jahreszeiten", "Vogelzug", "Mythos", "Sonnenwende", "Sediment", "Stammbaum", "Kohleflöz", "Renaissance", "Neugeborenes", "Ähnlichkeit", "Zwillinge", "Wiedererkennen", "Ich", "Heimweh", "Erinnerung", "Déjà-vu", "Schlaf", "Gewohnheit", "Ritual", "Aufwachen", "Biografie", "Treue", "Vermächtnis", "Heimkehr", "nachwachsende Haut", "Prägung", "Eizelle", "Zellhaufen teilt sich", "Knochen", "Narbe", "Muskelgedächtnis", "Phantomglied", "Lidschlag", "Schritt", "Refrain", "Ohrwurm", "Jahresring", "Hornhaut", "Weisheitszahn", "Mauser", "Spur im Schnee", "Abdruck", "DNA-Strang", "erste Zellteilung", "Atom", "Magnetspin", "Kohlenstoff", "Bernstein", "Silbe", "Takt", "Mantra", "Nachbild", "Rost", "Patina", "Tropfstein", "Fossil, das auftaucht", "Horizont", "Naturgesetz", "Waffenstillstand", "Gewitterfront", "Küstenlinie", "Magnetfeld", "Staudamm", "Verwerfung", "Kalender", "Umlaufbahn", "Springflut", "Finsternis", "Gleichgewicht", "Flussbett", "Tektonik", "Kipppunkt", "erstes Nein", "Vorsicht", "angehaltener Atem", "Entscheidung", "Haltung", "Gewissen", "Geduld", "gespannter Bogen", "Disziplin", "Balance", "Lampenfieber", "Auftakt", "Reife", "Können", "Verantwortung", "Loslassen", "Membran", "Reflex", "geballte Faust", "Zungenspitze", "Haut", "Rückgrat", "Zwerchfell", "Schließmuskel", "Ventil", "Pendel", "Sprungfeder", "Niesen", "Kallus", "Fingerfertigkeit", "Sehne", "Kokon", "Tröpfchen", "Rezeptor", "Ionenkanal", "Schwellenwert", "Zellwand", "Polarität", "Knoten", "Haarriss", "Komma", "Feinstimmung", "Schalter", "Tick", "Enzym", "Schliff", "Härtung", "letzter Millimeter", "Lichtung", "Klima", "Flussdelta", "Morgenrot über dem Feld", "Mutterboden", "Sonnenseite", "mein Wake", "Grundwasser", "Regenzeit", "Fruchtfolge", "Brache", "Aussaat", "Wald", "Kultur", "Humus", "Pfingsten", "Vertrauen", "Zuneigung", "Verliebtsein", "erster Kuss", "Zuhause", "Liebe", "Fürsorge", "offene Tür", "Umarmung", "Übung", "Trost", "Wiedersehen", "Älterwerden", "Freundschaft", "Weisheit", "Vollendung", "Nest", "Tentakelspitze", "Brust", "Lächeln", "Schoß", "Ohr", "Wurzelwerk", "Bauchgefühl", "Stillen", "Streicheln", "Dehnung", "Lachen", "neuer Arm", "Frucht", "Speck für den Winter", "Blüte vor dem Öffnen", "Spore", "Fühler", "Nährstoff", "Knistern", "Myzel", "Härchen", "Dotter", "Honig", "Zellatmung", "Spiel", "Botenstoff", "Quantum-tingle", "Veredelung", "Faden", "Süße", "Ondhel"];
+const ROW=[['Create','Copy','Control','Cultivate'],['Meta','Macro','Meso','Micro'],['Rise','Remain','Return','Ripen'],['Lie','Lean','Load','Loom']];
+// Der Anfang und die beiden Sprachen
+const TX={
+de:{lab:['Beziehung','Raum','Zeit','Latentes'],walk:'Wandern',snd:'Ton',why:'Die vier',next:'Weiter',skip:'Gleich hinein',start:'Zeig mir die vier',enter:'Hinein',prev:'vorheriges Wort',nxt:'nächstes Wort',
+ open:['Ein Körper, vier Fragen','4.096 kleine Tetraeder. Vier Fragen bewegen sie, und jede hat vier Antworten.'],
+ q:['Wie stehen die Teile zueinander?','Wie nah bist du?','Wie geht es durch die Zeit?','Was ist schon da, bevor man es sieht?'],
+ a:[['Etwas entsteht aus der Mitte.','Dasselbe noch einmal, und es bleibt dasselbe.','Etwas hält die Form.','Etwas wächst weiter.'],
+  ['Das Feld, in dem alle schweben.','Ein Ganzes.','Seine Teile.','Mittendrin, zwischen den Fasern.'],
+  ['Es kommt an.','Es bleibt.','Es kehrt wieder.','Es reift und kehrt nicht um.'],
+  ['Weder Kraft noch Richtung. Es liegt offen da.','Nur eine Richtung. Es neigt sich schon.','Nur Kraft. Es ist geladen.','Beides, und noch gehalten. Gleich.']],
+ end:['4 × 4 × 4 × 4','Jede Kombination ist ein Zimmer. Die Adressen gelten für alle. Was darin wohnt, habe ich hineingefühlt. Bei dir wohnt da vielleicht etwas anderes.']},
+en:{lab:['Relation','Space','Time','Latent'],walk:'Wander',snd:'Sound',why:'The four',next:'Next',skip:'Straight in',start:'Show me the four',enter:'Enter',prev:'previous word',nxt:'next word',
+ open:['One body, four questions','4,096 small tetrahedra. Four questions move them, and each has four answers.'],
+ q:['How do the parts relate?','How near are you?','How does it move through time?','What is already there before you see it?'],
+ a:[['Something arises from the centre.','The same once more, and it stays the same.','Something holds the shape.','Something keeps growing.'],
+  ['The field in which all of them float.','One whole.','Its parts.','Right inside, between the fibres.'],
+  ['It arrives.','It stays.','It comes back.','It ripens and does not turn back.'],
+  ['Neither force nor direction. It lies open.','Direction only. It already leans.','Force only. It is charged.','Both, and still held. Any moment now.']],
+ end:['4 × 4 × 4 × 4','Every combination is a room. The addresses are the same for everyone. What lives in them I felt my way into, in German. Something else may live there for you.']}};
+let lg=/^#(de|en)$/.test(location.hash)?location.hash.slice(1):/^de/i.test(navigator.language)?'de':'en';
+let LAB=TX[lg].lab,step=-1,sub=0,subAt=0,hold=false;
+const $=i=>document.getElementById(i),hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// Grund je latentem Zustand, darauf die Farbe jeder Beziehung
+const GR=[
+ {bg:'#d9cce6',tx:'#2a1238',ink:['#d8431f','#2f45c9','#2a1238','#1e7a52'],ac:'#ffffff',ri:'#d98500'},
+ {bg:'#f5a35c',tx:'#3a0d22',ink:['#b30f3c','#35309f','#3a0d22','#17614a'],ac:'#fff0c4',ri:'#fff0c4'},
+ {bg:'#4d0c1c',tx:'#ffe6c7',ink:['#ff7d33','#ff94bd','#ffe6c7','#c6d64a'],ac:'#ff3d5a',ri:'#ffc63d'},
+ {bg:'#05262b',tx:'#f6ecd9',ink:['#ff6f3f','#76b3ff','#f6ecd9','#7fdc8c'],ac:'#ffd0e0',ri:'#ffc84a'}].map(g=>({tx:g.tx,css:g.bg,bg:hex(g.bg),ink:g.ink.map(hex),ac:hex(g.ac),ri:hex(g.ri)}));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let st=[3,1,1,3],walk=false,next=0,age=0,seen=new Set();
+const hs=()=>{const p=location.hash.slice(1).toLowerCase().split('-');const s=p.map((w,i)=>ROW[i]?ROW[i].findIndex(x=>x.toLowerCase()===w):-1);return s.length===4&&s.every(x=>x>=0)?s:null};
+const h0=hs();let intro=!h0;if(h0)st=h0;else if(intro)st=[1,1,1,0];
+const idx=s=>s[0]*64+s[1]*16+s[2]*4+s[3];
+
+// Schloss
+const ch=d=>`<svg viewBox="0 0 20 12" aria-hidden="true"><path d="${d}"/></svg>`;
+const lockUp=()=>{$('lock').innerHTML=ROW.map((r,i)=>`<div data-i="${i}"><small>${LAB[i]}</small><button class="up" id="up${i}" aria-label="${LAB[i]}: ${TX[lg].prev}">${ch('M2 10 10 2l8 8')}</button><button class="v" id="v${i}" aria-label="${LAB[i]}"><span></span></button><button class="dn" id="dn${i}" aria-label="${LAB[i]}: ${TX[lg].nxt}">${ch('M2 2l8 8 8-8')}</button></div>`).join('');bindLock()};
+let fade=200;const fit=()=>{const n=$('name');n.style.fontSize='100px';const w=n.scrollWidth;const mx=Math.min(innerHeight*.15,118);n.style.fontSize=Math.max(24,Math.min(mx,100*(innerWidth-56)/(w*1.12)))+'px';fade=innerHeight-n.offsetTop-$('name').parentNode.offsetTop-n.offsetHeight*.35};
+let nt=0;
+function show(dir=[0,0,0,0]){
+ const n=$('name'),g=GR[st[3]];
+ n.style.opacity=0;clearTimeout(nt);nt=setTimeout(()=>{n.textContent=intro&&step>=0&&step<4?ROW[step][sub]:W[idx(st)];n.hidden=intro&&step<0;
+  const wd=[150,115,85,55][st[1]],wt=intro&&step<3?640:[170,330,900,820][st[3]];
+  n.style.transition='none';n.style.fontVariationSettings=`"wdth" ${wd},"wght" ${wt}`;n.style.transform=`skewX(${st[3]&1?-14:0}deg)`;fit();void n.offsetWidth;n.style.transition='';n.style.opacity=1},150);
+ document.documentElement.style.setProperty('--ink',g.tx);document.documentElement.style.setProperty('--bg',g.css);
+ document.documentElement.style.colorScheme=st[3]<2?'light':'dark';
+ ROW.forEach((r,i)=>{const s=$('v'+i).firstChild;if(s.textContent!==r[st[i]]){s.textContent=r[st[i]];$('v'+i).setAttribute('aria-label',LAB[i]+': '+r[st[i]]);
+  if(!still)s.animate([{transform:`translateY(${dir[i]<0?-100:100}%)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,1.3,.3,1)'})}});
+ if(!intro)seen.add(idx(st));drawMap();tone()}
+function go(s,user,dir){if(s[2]!==st[2]||s[0]!==st[0])age=0;st=s;if(user){setWalk(false);try{history.replaceState(null,'','#'+st.map((v,i)=>ROW[i][v].toLowerCase()).join('-'))}catch(e){}}show(dir)}
+// Der Koerper fuehrt jede Reihe selbst vor
+const BASE=[[0,1,1,0],[3,1,1,0],[1,1,1,0],[3,1,1,0]];
+function pose(k,user){sub=k;subAt=performance.now();if(user)hold=true;const s=BASE[step].slice();s[step]=k;age=0;st=s;text();show()}
+function text(){const t=TX[lg],m=step<0?t.open:step>3?t.end:[t.q[step],t.a[step][sub]];$('q').textContent=m[0];$('line').textContent=m[1];
+ $('four').hidden=step<0||step>3;
+ if(!$('four').hidden){$('four').innerHTML=ROW[step].map((w,i)=>`<button id="f${i}" aria-pressed="${i===sub}">${w}</button>`).join('');ROW[step].forEach((w,i)=>$('f'+i).onclick=()=>{pose(i,true);$('f'+i).focus()})}
+ $('on').textContent=step<0?t.start:step>3?t.enter:t.next;$('skip').textContent=t.skip;$('skip').hidden=step>3;
+ $('walk').textContent=t.walk;$('snd').textContent=t.snd;$('why').textContent=t.why;$('lang').textContent=lg==='de'?'EN':'DE';document.documentElement.lang=lg}
+function goto(k){step=k;hold=false;if(k<0||k>3){st=k<0?[1,1,1,0]:[3,1,1,3];text();show()}else pose(0)}
+function mode(on){intro=on;$('intro').hidden=!on;$('lock').hidden=on;$('map').hidden=on;$('walk').hidden=$('why').hidden=on;
+ if(on){setWalk(false);goto(-1)}else{step=-1;text();show();if(!still&&!h0){setWalk(true);next=performance.now()+9000}}}
+$('on').onclick=()=>step>3?mode(false):goto(step+1);$('skip').onclick=()=>{st=[3,1,1,3];mode(false)};$('why').onclick=()=>mode(true);
+$('lang').onclick=()=>{lg=lg==='de'?'en':'de';LAB=TX[lg].lab;lockUp();text();fit()};
+if(/(^|\.)sss\.saarland$/.test(location.hostname)){$('home').hidden=false;const l=$('home').children;if(lg==='en'){l[1].href='/impressum/en/';l[1].textContent='Legal notice';l[2].href='/privacy/en/';l[2].textContent='Privacy'}}
+function turn(i,d,user=true){const s=st.slice(),dir=[0,0,0,0];s[i]=(s[i]+d+4)%4;dir[i]=d;go(s,user,dir)}
+function setWalk(v){walk=v;$('walk').setAttribute('aria-pressed',v);next=performance.now()+(v?300:0)}
+const bindLock=()=>ROW.forEach((r,i)=>{$('v'+i).firstChild.textContent=r[st[i]];$('up'+i).onclick=()=>turn(i,-1);$('dn'+i).onclick=$('v'+i).onclick=()=>turn(i,1);
+ $('v'+i).parentNode.addEventListener('wheel',e=>{e.preventDefault();const t=performance.now();if(t-(r.t||0)>220&&Math.abs(e.deltaY)>4){r.t=t;turn(i,Math.sign(e.deltaY))}},{passive:false})});
+$('walk').onclick=()=>setWalk(!walk);
+addEventListener('hashchange',()=>{const s=hs();if(s){if(intro)mode(false);setWalk(false);go(s,false)}});
+addEventListener('keydown',e=>{if(intro){if(e.key==='Escape')$('skip').click();if(step>=0&&step<4&&/^Arrow(Left|Right)$/.test(e.key))pose((sub+(e.key==='ArrowRight'?1:3))%4,true);return}const i='1234'.indexOf(e.key);if(i>=0&&e.key)turn(i,1);else{const a=document.activeElement?.closest?.('[data-i]');if(a&&/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();turn(+a.dataset.i,e.key==='ArrowUp'?-1:1)}}});
+
+// Brett: jeder Buchstabe waehlt ein Viertel im Viertel
+const mc=$('map'),mx=mc.getContext('2d');
+const cell=s=>{let x=0,y=0;s.forEach(v=>{x=x*2+(v&1);y=y*2+(v>>1)});return[x,y]};
+const css=(c,a=1)=>`rgba(${c.map(v=>Math.round(v*255))},${a})`;
+function drawMap(){mx.clearRect(0,0,336,336);const g=GR[st[3]],tx=hex(g.tx);
+ for(let k=0;k<256;k++){const s=[k>>6,k>>4&3,k>>2&3,k&3],[x,y]=cell(s),on=k===idx(st),v=seen.has(k);
+  const X=x*20+(x>>3)*8+(x>>2&1)*3+3,Y=y*20+(y>>3)*8+(y>>2&1)*3+3;
+  mx.fillStyle=on?css(tx):v?css(g.ink[s[0]]):css(tx,.24);const e=on?20:v?14:7;mx.beginPath();mx.roundRect(X+8-e/2,Y+8-e/2,e,e,3);mx.fill()}}
+let sc=false;const pick=e=>{const b=mc.getBoundingClientRect(),f=v=>Math.max(0,Math.min(15,Math.floor(v*16))),x=f((e.clientX-b.left)/b.width),y=f((e.clientY-b.top)/b.height);
+ const s=[3,2,1,0].map(j=>(x>>j&1)|(y>>j&1)<<1);if(idx(s)!==idx(st))go(s,true)};
+mc.onpointerdown=e=>{sc=true;mc.setPointerCapture(e.pointerId);pick(e)};mc.onpointermove=e=>sc&&pick(e);mc.onpointerup=mc.onpointercancel=()=>sc=false;
+
+// Ton
+let au=null;const CH=[[1,1.5,2.25,3],[1,1.004,2,2.008],[1,1.3333,1.7778,2.3704],[1,1.25,1.875,2.8125]];
+function tone(){if(!au)return;const t=au.x.currentTime,b=[55,82.41,110,164.81][st[1]]*(st[3]&1?1.0595:1);
+ au.o.forEach((o,i)=>o.frequency.setTargetAtTime(b*CH[st[0]][i],t,.18+i*.05));au.f.Q.setTargetAtTime(st[3]>1?6:1,t,.3)}
+function snd(T){if(!au)return;const t=au.x.currentTime,ph=(T/2.3)%1,b=x=>Math.exp(-(((ph-x)*13)**2));
+ const e=[.35+.65*((T*.11*3)%1),.55,.18+.9*(b(.12)+.6*b(.3)),.3+.5*(1-Math.exp(-age/15))][st[2]],k=st[3]>1;
+ au.g.gain.setTargetAtTime(au.on?.10*e:0,t,.05);au.f.frequency.setTargetAtTime((k?900:420)*(1+e*1.6)*(k&&st[3]&1?1+.25*Math.sin(T*6):1),t,.06)}
+$('snd').onclick=()=>{if(!au)try{const x=new (window.AudioContext||webkitAudioContext)(),f=x.createBiquadFilter(),g=x.createGain();g.gain.value=0;f.type='lowpass';
+ const o=[0,1,2,3].map(i=>{const q=x.createOscillator(),p=x.createStereoPanner(),v=x.createGain();q.type=i&1?'triangle':'sawtooth';v.gain.value=[.5,.45,.3,.22][i];p.pan.value=[-.2,.3,-.6,.6][i];q.connect(v).connect(p).connect(f);q.start();return q});
+ f.connect(g).connect(x.destination);au={x,f,g,o,on:false};tone()}catch(e){return}
+ au.on=!au.on;au.x.resume();$('snd').setAttribute('aria-pressed',au.on)};
+
+// Koerper
+const cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+if(!gl){$('no').hidden=false;lockUp();mode(intro)}else{
+const mk=(t,id)=>{const s=gl.createShader(t);gl.shaderSource(s,$(id).textContent.trim());gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
+const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,'vs'));gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,'fs'));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+const U=new Proxy({},{get:(o,k)=>o[k]??=gl.getUniformLocation(pr,k)});
+const Q=[[0,1,0],[.9428,-.3333,0],[-.4714,-.3333,.8165],[-.4714,-.3333,-.8165]],buf=[];
+[[0,1,2],[0,2,3],[0,3,1],[1,3,2]].forEach(f=>{const n=[0,1,2].map(i=>f.reduce((a,k)=>a+Q[k][i],0));f.forEach(k=>buf.push(...Q[k],...n))});
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(buf),gl.STATIC_DRAW);
+[0,1].forEach(i=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)});
+gl.enable(gl.DEPTH_TEST);
+const one=v=>[0,1,2,3].map(i=>+(i===v)),DI=[8.2,3.3,1.75,.46].map(Math.log),IN=[0,0,.72,1];
+let Ca=one(st[0]),Cb=one(st[0]),Ra=one(st[2]),Rb=one(st[2]),L=[st[3]&1,st[3]>>1],me=+(st[1]===0),inn=IN[st[1]],di=DI[st[1]]+.5;
+const col={bg:[...GR[st[3]].bg],ink:[...GR[st[3]].ink[st[0]]],ac:[...GR[st[3]].ac],ri:[...GR[st[3]].ri]};
+const ez=(a,b,k)=>{for(let i=0;i<a.length;i++)a[i]+=(b[i]-a[i])*k};
+let yaw=.5,pit=.16,vy=0,vp=0,dn=null,dpr=Math.min(devicePixelRatio||1,2),slow=0,T=0,F=2,last=0;
+cv.onpointerdown=e=>{dn=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!dn)return;vy=(e.clientX-dn[0])*.0065;vp=(e.clientY-dn[1])*.0065;yaw+=vy;pit=Math.max(-1.3,Math.min(1.3,pit+vp));dn=[e.clientX,e.clientY]};
+cv.onpointerup=cv.onpointercancel=()=>dn=null;
+function frame(now){
+ const raw=(now-last)/1000||.016,dt=Math.min(raw,.05);last=now;
+ if(raw>.034&&raw<.3)slow++;else slow=Math.max(0,slow-1);if(slow>50&&dpr>.8){dpr*=.75;slow=0}
+ const w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);fit()}
+ if(intro&&step>=0&&step<4&&!hold&&!still&&now-subAt>3400&&!document.hidden)pose((sub+1)%4);
+ if(walk&&now>next&&!document.hidden){if(next>1000){let i=Math.floor(Math.random()*4);if(i===walk.l)i=(i+1)%4;walk=Object(true);walk.l=i;turn(i,Math.random()<.5?-1:1,false)}next=now+6500}
+ const sp=still?0:1,k=a=>1-Math.exp(-dt*a);
+ T+=dt*sp;age+=still?99:dt*(intro?6:1);F+=dt*sp*(intro&&step===0?1:[1.1,.10,.75,.5].reduce((a,v,i)=>a+v*Rb[i],0));
+ ez(Ca,one(st[0]),k(3.4));ez(Cb,Ca,k(2.1));ez(Ra,one(st[2]),k(3.6));ez(Rb,Ra,k(2.4));ez(L,[st[3]&1,st[3]>>1],k(2.6));
+ me+=((st[1]===0)-me)*k(2.2);inn+=(IN[st[1]]-inn)*k(2.2);di+=(DI[st[1]]-di)*k(1.9);
+ const g=GR[st[3]];ez(col.bg,g.bg,k(3));ez(col.ink,g.ink[st[0]],k(3));ez(col.ac,g.ac,k(3));ez(col.ri,g.ri,k(3));
+ if(!dn){yaw+=(vy+dt*sp*(.05+.10*(1-Rb[1])));vy*=.94}
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp2=Math.sin(pit);
+ gl.uniformMatrix3fv(U.uRot,false,[cy,sy*sp2,-sy*cp,0,cp,sp2,sy,-cy*sp2,cy*cp]);
+ gl.clearColor(...col.bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform1f(U.uT,T);gl.uniform1f(U.uF,F);gl.uniform1f(U.uAge,age);gl.uniform1f(U.uAsp,w/h);gl.uniform1f(U.uDist,Math.exp(di));gl.uniform1f(U.uUp,.24);gl.uniform2f(U.uFade,fade*dpr,(fade+innerHeight*.13)*dpr);gl.uniform1f(U.uSlow,sp);
+ gl.uniform4fv(U.uCa,Ca);gl.uniform4fv(U.uCb,Cb);gl.uniform4fv(U.uRa,Ra);gl.uniform4fv(U.uRb,Rb);gl.uniform1f(U.uMeta,me<.004?0:me);gl.uniform1f(U.uIn,inn);gl.uniform2fv(U.uL,L);
+ gl.uniform3fv(U.uBg,col.bg);gl.uniform3fv(U.uInk,col.ink);gl.uniform3fv(U.uAcc,col.ac);gl.uniform3fv(U.uRipe,col.ri);
+ gl.drawArraysInstanced(gl.TRIANGLES,0,12,4096*(me>.004?15:1));
+ snd(T);requestAnimationFrame(frame)}
+lockUp();mode(intro);document.fonts?.ready.then(fit);requestAnimationFrame(t=>{last=t;next=t+9000;subAt=t;frame(t)})}
+}</script>
+</body>
+</html>
