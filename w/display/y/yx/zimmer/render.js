@@ -222,7 +222,9 @@ function show(){
   fit();ROW.forEach((r,i)=>{ui.v[i].textContent=r[st[i]];ui.v[i].setAttribute('aria-label',ui.t.lab[i]+': '+r[st[i]])});
   if(!intro)seen.add(idx(st));board();tone();
 }
-function fit(){if(!ui)return;const n=ui.name;n.style.fontSize='100px';const w=n.scrollWidth||1,room=ui.words.clientWidth;n.style.fontSize=Math.max(20,Math.min(innerHeight*.12,92,100*room/(w*1.08)))+'px'}
+function fit(){if(!ui)return;const n=ui.name;n.style.fontSize='100px';const w=n.scrollWidth||1,room=ui.words.clientWidth;const most=Math.min(innerHeight*.12,100*room/(w*1.04)),rank=r=>SSSDisplayType.rankPx(r);
+  /* The largest step of the shared type lattice that still fits. */
+  let k=5;while(k>0&&rank(k)>most)k--;n.style.fontSize=rank(k)+'px'}
 function go(s,user){if(s[2]!==st[2]||s[0]!==st[0])age=0;st=s;if(user)setWalk(false);show()}
 function turn(i,d,user=true){const s=st.slice();s[i]=(s[i]+d+4)%4;go(s,user)}
 function setWalk(v){walk=v;next=performance.now()+(v?300:0);ui?.walk.setAttribute('aria-pressed',v)}
