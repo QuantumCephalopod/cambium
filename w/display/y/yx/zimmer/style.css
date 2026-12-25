@@ -1,0 +1,7 @@
+[data-interlocutor="organism:zimmer"] .zimmer-content{position:absolute;inset:0;pointer-events:none;color:#f6ecd9}
+.zimmer-entrance{padding:0 1rem;display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:.5rem}
+.zimmer-entrance h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.zimmer-entrance p{margin:0;max-width:44ch;font:var(--type-r0)/1.35 var(--mono)}
+.zimmer-entrance a{pointer-events:auto;display:flex;align-items:center;min-height:44px;padding:0 1rem;background:#f5a35c;color:#3a0d22;font:600 var(--type-r0)/1.2 var(--mono);text-decoration:none}
+.zimmer-entrance a:hover{background:#f6ecd9}
+.zimmer-entrance a:focus-visible{outline:3px solid #f6ecd9;outline-offset:3px}
