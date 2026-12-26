@@ -48,7 +48,7 @@ afterDraw(args){
 }};
 function unmount({host}){
   const s=current;current=null;
-  if(s){s.ui?.dispose();s.pointer?.abort();}
+  if(s){s.releaseReading?.();s.ui?.dispose();s.pointer?.abort();}
   host.hidden=true;
 }
 function render({host,content,projection,language,dependency,ui}){
@@ -64,7 +64,17 @@ function render({host,content,projection,language,dependency,ui}){
   import(member('runner-site.mjs')).then(({mountRunner})=>{
     if(current!==s)return;
     s.ui=mountRunner({mount,member,draft,onDraft:value=>{draft=value;},
-      showField:value=>{s.field=value;},
+      showField:value=>{
+        const atlas=!!value?.atlas;
+        s.field=value;
+        if(s.atlas===atlas)return;
+        s.atlas=atlas;
+        s.releaseReading?.();
+        const ink=mount.firstElementChild.shadowRoot.querySelector(atlas?'.cmrl > .bar':'.runner > header');
+        s.releaseReading=globalThis.SSSDisplaySafeArea.offerReading(mount,()=>({
+          bounds:ui.rect('toolbar',true),ink
+        }));
+      },
       compassHome:()=>globalThis.SSSWorldView?.restoreHome?.()});
   }).catch(e=>{if(current===s)mount.textContent='TET Runner · '+e.message});
   return true;

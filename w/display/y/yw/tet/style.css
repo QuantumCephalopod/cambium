@@ -1,6 +1,9 @@
-/* The runner chrome is over the site. Its middle lane stays transparent and
- * lets gestures reach the existing Siteholon canvas and Compass. */
-.tet-runner-site{width:100%;padding:clamp(54px,8vh,95px) 25.5vw 9vh 3vw;pointer-events:none}
-@media(max-width:1050px){.tet-runner-site{padding-inline:3vw 23vw}}
-@media(max-width:900px){.tet-runner-site{padding:clamp(39px,6vh,60px) 19vw 16vh 3vw}}
-@media(max-width:520px){.tet-runner-site{padding:36px 15vw 20vh 2vw}}
+/* The studio and navigation lane partition the carrier. On the quarter-turn
+ * the lane moves below the studio. Clear only the occupied edges they share. */
+.tet-runner-site{
+  padding:var(--display-safe-top) .5rem .75rem clamp(.5rem,2vi,2rem);
+  pointer-events:none;
+}
+html[data-display-orientation="portrait"] .tet-runner-site{
+  padding:.25rem var(--display-safe-right) .5rem .5rem;
+}
