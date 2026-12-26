@@ -1,5 +1,22 @@
 # TET Runner on Display
 
+## First visit
+
+Open `#main:w@organism%3Atet` with no editor draft to explore the CMRL T₄. A visit with an existing user draft restores the editor. The CMRL button returns to the atlas. Kairos remains an explicit example. Entering the atlas reads recordings only. Starting a program remains a user action.
+
+The four choices in each CMRL word resolve through the bundled 4-4 mesh. At 126 junctions the left and right halves represent the two separate recorded paths. Four corners carry one path each. Each half displays ten T₂ measurements. The table order for M, R and L is provisional. The site uses TET's C ordering. Select a path to inspect the original k/n recording and its source, or open its independent T₄ address probe. The control and difference views compare against separate no-act measurements. The 256 molecules have no coupled simulation on arrival.
+
+The atlas sends the site field a mesh, paths and samples. Drawing, hit testing and the optional miniature offsets share the existing Display projection. CMRL ships no second viewport or executable replay page. Export the recorded data again from the pinned offline HTML with Python 3.12 from the repository root.
+
+```sh
+python3 w/display/y/yw/tet/cmrl-export.py TET-CMRL-T4.html w/display/w/wy/tet-web/cmrl.json.gz
+node --test w/display/y/yw/tet/*.test.mjs
+```
+
+The exporter checks the input digest. Verify the unpacked content when comparing gzip implementations. The repository pins the published bytes in VERSION.json. Restore the package, its version, the TET projection and the site witness together on rollback.
+
+## Runtime and editor
+
 The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter uses shared TET runtime `afa01bd`; Browser Runner transport policy remains pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.
 
 - Only the existing Siteholon layer draws T kernels. It uses Display's current model, view, projection, and global Compass. The Runner supplies snapshot/plane/selected location, never a second viewpoint.

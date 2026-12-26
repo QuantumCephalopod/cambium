@@ -1,0 +1,26 @@
+{
+  "event_id": "tet-cmrl-t4-arrival-20261226",
+  "kind": "HOME",
+  "home_at_utc": "2026-12-26T19:17:24Z",
+  "organism": "organism:tet",
+  "entrypoint": "w/display/y/yw/tet",
+  "changed_scope": [
+    "RITUALS/organism/RITUAL.md",
+    "RUNNER.md",
+    "cmrl-export.py",
+    "cmrl.test.mjs",
+    "projection.json",
+    "render.js",
+    "test-browser.cjs",
+    "witness.lock.json",
+    "@sss/tet-web"
+  ],
+  "outcome": "First arrival opens the CMRL T4 on the Display field. The runner can inspect a recorded word or a single address marker. Kairos is selectable. A user draft takes precedence on return.",
+  "context": {
+    "carrier": "@sss/tet-web 0.1.0-probe.9+afa01bd. The interpreter, worker, camera and route are unchanged.",
+    "source": "TET-CMRL-T4.html. The witness lock identifies the input and data digests. Only the data and programs cross into Display.",
+    "witness": "The package tests cover all 256 addresses and the four sets of k/n recordings and controls. The 021 and 064 examples at site 4 match WASI byte for byte in the third environment. Desktop and mobile Chromium exercises include T2, T4, optional Kairos and draft restoration.",
+    "limits": "Per-path recordings and separate address probes. No coupled simulation. M, R and L follow provisional table order. Public delivery requires owner promotion."
+  },
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE"
+}

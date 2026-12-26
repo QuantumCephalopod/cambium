@@ -42,7 +42,45 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   const source=async (name,text)=>app.locator('#files').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)});
   const seek=async n=>app.locator('#pos').evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('change',{bubbles:true}))},n);
   await page.goto(address+'#main:w@organism%3Atet',{waitUntil:"domcontentloaded"});
+  // First arrival reads the recorded atlas without starting an interpreter.
+  await app.locator('#openCMRL').waitFor();
+  const field=()=>app.getAttribute('data-sites');
+  assert.equal(await field(),'130');
+  assert.equal(await app.getAttribute('data-body'),'CMRL');
+  const pair=app.locator('#branchesCMRL button');
+  assert.equal(await pair.count(),2);
+  assert.match(await pair.first().innerText(),/w\.x\.x\.x/);
+  assert.match(await pair.last().innerText(),/x\.w\.w\.w/);
+  assert.equal(await app.locator('canvas').count(),2);
+  assert.ok(await app.locator('.cmrl').evaluate(e=>e.scrollWidth<=e.clientWidth));
+  if(screenshot)await page.screenshot({path:screenshot+'/tet-cmrl-'+width+'.png'});
+  await app.locator('#findCMRL').click();
+  const query=app.locator('#cmrlDialog input');
+  await query.fill('#4');assert.equal(await app.locator('.resultsCMRL button').count(),2);
+  await query.fill('064');await query.press('Enter');
+  assert.equal(await pair.last().getAttribute('aria-pressed'),'true');
+  await app.locator('#mini').click();
+  await app.locator('#sideCMRL').selectOption({index:1});
+  await app.locator('#ticksCMRL button').nth(8).click();
+  await app.locator('#openCMRL').click();
+  const waitReplay=()=>page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Wiedergabe'));
+  await waitReplay();
+  assert.equal(await field(),'10');
+  assert.equal(await app.getAttribute('data-tick'),'8');
+  assert.equal(await app.locator('#track').inputValue(),'out/tetra/n.tetra');
+  assert.match(await app.locator('#fname').textContent(),/CMRL-064/);
+  await app.locator('#returnAtlas').click();
+  await app.locator('#probeCMRL').click();await waitReplay();
+  assert.equal(await field(),'130');
+  assert.match(await app.locator('#src').inputValue(),/x\.w\.w\.w 1°0!/);
+  await app.locator('#returnAtlas').click();
+  await app.locator('#kairos').click();
   await app.locator('#run').waitFor();
+  assert.equal(await app.locator('#fname').textContent(),'Kairos.tet');
+  await app.locator('#run').click();
+  await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Fertig'));
+  console.log('PASS',width,'CMRL T4, site 4, path search, T2 n, T4 marker, Kairos');
+
   await source('klopfzeichen.tet',capture);
   await app.locator('#run').click();
   await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.dataset.sites==='34'&&window.wit.ownsBody&&window.wit.points===34);
@@ -90,6 +128,11 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   const g=await gif, gifBytes=require('node:fs').readFileSync(await g.path());
   assert.equal(g.suggestedFilename(),'film.gif');assert.equal(gifBytes.subarray(0,6).toString(),'GIF89a');
   assert.equal(gifBytes.readUInt16LE(6),64);
+  await app.locator('#returnAtlas').click();
+  await app.locator('#openCMRL').click();await waitReplay();
+  await app.locator('#returnAtlas').click();await app.locator('#editorCMRL').click();
+  assert.equal(await app.locator('#fname').textContent(),'film.tet');
+  assert.match(await app.locator('#src').inputValue(),/\/>F/);
   await page.evaluate(()=>{location.hash='main:w'});await app.waitFor({state:'hidden'});
   await page.evaluate(()=>{location.hash='main:w@organism%3Atet'});await app.locator('#src').waitFor({state:'attached'});
   assert.match(await app.locator('#src').inputValue(),/\/>F/); // Draft has not been replaced by example.
