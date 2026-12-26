@@ -1,1 +1,31 @@
-{"schema":"sss.display.ui-grid.v2","meta":{"name":"organism:f33lings","extent":"bounded"},"splits":[""],"fields":{"crystal":{"label":"F33lings","cells":["w","x","y","z"],"z":1}},"elements":{}}
+{
+  "schema": "sss.display.ui-grid.v2",
+  "meta": {
+    "name": "organism:f33lings",
+    "extent": "bounded"
+  },
+  "splits": [
+    "",
+    "z"
+  ],
+  "fields": {
+    "crystal": {
+      "label": "F33lings",
+      "cells": [
+        "w",
+        "x",
+        "y",
+        "z"
+      ],
+      "z": 1
+    },
+    "reading": {
+      "label": "F33lings · reading",
+      "cells": [
+        "zz"
+      ],
+      "z": 2
+    }
+  },
+  "elements": {}
+}

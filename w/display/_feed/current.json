@@ -25,12 +25,15 @@
   },
   "home": {
     "changed_scope": [
+      "RITUALS",
+      "w/wz",
+      "z/zz",
       "y/yxw/f33lings"
     ],
     "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST",
-    "outcome": "F33lings lives inside the shared Display at xw. The compass rotates the crystal. The common drop can isolate a corner during playback. No separate page."
+    "outcome": "Remove persistent navigator text. Landscape controls share one row above legal links, leaving the bottom quarter available for local readings. Preserve the upright compass."
   },
-  "observed_at_utc": "2026-12-26T13:46:08.596770Z",
+  "observed_at_utc": "2026-12-26T18:56:43.844738Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -70,29 +73,29 @@
       }
     }
   },
-  "reflected_home_event": "display-f33lings-20261226",
+  "reflected_home_event": "quiet-compass-20261226",
   "rituals": [
     {
       "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "e69a8431d7bb09f52806ea1970da05bdcaf5675a9527dde2a610c64b84ddbfd0"
+      "sha256": "b59f4ee436d2d0dffa1aff4c0848ca6be3b21b8bf13ec0b8a68b2a7061d534b3"
     },
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "10b9f4dadbc54d52c1f5d199f470baa2e8c5b08f88ab712745dff2acd5d68c75"
+      "sha256": "b9b8f28ee936cab4f8b1b0e6efda10ba96e2b046315d4e1a49b4ca05afdefeaa"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
-      "sha256": "988bafa4fdff93e1b10276c30da64abd75e9ec6ae8130044da6b951eb3bc9e5a"
+      "sha256": "3c969567be45f7b89e6648fb5f8cf1423cb49a9b255e9b64aa30e00d24877e82"
     }
   ],
   "shell": {
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 172
+    "waste_direct_count": 173
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "db23781c0f7391dfb5a776755dde655e3d352dc9"
+    "source_revision": "2dcd4b0ba7e01f6245d6af4f3ff71755d0ba6235"
   }
 }

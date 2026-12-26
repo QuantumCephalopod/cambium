@@ -97,7 +97,13 @@ try:
      for a in measured['siteTargets']:
       for b in measured['navTargets']:
        assert min(a['right'],b['right'])-max(a['left'],b['left'])<=1 or min(a['bottom'],b['bottom'])-max(a['top'],b['top'])<=1,(site,a,b,'navigator covers a site timeline control')
+     assert page.locator('#mini-state').is_hidden() and page.locator('#mini-help-bar').is_hidden(), (site, 'unexpected permanent compass text')
      a=measured['returnButton'];slot=measured['returnSlot'];field=measured['state']['ascent']
+     if width>height:
+      for control in bottom:
+       if control['field'] in ('help','trigger'):
+        button=control['actual']
+        assert abs((button['top']+button['bottom']-a['top']-a['bottom'])/2)<1,(site,'misaligned return row',a,button)
      assert all(abs(slot[k]-field[k])<1 for k in ['left','top','width','height']),(site,slot,field)
      assert a['left']>=slot['left']-1 and a['right']<=slot['right']+1 and a['top']>=slot['top']-1 and a['bottom']<=slot['bottom']+1,(site,a,slot)
      for b in measured['otherTargets']:

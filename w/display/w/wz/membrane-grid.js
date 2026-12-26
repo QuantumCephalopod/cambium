@@ -71,6 +71,9 @@
     // enlargement; deeper addresses are admitted only while the input fits.
     const variant=mode==='portrait'&&base.fields.trigger.variants?.upright?'upright':'';
     const seed=UI.fieldInfo(base,'trigger',variant);
+    // A full-height end strip shares the Back row. Its entire vertical
+    // extent keeps the optical hull and both neighbouring buttons aligned.
+    if(!variant&&seed.bounds.h===1&&seed.bounds.w<=.25)return base;
     let candidate=seed.cells.find(cell=>{const c=UI.coord(cell);return c.x===seed.maxX&&c.y===seed.maxY}),chosen=null;
     const fits=cell=>{const b=UI.bounds(cell);return b.w*compass.width+1e-6>=read.width&&b.h*compass.height+1e-6>=read.height};
     if(seed.cells.length===1)while(candidate&&!fits(candidate))candidate=candidate.slice(0,-1);
@@ -123,8 +126,8 @@
       const own=UI.orientBounds(UI.fieldInfo(outer,name).bounds,mode());
       return projection(own,viewport);
     }
-    // Exchange the two existing content fields. Legal keeps its original
-    // field. Help and the trigger use their own cells around the compact Back.
+    // The upper field carries the map. The lower field contains a bounded
+    // return row and legal links. Upright carriers retain their side-by-side spans.
     function rect(name){
       return name==='ascent'?authoredNested('pocket'):authoredRect(name);
     }

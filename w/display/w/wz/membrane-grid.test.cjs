@@ -41,6 +41,10 @@ for(const [width,height] of carriers){
     close(idle.compass.right,width);close(idle.pocket.bottom,idle.ascent.top);
     close(idle.pocket.top,idle.top.bottom);close(idle.ascent.left,idle.compass.left);close(idle.ascent.right,idle.compass.right);
     close(idle.ascent.bottom,idle.legal.top);close(idle.trigger.right,idle.compass.right);
+    for(const slot of [idle.help,idle.trigger]){
+      close(slot.top,idle.ascent.top);close(slot.bottom,idle.ascent.bottom);
+    }
+    assert.ok(idle.legal.bottom<=idle.compass.top+idle.compass.height/2+1e-8);
     assert.ok(idle.top.bottom>=46,'header and optical rim fit the upper field');
   }
   const pending=grid.reconcile({...input,statusRect:status(width,height)});
@@ -54,12 +58,12 @@ assert.deepEqual(UI.orientBounds({x:.75,y:.5,w:.25,h:.5},'portrait'),{x:0,y:.75,
 assert.equal(UI.orientEdges('right bottom','portrait'),'bottom left');
 assert.deepEqual(grid.topCapacity(320,568),{left:240,top:0,width:80,height:568,right:320,bottom:568},'status capacity comes from the whole declared membrane band before measured refinement');
 
-// Concrete pre-exchange measurements preserve the user's authored fields:
-// only the bodies occupying the old Back and pocket rectangles are swapped.
+// The same upper map and upright pockets survive. The landscape dock
+// uses two consecutive rows, returning the remainder to the site.
 for(const [width,height,oldPocket,oldBack,oldLegal] of [
  [320,568,[0,426,160,106.5],[160,426,80,142],[0,532.5,120,35.5]],
  [390,844,[0,633,195,158.25],[195,633,146.25,211],[0,791.25,146.25,52.75]],
- [1280,800,[960,400,320,300],[960,50,320,350],[1040,700,160,100]]
+ [1280,800,[960,400,320,100],[960,50,320,350],[960,500,320,100]]
 ]){
  const example=M.create(membrane,navigator);example.useCompass(owned,UI.fieldInfo(owned,'compass'));
  const s=example.reconcile({width,height,headerRect:header(width,height),triggerRect:{width:24,height:24},inset:8});
