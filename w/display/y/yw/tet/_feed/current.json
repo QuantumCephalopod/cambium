@@ -5,25 +5,26 @@
     "changed_scope": [
       "RITUALS/organism/RITUAL.md",
       "RUNNER.md",
-      "cmrl-export.py",
-      "cmrl.test.mjs",
-      "projection.json",
+      "ui-grid.json",
+      "style.css",
       "render.js",
-      "test-browser.cjs",
+      "cmrl-lens.test.mjs",
+      "test-lens.cjs",
+      "projection.json",
       "witness.lock.json",
       "@sss/tet-web"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "First arrival opens the CMRL T4 on the Display field. The runner can inspect a recorded word or a single address marker. Kairos is selectable. A user draft takes precedence on return."
+    "outcome": "The studio shares the measured navigation edge. Drop the Display lens on either path at a site to see its T₂ at the current atlas tick. The inspector keeps its selection."
   },
-  "observed_at_utc": "2026-12-26T20:31:08.722311Z",
+  "observed_at_utc": "2026-12-26T21:26:43.643257Z",
   "owner": "organism:tet",
   "phenotype": null,
-  "reflected_home_event": "tet-cmrl-t4-arrival-20261226",
+  "reflected_home_event": "tet-cmrl-lens-20261226",
   "rituals": [
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "07b10e29d53f11d772fddec4830208cb63ba46f433c042b8daf60c873dc15e7d"
+      "sha256": "b6285213f911c9ef2d8279d43c76ed8527f24ee6b73c499bbc01a13e398d8c7b"
     }
   ],
   "shell": {
@@ -34,6 +35,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "01e048373044a0be64b7a1f1ce3515dc9c91dbae"
+    "source_revision": "440504b78e4f2ee6898d77dd89052a1323eb202a"
   }
 }

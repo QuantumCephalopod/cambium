@@ -25,15 +25,19 @@
   },
   "home": {
     "changed_scope": [
-      "RITUALS",
-      "w/wz",
-      "z/zz",
-      "y/yxw/f33lings"
+      "RITUALS/site-holon",
+      "x/display-runtime-v2.js",
+      "x/display-runtime-v2.test.cjs",
+      "z/zz/display-safe-area.js",
+      "z/zz/display-safe-area.test.cjs",
+      "z/zz/navigation-aperture.css",
+      "y/yw/tet",
+      "w/wy/tet-web"
     ],
-    "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST",
-    "outcome": "Remove persistent navigator text. Landscape controls share one row above legal links, leaving the bottom quarter available for local readings. Preserve the upright compass."
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Let a bounded site lend the first flexible row inside its shadow tree. Support east alignment inside the existing landscape navigator pocket. Preserve the shared orientation and restore default alignment when leaving."
   },
-  "observed_at_utc": "2026-12-26T18:56:43.844738Z",
+  "observed_at_utc": "2026-12-26T21:26:43.641430Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -73,7 +77,7 @@
       }
     }
   },
-  "reflected_home_event": "quiet-compass-20261226",
+  "reflected_home_event": "display-tet-measured-edge-20261226",
   "rituals": [
     {
       "path": "RITUALS/navigation/RITUAL.md",
@@ -85,7 +89,7 @@
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
-      "sha256": "3c969567be45f7b89e6648fb5f8cf1423cb49a9b255e9b64aa30e00d24877e82"
+      "sha256": "16a2628040c204ee76c71863c64a1827a7f9b5eacba55b886ad83319c4c0adbe"
     }
   ],
   "shell": {
@@ -96,6 +100,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "2dcd4b0ba7e01f6245d6af4f3ff71755d0ba6235"
+    "source_revision": "440504b78e4f2ee6898d77dd89052a1323eb202a"
   }
 }
