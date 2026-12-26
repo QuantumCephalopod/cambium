@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "id": "organism:f33lings",
+  "title": "F33lings",
+  "local_scope": "f33lings",
+  "shader": {
+    "id": "shader:organism:f33lings",
+    "palette": [
+      0.28,
+      0.72,
+      0.59
+    ]
+  },
+  "manifestation": {
+    "background_inspect": false,
+    "background_drag": true
+  },
+  "projection": "projection.json",
+  "renderer": "render.js",
+  "style": "style.css",
+  "ui_grid": "ui-grid.json",
+  "build": {
+    "module": "validate.py"
+  }
+}
