@@ -56,7 +56,7 @@ a{color:inherit}#home{pointer-events:auto;margin:0 0 6px;font-size:14px;line-hei
 <script type="x-shader" id="vs">#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
-uniform float uT,uF,uAge,uAsp,uDist,uUp,uSlow;
+uniform float uT,uF,uAge,uAsp,uDist,uUp,uSide,uFit,uSlow;
 uniform vec4 uCa,uCb,uRa,uRb;uniform float uMeta,uIn;uniform vec2 uL;uniform mat3 uRot;
 out vec3 vN;out float vFog,vRipe,vAcc,vHot;
 const float PI=3.14159265;
@@ -129,8 +129,8 @@ void main(){
  vec3 lp=uRot*qr(qq,l*s);wp+=lp;z=uDist-wp.z;
  vN=uRot*qr(qq,normalize(aN/vec3(1.-.22*dr,1.+1.7*dr,1.-.22*dr)));
  vFog=smoothstep(uDist*.95,uDist*(1.75+.7*uMeta),z);vRipe=g;vAcc=step(.93,h.y);vHot=lm*(.5+.5*sin(uT*6.+h.x*6.3))+kr*.25;
- float fl=2.35;vec2 xy=wp.xy*fl*min(1.,uAsp*1.02);
- gl_Position=vec4(xy.x/uAsp,xy.y+uUp*z,z-.02*uDist-.002*uDist,z);
+ float fl=2.35;vec2 xy=wp.xy*fl*uFit*min(1.,uAsp*1.02);
+ gl_Position=vec4(xy.x/uAsp+uSide*z,xy.y+uUp*z,z-.02*uDist-.002*uDist,z);
  float n=.05*uDist,fr=uDist*4.+8.;gl_Position.z=((fr+n)*z-2.*fr*n)/(fr-n);
 }</script>
 <script type="x-shader" id="fs">#version 300 es
@@ -272,7 +272,7 @@ function frame(now){
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp2=Math.sin(pit);
  gl.uniformMatrix3fv(U.uRot,false,[cy,sy*sp2,-sy*cp,0,cp,sp2,sy,-cy*sp2,cy*cp]);
  gl.clearColor(...col.bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform1f(U.uT,T);gl.uniform1f(U.uF,F);gl.uniform1f(U.uAge,age);gl.uniform1f(U.uAsp,w/h);gl.uniform1f(U.uDist,Math.exp(di));gl.uniform1f(U.uUp,.24);gl.uniform2f(U.uFade,fade*dpr,(fade+innerHeight*.13)*dpr);gl.uniform1f(U.uSlow,sp);
+ gl.uniform1f(U.uT,T);gl.uniform1f(U.uF,F);gl.uniform1f(U.uAge,age);gl.uniform1f(U.uAsp,w/h);gl.uniform1f(U.uDist,Math.exp(di));gl.uniform1f(U.uUp,.24);gl.uniform1f(U.uFit,1);gl.uniform2f(U.uFade,fade*dpr,(fade+innerHeight*.13)*dpr);gl.uniform1f(U.uSlow,sp);
  gl.uniform4fv(U.uCa,Ca);gl.uniform4fv(U.uCb,Cb);gl.uniform4fv(U.uRa,Ra);gl.uniform4fv(U.uRb,Rb);gl.uniform1f(U.uMeta,me<.004?0:me);gl.uniform1f(U.uIn,inn);gl.uniform2fv(U.uL,L);
  gl.uniform3fv(U.uBg,col.bg);gl.uniform3fv(U.uInk,col.ink);gl.uniform3fv(U.uAcc,col.ac);gl.uniform3fv(U.uRipe,col.ri);
  gl.drawArraysInstanced(gl.TRIANGLES,0,12,4096*(me>.004?15:1));
