@@ -43,9 +43,12 @@ function render({host,content,language,ui}){
  root.append(slot);content.replaceChildren(root);ui.bind(root,'crystal');
  const rail=()=>{const t=globalThis.SSSDisplayMembraneGrid?.snapshot?.()?.top;if(innerHeight>innerWidth&&t?.width)root.style.setProperty('--f33-rail',t.width+'px')};
  rail();addEventListener('sss:safe-area',rail,{signal:events.signal});
+ const reading=document.createElement('button');
+ reading.className='f33-reading';reading.type='button';reading.dataset.typeFold='off';
+ content.append(reading);ui.bind(reading,'reading');
  const shadow=slot.attachShadow({mode:'open'});
  if(!api)return false;
- u.instrument=api.mount(shadow,{language,world:globalThis.SSSWorldView,geometry:globalThis.SSSDisplayNavigation,saved,field:host,layer,foreground});
+ u.instrument=api.mount(shadow,{reading,language,world:globalThis.SSSWorldView,geometry:globalThis.SSSDisplayNavigation,saved,field:host,layer,foreground});
  return true;
 }
 modules.set(id,Object.freeze({id,shader,render,unmount,prepareFieldProjection,canEscape,escape}));

@@ -20,14 +20,14 @@ function renderHint(){const key=focusContext&&keyboard?(focusContext==='axis'?'k
 function language(){const c=copy();for(const [key,el] of Object.entries(hints))if(el)el.textContent=c[key];renderHint();if(helpButton)helpButton.setAttribute('aria-label',c.help);if(mapHelp)mapHelp.textContent=c.mapHelp;if(axisHelp)axisHelp.textContent=c.axisHelp;measure()}
 for(const [el,key] of [[map,'map'],[document.getElementById('axis-x'),'axis'],[verticalRail,'axis']]){
   if(!el)continue;
-  el.setAttribute('aria-describedby',key==='map'?'mini-map-help':'mini-axis-help');
+  el.setAttribute('aria-describedby',key==='map'?'mini-state mini-map-help':'mini-axis-help');
   el.addEventListener('pointerenter',()=>{keyboard=false;pointerContext=key;renderHint()});
   el.addEventListener('pointerdown',()=>{keyboard=false;pointerContext=key;renderHint()});
   el.addEventListener('pointerleave',()=>{pointerContext=null;renderHint()});
   el.addEventListener('focus',()=>{focusContext=key;renderHint()});
   el.addEventListener('blur',()=>{focusContext=null;renderHint()});
 }
-function setHelp(next){if(!guide||!helpButton)return;guide.hidden=!next;helpButton.setAttribute('aria-expanded',String(next));if(next&&pocket.getAttribute?.('aria-hidden')==='true')open('help');measure();if(next)guide.scrollIntoView?.({block:'nearest',inline:'nearest'})}
+function setHelp(next){if(!guide||!helpButton)return;guide.hidden=!next;helpButton.setAttribute('aria-expanded',String(next));if(next&&pocket.getAttribute?.('aria-hidden')==='true')open('help');measure();if(next)guide.scrollTop=0;if(core)core.scrollTop=0}
 helpButton?.addEventListener('click',()=>setHelp(guide.hidden));
 
 function px(name,value){const v=Math.ceil(value)+'px';if(mini.style.getPropertyValue(name)!==v)mini.style.setProperty(name,v)}
@@ -39,8 +39,8 @@ function measure(){
   const top=globalThis.SSSDisplaySafeArea?.snapshot().insets.top||0;
   const rem=globalThis.SSSDisplayType?.rootRemPx?.()||16;
   const bounded=mini.dataset.gridBounded==='true',field=mini.getBoundingClientRect?.();
-  // Keep disclosure in the existing control strip. The hint stays in flow;
-  // a compact field hides only that redundant visual hint, never help access.
+  // The full guide is available through the existing disclosure button.
+  // The status and input hints take no permanent visual space.
   if(bounded&&helpButton&&helpButton.parentNode!==mini&&mini.append)mini.append(helpButton);
   if(!bounded&&helpButton&&helpBar&&helpButton.parentNode!==helpBar&&helpBar.append)helpBar.append(helpButton);
   const available=bounded?Math.max(0,pocket.clientHeight??((field?.height||0)-legalHeight-2.75*rem)):Math.max(0,innerHeight-top-legalHeight-6*rem);
@@ -54,7 +54,7 @@ function measure(){
   // Measure the normal-flow rows directly. Rounding scrollHeight minus the
   // guide's extent leaked a changed pixel budget into the underlying map.
   const textRows=[statusLine,helpBar].map(el=>el?.getBoundingClientRect?.().height||0).filter(h=>h>0);
-  const chrome=bounded&&textRows.length
+  const chrome=bounded&&coreStyle
     ? (parseFloat(coreStyle.paddingTop)||0)+(parseFloat(coreStyle.paddingBottom)||0)+textRows.reduce((sum,h)=>sum+h+gap,0)
     : Math.max(0,core.scrollHeight-map.offsetHeight-guideHeight);
   const measured=String(Math.round(chrome*64)/64);

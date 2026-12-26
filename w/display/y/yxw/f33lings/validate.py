@@ -20,6 +20,8 @@ def validate(data, body, common):
         for key, entry in members.items():
             n = int(key)
             require(n == entry["n"] and len(entry["amp"]) == 112, "waveform")
+            meaning = entry.get("meaning", {})
+            require(set(meaning) == {"de", "en"} and all(isinstance(s, str) and s.strip() for s in meaning.values()), "reading")
             require(0 < entry["gain"] <= 1, "gain")
             path = here / f"{kind}{n:02d}.mp3"
             require(path.is_file() and not path.is_symlink() and path.stat().st_size > 10000, "track")

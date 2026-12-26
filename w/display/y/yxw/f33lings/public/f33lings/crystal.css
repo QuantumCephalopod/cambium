@@ -69,3 +69,32 @@ dialog::backdrop{background:#000c}h2{font:var(--xl) Georgia,serif}#close{font-si
 }
 @container(max-width:365px){.brand svg{display:none}.brand{font-size:var(--m)}.bar{gap:0}nav{gap:5px}#picks button{flex-basis:45%}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+/* Reading remains available at the player at every carrier size. */
+#story,#read{color:var(--gold);font:var(--m)/1.35 Georgia,serif;text-decoration:underline;text-underline-offset:.25em;text-decoration-color:#ffcf9166}
+#read{font:var(--s)/1.4 system-ui,sans-serif}
+.notes{margin-top:.7em}
+#quote{margin:0 0 .45em}
+#inlineText{display:none;font:var(--m)/1.45 Georgia,serif;color:#e1e9df;border-left:1px solid var(--gold);padding-left:.8em;margin:.65em 0}
+#results h3{margin:1.55em 0 .4em;font:var(--l)/1.2 Georgia,serif;color:var(--gold)}
+#results p{margin:0 0 .6em;line-height:1.55}
+#results button[aria-pressed=true]{color:var(--gold);border-left:2px solid currentColor;padding-left:.6em}
+dialog{overflow-wrap:anywhere}
+@media(orientation:portrait),(max-height:520px),(max-width:780px){#inlineText{display:block}}
+@container(max-width:520px){
+ header{flex-wrap:wrap;gap:0 6px}
+ .bar{flex:1;justify-content:space-between}
+ #story{font:var(--s)/1.25 system-ui,sans-serif;max-width:8em}
+ #list{padding-inline:6px}
+}
+@container(max-width:350px){
+ header .brand{font-size:var(--m)}
+ .bar{gap:0}#info{min-width:28px}#story{max-width:6.2em}
+}
+
+@media(orientation:portrait),(max-height:520px),(max-width:780px){
+ .notes small{display:none}.notes{justify-content:flex-start;margin-top:.25em}
+ #inlineText{margin:.25em 0 .75em}
+ #quote::before{display:block;color:var(--dim);font:var(--s)/1.5 system-ui,sans-serif;content:"Listening note"}
+ :lang(de) #quote::before{content:"Hörnotiz"}
+}

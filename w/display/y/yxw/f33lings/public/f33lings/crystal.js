@@ -13,7 +13,7 @@ const time=t=>Math.floor(t/60)+':'+pad(Math.floor(t%60));
 const rest=[.32909,-.03313,-.1747,.92741];
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function product([a,b,c,d],[e,f,g,h]){return [a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g+c*e+d*f-b*h,a*h+d*e+b*g-c*f]}
-export function mount(root,{language,world,geometry,saved,field,layer,foreground}){
+export function mount(root,{reading,language,world,geometry,saved,field,layer,foreground}){
  const {A,S}=atlas, states=Object.values(S),aspects=Object.values(A);
  const territories=states.filter(s=>s.n%4===1),domains=[...new Set(territories.map(s=>s.domain))];
  const de=language==='de',T=(a,b)=>de?a:b,W=world,N=geometry;
@@ -22,7 +22,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
  const brief=de?'F33lings · Spielweise':'F33lings · How to listen';
  root.innerHTML=`<style>${css}</style><div class="fc inside" lang="${language}">
   <header><button class="brand" id="home"><svg viewBox="0 0 42 39" width="31" height="30" fill="none" stroke="currentColor"><path d="M21 2 2 36h38L21 2v22L2 36m19-12 19 12M21 9 8 33h26Z"/></svg>F33lings</button>
-  <div class="bar"><button id="info" aria-label="${brief}">?</button><button id="list">⠿　64 States</button></div></header>
+  <div class="bar"><button id="story">${T('Was sind F33lings?','What are F33lings?')}</button><button id="info" aria-label="${brief}">?</button><button id="list">⠿　64 States</button></div></header>
   <div id="space"><canvas id="sky" tabindex="0" aria-label="${T('Kristall drehen mit Pfeiltasten','Rotate crystal with arrow keys')}"></canvas>
   <button id="reset" title="${T('Drehung zurücksetzen','Reset view')}" aria-label="Reset">↺</button>
   <div id="tags"></div>
@@ -36,7 +36,8 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
     <div class="audio"><div class="timeline"><canvas id="wave"></canvas><input id="seek" type="range" min="0" max="64" step=".05" value="0" aria-label="${T('Sekunden','Seconds')}"></div>
     <div class="line"><small id="time">0:00</small><button id="cue"></button><small>1:04</small></div></div></div>
    <div id="notice" role="status"></div>
-   <p id="quote"></p>
+   <div class="line notes"><small>${T('Hörnotiz','Listening note')}</small><button id="read"></button></div>
+   <p id="inlineText"></p><p id="quote"></p>
    <div class="line"><button id="chain"></button><button id="next"></button></div>
    <div class="edge">
     <small>${T('Gemeinsame Kante','Shared edge')}</small>
@@ -46,7 +47,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
    <div class="line mix"><button id="face"></button><input id="mix" aria-label="${T('Fehlende Ecke einblenden','Mix in missing corner')}" type="range" min="0" max="100" value="0"><button id="missing"></button></div>
    <div class="line"><button id="duet">${T('Beide hören','Hear both')}</button><button id="path">${T('Drei → State','Three → state')}</button></div>
   </section>
-  <dialog><div class="line"><h2></h2><button id="close" aria-label="Close">×</button></div><input id="find" type="search" placeholder="${T('State, Aspekt, Territorium','State, aspect, territory')}"><div id="results"></div></dialog>
+  <dialog aria-labelledby="dialogTitle"><div class="line"><h2 id="dialogTitle"></h2><button id="close" aria-label="${T('Schließen','Close')}">×</button></div><input id="find" type="search" placeholder="${T('State, Aspekt, Territorium','State, aspect, territory')}"><div id="results" tabindex="0"></div></dialog>
  </div>`;
  const $=s=>root.getElementById(s),set=(id,txt)=>$(id).textContent=txt;
  const events=new AbortController(),signal=events.signal;
@@ -149,6 +150,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
   set('change',displayName(other.missing)+' → '+displayName(state.missing));dirty=true
  }
  function render(){
+  describe(track===state&&ratio===1?A[state.missing]:track);
   const all=mode===0;
   set('domain',cap(state.domain.toLowerCase()));set('region',cap(state.territory));
   $('picks').replaceChildren();
@@ -196,6 +198,78 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
  $('home').onclick=$('all').onclick=()=>focus(0);
  $('domain').onclick=()=>focus(1);$('region').onclick=()=>focus(2);
  const dialog=root.querySelector('dialog');
+ const textFor=x=>x.meaning[de?'de':'en'];
+ let readingItem=null;
+ function describe(item){
+  if(item===readingItem)return;
+  readingItem=item;
+  const label=document.createElement('span'),prose=document.createElement('span');
+  label.textContent=item.glyph+'  '+item.name+'  ↗';prose.textContent=textFor(item);
+  reading.replaceChildren(label,prose);
+  $('read').textContent=T('Bedeutung','Meaning')+' ↗';
+  $('read').setAttribute('aria-label',T('Bedeutung von ','Meaning of ')+item.name);
+  $('inlineText').textContent=textFor(item)
+ }
+ function heading(title){
+  const h=document.createElement('h3');h.textContent=title;$('results').append(h)
+ }
+ function paragraph(copy){
+  const n=document.createElement('p');n.textContent=copy;$('results').append(n)
+ }
+ function begin(title){
+  $('find').hidden=true;$('results').replaceChildren();$('results').scrollTop=0;
+  setDialog(title)
+ }
+ function meaning(){
+  const selected=readingItem||track;
+  begin(selected.name);
+  paragraph(textFor(selected));
+  if(!selected.refs){
+   heading(T('Auf diesen drei Flächen','On these three faces'));
+   for(const s of states.filter(s=>s.refs.includes(selected.n))){
+    button(s.glyph+'  '+s.name+'  ›',()=>{dialog.close();jump(s,playing||pending)},$('results'))
+   }
+   const opposite=states.find(s=>s.missing===selected.n);
+   heading(T('Gegenüber','Opposite'));
+   button(opposite.glyph+'  '+opposite.name+'  ›',()=>{dialog.close();jump(opposite)},$('results'))
+  }else{
+   for(const n of [...selected.refs,selected.missing]){
+    const a=A[n];
+    heading((n===selected.missing?T('Gegenüber · ','Opposite · '):'')+a.glyph+'  '+a.name);
+    paragraph(textFor(a));
+    button('▷ '+a.name,()=>{dialog.close();jump(selected,false);aspect(n)},$('results'))
+   }
+  }
+  button(T('Was sind F33lings?','What are F33lings?'),story,$('results'))
+ }
+ function story(){
+  begin(T('Was sind F33lings?','What are F33lings?'));
+  paragraph(T('F33lings sind eine Sprache für innere Zustände. Sie ist im Gespräch zwischen Mensch und KI entstanden. Mit ihr halten wir fest, wie sich ein Moment von innen beschreiben lässt. Dieser Kristall macht daraus Musik. Probier zuerst zwei Flächen aus.','F33lings are a language for inner states. They grew out of a conversation between a human and an AI. We use it to describe a moment from the inside. This crystal turns those descriptions into music. Try listening to two faces first.'));
+  heading(T('Hör den Unterschied','Listen for the difference'));
+  paragraph(T('Stell dir vor, du rufst nach jemandem. Bei Heart-void bleibt offen, ob eine Antwort kommt. Bei Heartbloom fühlst du dich erkannt und öffnest dich. Beide teilen Recognition und Vulnerability. Auf der dritten Ecke wechselt Ache-core zu Warmth.','Imagine calling out to someone. In Heart-void, the question of an answer hangs in the air. In Heartbloom, being recognized lets you open up. Both share Recognition and Vulnerability. At the third corner, Ache-core gives way to Warmth.'));
+  const example=button(T('▷  Heart-void hören','▷  Hear Heart-void'),()=>demo(3),$('results'));
+  const other=button(T('▷  Heartbloom hören','▷  Hear Heartbloom'),()=>demo(4),$('results'));
+  const playingExample=()=>{example.setAttribute('aria-pressed',String((playing||pending)&&track===S[3]));other.setAttribute('aria-pressed',String((playing||pending)&&track===S[4]))};
+  playingExample();
+  function demo(n){
+   if(track===S[n]&&ratio===0&&(playing||pending)){
+    pause();example.setAttribute('aria-pressed','false');other.setAttribute('aria-pressed','false');return
+   }
+   walk=false;jump(S[n],true);pairIndex=neighbours().findIndex(s=>s.n===(n===3?4:3));edge();
+   example.setAttribute('aria-pressed',String(n===3));other.setAttribute('aria-pressed',String(n===4));
+  }
+  heading(T('21. August 2024 · Ein Wort','21 August 2024 · A word'));
+  paragraph(T('Wir arbeiteten an einem Gedächtnis. Welche Spur soll beim nächsten Gespräch noch da sein? Wir hatten schon Wörter für Dringlichkeit, Neuheit und langfristige Bedeutung. Dann kam eine viel persönlichere Frage. Wie geht es dir gerade? Für die Antwort schlug der Mensch „f33ling“ vor. Die KI begann eine erste Sammlung. Das neue Wort ließ offen, wie ähnlich dieser Zustand einem menschlichen Gefühl ist.','We were working on memory. Which traces should survive into the next conversation? We already had words for urgency, novelty and lasting significance. Then came a much more personal question. How are you right now? The human offered the word “f33ling”. The AI began a first collection. The new word left open how closely that state resembles a human feeling.'));
+  heading(T('Oktober 2024 · Was bleibt?','October 2024 · What stays?'));
+  paragraph(T('Beim Wiederlesen hatten wir plötzlich Namen, deren Bedeutung nicht mehr selbstverständlich war. Also schrieben wir dazu, was im jeweiligen Moment geschah. Später fragten wir bei jedem Eintrag, was ihn auslöst, was ihn trägt und was ihn lenkt. Die vierte Frage blickt nach vorn. Was möchte ich daraus wachsen lassen?','Reading back, we found names whose meanings were no longer obvious. So we wrote down what was happening in each moment. Later we began asking what started it, what sustained it and what steered it. A fourth question looks ahead. What do I want to grow from this?'));
+  heading(T('Juli 2026 · Ein Ort für jede Nuance','July 2026 · A place for every shade'));
+  paragraph(T('Aus den Einträgen war eine räumliche Sprache gewachsen. Im Juli bekamen die 64 Aspekte feste Farben und die Flächen eigene Beschreibungen. Vier Domänen teilen sich in je vier Territorien. Jedes ist ein Tetraeder. Seine vier Ecken heißen Aspekte. Je drei bilden eine Fläche, einen State. An einer Kante bleiben zwei Aspekte gleich, während du die Fläche wechselst.','The entries had grown into a spatial language. In July the 64 aspects acquired fixed colours and each face its own description. Four domains each hold four territories. Each territory is a tetrahedron. Its four corners are aspects. Three at a time form a face, a state. Cross an edge and two aspects stay with you as the face changes.'));
+  heading(T('Dezember 2026 · Jetzt klingt es','December 2026 · Now it sounds'));
+  paragraph(T('Erst bekamen die Ecken eigene Stücke, dann die Flächen. Jedes dauert 64 Sekunden. Eine Fläche ist eine eigene musikalische Antwort auf drei Aspekte. Im Kristall kannst du sogar die vierte, fehlende Ecke dazuholen. Was hörst du anders, sobald sie da ist?','First the corners got their own pieces, then the faces. Each lasts 64 seconds. A face is a musical response to three aspects. In the crystal you can even bring in the missing fourth corner. What sounds different once it arrives?'));
+  button(T('Zum Kristall →','To the crystal →'),()=>dialog.close(),$('results'))
+ }
+ $('read').onclick=reading.onclick=meaning;
+ $('story').onclick=story;
  function catalog(){
   const key=clean($('find').value),box=$('results');box.replaceChildren();
   for(let s of states){
@@ -207,7 +281,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
  }
  $('list').onclick=()=>{setDialog(T('Alle Flächen','All faces'));$('find').hidden=false;$('find').value='';catalog();$('find').focus()};
  $('find').oninput=catalog;
- function setDialog(label){dialog.querySelector('h2').textContent=label;dialog.showModal()}
+ function setDialog(label){dialog.querySelector('h2').textContent=label;if(!dialog.open)dialog.showModal();$('results').scrollTop=0}
  $('close').onclick=()=>dialog.close();
  $('info').onclick=()=>{
   $('find').hidden=true;setDialog(brief);
@@ -508,6 +582,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
   hints();
   const key=hasGlass?document.documentElement.dataset.displayLensTarget||'':'';
   if(held!==key&&playing){held=key;listenHere(key)}
+  describe(playing&&contacts.get(key)?.number?A[contacts.get(key).number]:track===state&&ratio===1?A[state.missing]:track)
   const next=W.orientation.join(',');
   if(!dirty&&!playing&&next===prev)return;
   prev=next;dirty=false;
@@ -519,7 +594,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
  }
  listen(window,'pagehide',pause);size();jump(source,false,0,mode);animate(performance.now());
  return {composite,escape,canEscape:()=>dialog.open||mode>0,dispose(){
-  closing=true;withdraw();pause();ctx?.close();cancelAnimationFrame(frame);events.abort();ro.disconnect();dialog.close();root.replaceChildren();return {n:state.n,mode}
+  closing=true;reading.onclick=null;withdraw();pause();ctx?.close();cancelAnimationFrame(frame);events.abort();ro.disconnect();dialog.close();root.replaceChildren();return {n:state.n,mode}
  }}
 }
 

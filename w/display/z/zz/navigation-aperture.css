@@ -147,7 +147,7 @@ html[data-display-orientation="portrait"] #display-ascent-slot{grid-template-row
 /* Text is intrinsic flow; only the controls retain local physical coordinates. */
 #mini-core{position:relative;display:flex;flex-direction:column;gap:.5rem;padding:.75rem;min-width:0;box-sizing:border-box;max-height:var(--compass-core-cap,calc(100vh - 8rem));overflow:auto;overscroll-behavior:contain}
 #mini-core[data-scroll="true"]{pointer-events:auto}
-#mini-state{position:static;flex:none;min-width:0;margin:0;font:var(--type-rn2)/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:rgba(241,239,233,.7);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mini-state{display:none;position:static;flex:none;min-width:0;margin:0;font:var(--type-rn2)/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:rgba(241,239,233,.7);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #mini-instrument{
   --rail-contact:min(1.75rem,calc(var(--hud-t) / 3));
   position:relative;flex:none;align-self:center;inline-size:var(--hud-t);block-size:var(--hud-t);
@@ -169,7 +169,7 @@ html[data-display-orientation="portrait"] #display-ascent-slot{grid-template-row
 #mini #axis-y .axis-letter{left:.1rem;top:.1rem}
 #mini .axis .knob{pointer-events:auto}
 #mini-help-bar{display:flex;flex:none;gap:.5rem;align-items:center;min-width:0;pointer-events:auto}
-#mini-help{position:static;display:grid;flex:1;min-width:0;font:var(--type-rn2)/1.4 var(--mono);letter-spacing:0;color:rgba(241,239,233,.62);overflow-wrap:anywhere;pointer-events:none}
+#mini-help{position:static;display:none;flex:1;min-width:0;font:var(--type-rn2)/1.4 var(--mono);letter-spacing:0;color:rgba(241,239,233,.62);overflow-wrap:anywhere;pointer-events:none}
 /* Every finite input hint lends its real wrapped extent to one stable slot. */
 #mini-help span{grid-area:1/1;min-width:0;visibility:hidden}
 #mini-help span[aria-hidden="false"]{visibility:visible}
@@ -269,10 +269,26 @@ html #mini[data-grid-bounded="true"] #legal-links{left:var(--membrane-legal-x);t
 html #mini[data-grid-bounded="true"] #navTwin{max-width:100%;max-height:100%}
 
 html #mini[data-grid-bounded="true"]>#mini-help-toggle{position:absolute;pointer-events:auto;z-index:4;left:calc(var(--membrane-help-x) + (var(--membrane-help-w) - min(2rem,var(--membrane-help-w)))/2);top:calc(var(--membrane-help-y) + (var(--membrane-help-h) - min(2rem,var(--membrane-help-h)))/2);width:min(2rem,var(--membrane-help-w));height:min(2rem,var(--membrane-help-h));right:auto;bottom:auto}
-@container compass-pocket (max-width:12rem){#mini[data-grid-bounded="true"] #mini-help-bar{display:none}}
+/* Labels remain available through the named controls and the guide. */
+#mini[data-grid-bounded="true"] #mini-help-bar{display:none}
+html #mini[data-grid-bounded="true"] #mini-core{scrollbar-gutter:auto}
+html #mini[data-grid-bounded="true"] #mini-core:has(#mini-guide:not([hidden])){scrollbar-width:none}
+html:not([data-display-orientation="portrait"]) #display-ascent-slot{grid-template-rows:1fr}
+html:not([data-display-orientation="portrait"]) #mini[data-grid-bounded="true"] #mini-trigger{
+ left:calc(var(--membrane-trigger-x) + (var(--membrane-trigger-w) - min(2.5rem,var(--membrane-trigger-w)))/2);
+ top:calc(var(--membrane-trigger-y) + (var(--membrane-trigger-h) - min(2.5rem,var(--membrane-trigger-h)))/2)
+}
+html:not([data-display-orientation="portrait"]) #mini[data-grid-bounded="true"] #legal-links{justify-content:center;align-content:safe flex-start}
+html:not([data-display-orientation="portrait"]) #mini[data-grid-bounded="true"] #legal-links a{min-height:min(2rem,50%);line-height:1.2}
 
 /* In the narrow pocket the help itself can scroll. Do not spend a strip
  * beside the crystal on a second scrollbar that is normally empty. */
 @container compass-pocket (max-width:7rem){
   html #mini[data-grid-bounded="true"] #mini-core{padding-inline:.125rem;scrollbar-width:none;scrollbar-gutter:auto}
 }
+
+/* The disclosure uses the map's own square at rest. Closing it restores
+   the same untouched camera and does not leave a scrolled-off map. */
+html #mini[data-grid-bounded="true"] #mini-core:has(#mini-guide:not([hidden])){height:100%;overflow:hidden}
+html #mini[data-grid-bounded="true"] #mini-core:has(#mini-guide:not([hidden])) #mini-instrument{visibility:hidden}
+html #mini[data-grid-bounded="true"] #mini-guide:not([hidden]){position:absolute;inset:.5rem;max-height:none;overflow:auto;scrollbar-width:thin;font:var(--type-rn1)/1.5 system-ui,sans-serif;letter-spacing:normal}

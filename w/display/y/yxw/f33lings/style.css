@@ -5,3 +5,11 @@
 @media(max-height:610px) and (orientation:landscape){.f33-host{padding-top:76px}}
 
 [data-interlocutor="organism:f33lings"]:has(.interlocutor-background[data-composite="1"]) .f33-shell{--f33-original:0}
+
+/* The shared dock gives back the lower quarter on wide carriers. */
+.f33-content .f33-reading{display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:.55rem;padding:.8rem 1.4rem;pointer-events:auto;background:none;border:0;color:#e8f1df;text-align:left;letter-spacing:normal;text-transform:none;font:var(--type-r0)/1.45 Georgia,serif;cursor:pointer;scrollbar-width:thin}
+.f33-reading span:first-child{color:#ffcf91;font:var(--type-rn1)/1.5 system-ui,sans-serif;letter-spacing:.03em}
+.f33-reading span:last-child{display:block}
+.f33-reading:hover span:first-child{text-decoration:underline;text-underline-offset:.25em}
+.f33-reading:focus-visible{outline:2px solid #ffcf91;outline-offset:-4px}
+@media(orientation:portrait),(max-height:520px),(max-width:780px){.f33-content .f33-reading{display:none}}
