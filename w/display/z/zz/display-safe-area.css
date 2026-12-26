@@ -12,10 +12,10 @@
  * actual controls remain upright and continue to reserve their measured rim. */
 html[data-display-orientation="portrait"] #display-header{
   left:auto;right:0;top:0;bottom:0;width:max-content;height:auto;
-  flex-direction:column;justify-content:space-between;align-items:center;padding:.5rem .25rem;
+  flex-direction:column;justify-content:space-between;align-items:center;padding:.5rem .125rem;
 }
 html[data-display-orientation="portrait"] #display-header .brand{
-  max-inline-size:max(0px,calc(var(--display-header-field-width,25vw) - 1rem));
+  writing-mode:vertical-rl;max-inline-size:38dvh;
 }
 html[data-display-orientation="portrait"] #display-header .brand i{flex:none}
 html[data-display-orientation="portrait"] #display-header .brand span{
@@ -27,9 +27,10 @@ html[data-display-orientation="portrait"] #display-header .lang{flex-direction:c
  * half-rem optical inset as the rest of the membrane. */
 html[data-display-orientation="portrait"] #display-membrane-status{
   left:auto;right:0;top:calc(var(--display-status-start,0px) + .5rem);
-  width:max(0px,calc(var(--display-header-field-width,25vw) - .5rem));
+  width:fit-content;
 }
 html[data-display-orientation="portrait"] #site-state{
+  max-inline-size:max(0px,calc(var(--display-header-field-width,25vw) - .5rem));
   max-block-size:max(0px,calc(var(--display-status-end,100dvh) - var(--display-status-start,0px) - 1rem));
   overflow:auto;
 }

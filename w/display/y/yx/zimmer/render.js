@@ -222,7 +222,9 @@ function show(){
   fit();ROW.forEach((r,i)=>{ui.v[i].textContent=r[st[i]];ui.v[i].setAttribute('aria-label',ui.t.lab[i]+': '+r[st[i]])});
   if(!intro)seen.add(idx(st));board();tone();
 }
-function fit(){if(!ui)return;const n=ui.name;n.style.fontSize='100px';const w=n.scrollWidth||1,room=ui.words.clientWidth;const most=Math.min(innerHeight*.12,100*room/(w*1.04)),rank=r=>SSSDisplayType.rankPx(r);
+/* In portrait the shared upper field stands at the right edge; keep clear of its real width. */
+function rail(){const t=innerHeight>innerWidth?globalThis.SSSDisplayMembraneGrid?.snapshot?.()?.top:null;if(t?.width>0)ui.root.style.setProperty('--zimmer-rail',t.width+'px')}
+function fit(){if(!ui)return;rail();const n=ui.name;n.style.fontSize='100px';const w=n.scrollWidth||1,room=ui.words.clientWidth;const most=Math.min(innerHeight*.12,100*room/(w*1.04)),rank=r=>SSSDisplayType.rankPx(r);
   /* The largest step of the shared type lattice that still fits. */
   let k=5;while(k>0&&rank(k)>most)k--;n.style.fontSize=rank(k)+'px'}
 function go(s,user){if(s[2]!==st[2]||s[0]!==st[0])age=0;st=s;if(user)setWalk(false);show()}
@@ -257,10 +259,10 @@ function build(language,host,content,grid){
   const pick=e=>{const b=u.map.getBoundingClientRect(),f=v=>Math.max(0,Math.min(15,Math.floor(v*16))),x=f((e.clientX-b.left)/b.width),y=f((e.clientY-b.top)/b.height),s=[3,2,1,0].map(j=>(x>>j&1)|(y>>j&1)<<1);if(idx(s)!==idx(st))go(s,true)};
   u.map.addEventListener('pointerdown',e=>{held=true;u.map.setPointerCapture(e.pointerId);pick(e)});u.map.addEventListener('pointermove',e=>held&&pick(e));for(const n of ['pointerup','pointercancel'])u.map.addEventListener(n,()=>{held=false});
   u.words.append(u.name,u.lock,u.intro);const foot=el('div','zimmer-foot');foot.append(u.map,u.words);root.append(bar,u.stage,foot);content.append(root);grid.bind(root,'studio');
-  u.size=new ResizeObserver(fit);u.size.observe(root);document.fonts?.load('800 40px "Zimmer Anybody"').then(fit,()=>{});
+  u.size=new ResizeObserver(fit);u.size.observe(root);addEventListener('sss:safe-area',fit);u.leave=()=>removeEventListener('sss:safe-area',fit);document.fonts?.load('800 40px "Zimmer Anybody"').then(fit,()=>{});
   subAt=performance.now();if(walk)next=subAt+6500;text();show();
 }
-function clear(content){ui?.size.disconnect();ui=null;content?.replaceChildren()}
+function clear(content){ui?.size.disconnect();ui?.leave();ui=null;content?.replaceChildren()}
 function render({host,content,language='de',ui:grid}={}){
   if(!host||!content||!grid)return false;const lang=language==='de'?'de':'en';host.hidden=false;
   if(ui?.root.isConnected&&ui.language===lang&&ui.host===host)return true;
