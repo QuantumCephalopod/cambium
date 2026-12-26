@@ -1,9 +1,9 @@
 {
-  "status": "TET runtime speedup WASM; default Browser transport parity",
+  "status": "TET value/chaos pulses, seeded gate draws and shared runtime compatibility",
   "package": "@sss/tet-web",
-  "version": "0.1.0-probe.7+ba3d6eae",
-  "source": "QuantumCephalopod/tet@ba3d6eae40e4f2588e357d6332895a2e9e7acd66",
-  "drive_manifest_sha256": "c6fb136714e6396b07e6de601f032e1f43c3dfa083d6b2eebea2ce5e0f192852",
+  "version": "0.1.0-probe.8+afa01bd",
+  "source": "QuantumCephalopod/tet@afa01bd15d025a3869c91e14854506e16ba7c58c",
+  "drive_manifest_sha256": "3da5165c4138a0bbf5cdac52883a6ea9abd5144e8418731298dd3f65970b543a",
   "rust": "1.100.1",
   "build": "cargo build --release --locked --target wasm32-wasip1",
   "shim": {
@@ -12,9 +12,9 @@
     "integrity": "sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==",
     "license": "MIT OR Apache-2.0"
   },
-  "display_tested": "self-similar-systems/cambium@35c652c79262d9e2c319ad1f03a510286e5e3ad7 Worker/plan/WASI shim with candidate tet.wasm in Node/V8; live delivery pending",
+  "display_tested": "self-similar-systems/cambium@5483ef0b075507525b4582dc4757eca94db2b794 Worker/plan/WASI shim with candidate tet.wasm in Node/V8; live delivery pending",
   "builder_sha256": "7f8e7b416c9686ee9a5bdfa3dabb0687f6e5431fef470ad42a8e6f699b03ba3e",
-  "version_file_sha256": "3265ad3ebeb23ef7a73cd527f11dfd2b71e8c9387583b92b5a312b8ae96a897b",
+  "version_file_sha256": "9f2457dcef3b476a534d5f18a9dfb2a1f5d9fe578aebb20f93ec6dc8c9651be8",
   "runner_source": "QuantumCephalopod/tet@9377077eb33b05d98e860b4d081bd17c98a270d0",
   "runner_transport_source": "QuantumCephalopod/tet@986f6fd4896f5646f516eb1a944cad961eabfe69",
   "signed_edge_reference": {
@@ -22,10 +22,11 @@
     "negative_four_sites_imaginary": -0.25,
     "verification": "Native Linux and Node WASI match byte-for-byte; the Display Worker independently decodes both signed outputs."
   },
-  "runtime_sha256": "55eff9f20f361e87fb2b120f0feed4f0071a3b4d940d8dd2187cadd67b01efd2",
+  "runtime_sha256": "2c052f16a03aaac09d6c5338f641262c17815b1b3691b7f4b1f6d29bb4b52498",
   "compatibility": {
-    "worker_tests": "7/7; signed ABC, staged TETRA, and authored same-path exact snapshot replacement",
+    "worker_tests": "8/8; value @@ equals handwritten windows, distinct repeatable seeded gate draws at ticks 2/5/8; signed ABC, staged TETRA, and authored same-path exact snapshot replacement",
     "site_field_tests": "4/4",
-    "equivalence": "T.Ruf and native media outputs byte-match probe.6; named cross-process .tetras and --no-flush are not exposed by the Browser Worker"
-  }
+    "equivalence": "T.Ruf and native media regression pass; 10/10 selected native Linux and WASI TETRA files byte-equal, including native dose; cross-process .tetras and --no-flush are not exposed by the Browser Worker"
+  },
+  "canonical_source": "QuantumCephalopod/tet@4bb5aa7deaae3731a32a6fa9bd7cebc53996e43b"
 }
