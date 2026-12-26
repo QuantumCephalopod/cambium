@@ -15,6 +15,19 @@ node --test w/display/y/yw/tet/*.test.mjs
 
 The exporter checks the input digest. Verify the unpacked content when comparing gzip implementations. The repository pins the published bytes in VERSION.json. Restore the package, its version, the TET projection and the site witness together on rollback.
 
+## Lens and Compass
+
+Drag the shared glass drop onto a molecule and release it. In Orte each half of a shared circle is a separate target. In Moleküle each miniature is a target. The drop follows the same path through a view change. The T₂ inside it uses the atlas camera, clock, environment, channel, plane and control setting. It reads ten measurements from the current recording. The inspector keeps its own selection.
+
+To compare two paths, select 163 at site 90 and move the drop to 172. Step from tick 04 to 05. The inspector still reads 163 while the drop reads 172. Open Kairos to release the contacts.
+
+Run both render paths against the served Display artifact with Playwright. The optional second argument is a Chromium executable.
+
+```sh
+node w/display/y/yw/tet/test-lens.cjs http://127.0.0.1:8769/
+TET_CANVAS_2D=1 node w/display/y/yw/tet/test-lens.cjs http://127.0.0.1:8769/
+```
+
 ## Runtime and editor
 
 The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter uses shared TET runtime `afa01bd`; Browser Runner transport policy remains pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.

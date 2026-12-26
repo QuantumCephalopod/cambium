@@ -3,7 +3,7 @@ name: site-holon
 description: "Rank-invariant Display primitive for autonomous page-organism bodies physically addressed inside Population while identity remains independent of placement."
 organism: display
 geometry: tetrahedral
-version: "3.45"
+version: "3.46"
 ---
 
 # SITE-HOLON RITUAL — display local
@@ -111,6 +111,8 @@ The optional `viewport` supplies the camera’s framing extent. The optical axis
 The global navigator retains the active owner's declared compass frame and the adjacent existing Back field; the overview declaration is used when a child supplies no compass field. The map occupies the upper field. Landscape navigation groups help, Back and the trigger below it, with legal links in the next row. The upright arrangement remains independently addressed. Internal scrolling/readability cannot grow the assigned fields. Global surfaces remain Display-owned. Owner-local timeline/footer controls consume their declared field; Crawlerbait and Schattenseiten share the exact `yzy / yzz / zyy / zyz` ordinary footprint and the same explicit upright footprint when turned. The enclosing carrier witness checks both without making either child import its sibling’s anatomy.
 
 One shared `carrierField` operation selects an explicitly owner-declared `upright` span in portrait and the ordinary span otherwise, then applies the same quarter-turn to that chosen address. It does not silently resize a field or mutate its declaration. Owners may omit the variant, retain their existing content/identity and make their own upright reading spans explicit. The navigator uses the same operation on its own nested fields; its original owner-declared frame retains the legal and trigger cells while the pocket and Back exchange their existing fields. The two shared-timeline sites keep the same declared footer variant regardless of selection or replay.
+
+A bounded field may use `SSSDisplaySafeArea.offerReading(field, read)` to lend a flexible row inside a shadow tree. Return the declared address bounds and the visible ink element. Release the reading when that row changes or the field leaves. The shared glass keeps the navigation clear while the owner flows its content from the measured edge. An optional `elements.compass.anchor` of `east` aligns the existing landscape instrument at the right edge inside its pocket. Portrait keeps the shared quarter-turn.
 
 ### Source-owned sharp contact foreground
 

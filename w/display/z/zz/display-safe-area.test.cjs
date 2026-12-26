@@ -129,3 +129,36 @@ console.log('display safe-area contract pass');
   assert.equal(root.dataset.displayOrientation,'portrait');assert.equal(turned.insets.top,0);assert.equal(turned.insets.right,60);
 }
 console.log('same-refresh measured header/status placement and empty feedback pass');
+
+// An owner can lend a control row inside a shadow root without publishing
+// its DOM to the membrane. The ordinary top-band fit reads that same row.
+{
+  const M=require('../../w/wz/membrane-grid.js');
+  const state=UI.normalizeState(require('../../w/wz/membrane-grid.json'));
+  const grid=M.create(state,require('../../w/wz/navigator-grid.json'));
+  grid.useCompass(state,UI.fieldInfo(state,'compass'));
+  const root={style:{getPropertyValue(){},setProperty(){}},dataset:{}};
+  const surface=(id,top,height)=>({id,getAttribute:()=> 'top',
+    getBoundingClientRect:()=>({left:0,top,height,width:1277,bottom:top+height})});
+  const hud=[surface('display-header',0,38),surface('display-membrane-status',38,39.15625)];
+  const field={getBoundingClientRect:()=>({top:0,height:599,bottom:599}),querySelector:()=>null};
+  global.innerWidth=1277;global.innerHeight=599;
+  global.document={documentElement:root,querySelectorAll:s=>s==='[data-display-occupancy]'?hud:[field]};
+  global.SSSDisplayMembraneGrid=grid;
+  global.SSSDisplayGlass={readInset:()=>8,surfaceRect:()=>grid.rect('top')};
+  const toolbar=surface('',0,47);
+  const read=()=>({bounds:{top:0,height:innerHeight/4,bottom:innerHeight/4},ink:toolbar});
+  const prior=S.refresh().insets.top;
+  const stale=S.offerReading(field,()=>null),release=S.offerReading(field,read);
+  stale();
+  assert.equal(S.snapshot().insets.top,599*5/32+8,'reading refines the shared top, without a second offset');
+  assert.equal(grid.snapshot().pocket.top,grid.snapshot().top.bottom);
+  global.innerHeight=561;global.devicePixelRatio=2;
+  S.refresh();
+  assert.ok(grid.snapshot().top.bottom>=85.15625&&grid.snapshot().top.bottom<=93.15625,
+    'an almost exact fit allows the toolbar to reflow within the clearance');
+  global.innerHeight=599;delete global.devicePixelRatio;
+  release();
+  assert.equal(S.snapshot().insets.top,prior);
+  for(const name of ['document','innerWidth','innerHeight','SSSDisplayGlass','SSSDisplayMembraneGrid'])delete global[name];
+}

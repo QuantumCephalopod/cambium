@@ -206,6 +206,9 @@ function syncMembraneGrid(){
  const navigator=uiById.get(ROOT_IDS[0]);
  const ui=activeIds.map(id=>uiById.get(id)).find(u=>u?.bounded&&u.state.fields.compass)||navigator;
  const mini=document.getElementById('mini');if(!mini||!navigator?.bounded||!navigator.state.fields.compass)return;
+ // Local grid elements may align the instrument inside the shared pocket.
+ const anchor=activeIds.map(id=>uiById.get(id)?.state.elements.compass?.anchor).find(Boolean);
+ if(anchor)mini.dataset.mapAnchor=anchor;else delete mini.dataset.mapAnchor;
  // The navigator belongs to the outer membrane. A mounted site's controls
  // must not replace its address and shrink the map when entering that site.
  const info=navigator.field('compass',{x:0,y:0,w:innerWidth,h:innerHeight});mini.dataset.gridBounded='true';

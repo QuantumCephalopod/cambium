@@ -534,6 +534,18 @@ console.log('PASS — runtime descent/ascent/repaint/refusal/restoration preserv
  console.log('PASS — owner-declared upright span follows the shared turn and live resize without mutating its state');
 }
 
+// An owner's compass alignment only affects the square inside the pocket.
+{
+ const f=boot(1,'',{}, {}, {},false,null,true),mini=f.elements.get('mini');
+ const before=f.context.SSSDisplayMembraneGrid.snapshot().pocket;
+ f.runtime.ui.get(ids[1]).state.elements.compass={kind:'panel',cells:['x'],anchor:'east'};
+ f.runtime.navigateGlobal('w');
+ assert.equal(mini.dataset.mapAnchor,'east');
+ assert.deepEqual(f.context.SSSDisplayMembraneGrid.snapshot().pocket,before);
+ f.runtime.navigateGlobal('');
+ assert.equal(mini.dataset.mapAnchor,undefined,'leaving must release the requested alignment');
+}
+
 // The overview also lends the navigator to sites without their own compass.
 // Its hidden site host can measure 0×0, but the global carrier is still real.
 {

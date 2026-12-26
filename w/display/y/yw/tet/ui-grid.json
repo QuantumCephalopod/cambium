@@ -1,1 +1,16 @@
-{"schema":"sss.display.ui-grid.v2","meta":{"name":"organism:tet","extent":"bounded"},"splits":[""],"fields":{"studio":{"label":"TET","cells":["w","x","y","z"],"z":1}},"elements":{}}
+{
+  "schema": "sss.display.ui-grid.v2",
+  "meta": {"name": "organism:tet", "extent": "bounded"},
+  "splits": ["", "w", "x", "y", "z"],
+  "fields": {
+    "studio": {
+      "label": "TET",
+      "cells": ["ww", "wx", "xw", "wy", "wz", "xy", "yw", "yx", "zw", "yy", "yz", "zy"],
+      "z": 1
+    },
+    "toolbar": {"label": "TET controls", "cells": ["ww", "wx", "xw"]}
+  },
+  "elements": {
+    "compass": {"kind": "panel", "cells": ["xx", "xz", "zx", "zz"], "anchor": "east"}
+  }
+}

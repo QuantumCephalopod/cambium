@@ -86,16 +86,29 @@
     }
     el.toggleAttribute('data-compact-type',measured.ordinary>width&&measured.compact<=width);
   }
-  function readingLimit(clearance,mode){
+  // A bounded field with encapsulated controls can lend the actual first
+  // reading and its own address span. Display never enters its shadow tree.
+  const readings=new WeakMap();
+  function offerReading(field,read){
+    readings.set(field,read);schedule();
+    return ()=>{if(readings.get(field)===read){readings.delete(field);schedule()}};
+  }
+  function readingLimit(clearance,mode,status){
     let limit=Infinity;
     for(const field of document.querySelectorAll('[data-interlocutor]:not([hidden]) [data-ui-bounded="true"]')){
-      const b=field.getBoundingClientRect(),portrait=mode==='portrait';
+      const lent=readings.get(field)?.();
+      const b=lent?.bounds||field.getBoundingClientRect(),portrait=mode==='portrait';
       if(portrait?(b.right<innerWidth-.5||b.width<1):(b.top>.5||b.height<1))continue;
-      const ink=field.querySelector('h1,h2,button,span,b,small');if(!ink)continue;
+      const ink=lent?.ink||field.querySelector('h1,h2,button,span,b,small');if(!ink)continue;
       const r=ink.getBoundingClientRect(),extent=portrait?r.width:r.height;if(extent<=0)continue;
-      const cs=globalThis.getComputedStyle?getComputedStyle(field):null;
+      const cs=!lent&&globalThis.getComputedStyle?getComputedStyle(field):null;
       const padding=parseFloat(portrait?cs?.paddingLeft:cs?.paddingBottom)||0;
-      limit=Math.min(limit,(portrait?innerWidth-b.left:b.bottom)-extent-padding-clearance);
+      const available=(portrait?innerWidth-b.left:b.bottom)-extent-padding-clearance;
+      // A lent row flows with the safe edge. Allow the same optical inset
+      // on either side of that edge when its preferred slot is too small.
+      // A rigid reading keeps its exact address and device-pixel fit.
+      const end=portrait?innerWidth-status.left:status.bottom;
+      limit=Math.min(limit,lent?Math.max(available,end+2*clearance):available);
     }
     return limit;
   }
@@ -142,7 +155,7 @@
       const status=find('display-membrane-status'),ratio=Number(globalThis.devicePixelRatio)||1;
       SSSDisplayMembraneGrid.reconcile({width:innerWidth,height:innerHeight,headerRect:headerEntry?.raw,
         statusRect:status,triggerRect:find('mini-trigger'),inset,
-        limit:status?readingLimit(inset,mode):Infinity,quantum:1/ratio});
+        limit:status?readingLimit(inset,mode,status):Infinity,quantum:1/ratio});
       glass?.invalidate?.();
     }
     const entries=measured.map(entry=>visibleEntry(entry,inset,mode)).filter(Boolean);
@@ -172,5 +185,5 @@
     document.fonts?.addEventListener('loadingdone',()=>{inkWidths=new WeakMap();schedule()});
     return refresh();
   }
-  return Object.freeze({derive,snapshot,refresh,start});
+  return Object.freeze({derive,snapshot,refresh,start,offerReading});
 });

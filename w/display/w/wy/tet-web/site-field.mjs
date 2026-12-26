@@ -277,6 +277,7 @@ export function createSiteField(){
           ctx.strokeStyle=ink;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
         }
         for(const v of dots){const [x,y]=screen(v.p);ctx.fillStyle=css(v);ctx.beginPath();ctx.arc(x,y,v.size/2,0,TAU);ctx.fill();}
+        atlas?.lens.draw2D(ctx);
         ctx.restore();
       }
     },

@@ -1,6 +1,7 @@
 // Display lends its camera and TET's actual mesh. Keep a word, its path and
 // the shared physical site separate, even when two words have equal traces.
 import {TET} from './runner-format.mjs';
+import {moleculeLens} from './cmrl-lens.mjs';
 const genes='wxyz', id=n=>String(n).padStart(3,'0');
 const path=p=>[6,4,2,0].map(shift=>genes[p>>shift&3]).join('.');
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
@@ -74,7 +75,9 @@ export function decorateAtlas(atlas,{node,screen,rect,lines,dots,attach,projecte
     for(let j=1;j<4;j++)for(let k=0;k<j;k++)line(group[j],group[k],light?[.91,1,.95]:hues[i>>4],light?1:.48);
     return group[0].map((_,k)=>group.reduce((sum,v)=>sum+v[k],0)/4);
   });
-  const outer=[0,1,2,3].map(i=>screen(node(i)));
+  const vertices=atlas.small.map(i=>screen(node(i)));
+  const outer=vertices.slice(0,4);
+  atlas.lens.begin(rect,vertices);
   const cx=outer.reduce((s,p)=>s+p[0]/4,0),cy=outer.reduce((s,p)=>s+p[1]/4,0);
   const span=Math.max(1,...outer.flatMap(([x,y])=>outer.map(([u,v])=>Math.hypot(x-u,y-v))));
   const radius=Math.min(23,Math.max(4,span*.0178));
@@ -93,14 +96,16 @@ export function decorateAtlas(atlas,{node,screen,rect,lines,dots,attach,projecte
         const c=offset(v,dx,dy);
         line(v,c,hues[p>>6],.95);dot(v,[.75,.85,.96],3);
         lanes.push({x:x+dx,y:y+dy,p});
+        atlas.lens.contact(p,x+dx,y+dy,r);
         if(on)dot(c,hues[0],r*3.1);
         dot(c,[.025,.055,.08],r*2.7);
         for(let j=0;j<10;j++){
-          const [sx,sy]=screen(node(atlas.small[j]));
+          const [sx,sy]=vertices[j];
           dot(offset(c,(sx-cx)*1.8*r/span,(sy-cy)*1.8*r/span),
             row[j].color,(.29+.48*row[j].size)*r);
         }
       }else{
+        atlas.lens.contact(p,solo?x:x+(first?-1:1)*r/2,y,r);
         const start=first&&!solo?Math.PI/2:-Math.PI/2;
         for(let j=0;j<10;j++){
           const a=start+(j+.5)*angle*(solo?2:1),d=row[j];
@@ -164,13 +169,18 @@ export function mountAtlas({host,mesh,small,data,inspect,editor,kairos,show,save
     small:Array.from({length:small.sites},(_,i)=>mesh.resolve(small.aliases[i][0])),
     labels(points,focus,rect){
       const r=card.getBoundingClientRect();
+      const drop=globalThis.SSSDisplayLens?.snapshot()?.lens;
+      const locked=drop?.lock?.id.startsWith('organism:tet|cmrl|');
       [...points,focus].forEach(([x,y],j)=>{
         const tag=j===4?marker:corners[j];
-        const left=x+rect.left-r.left,top=y+rect.top-r.top;
+        const left=Math.max(42,Math.min(r.width-42,x+rect.left-r.left));
+        const top=Math.max(34,Math.min(r.height-34,y+rect.top-r.top));
+        tag.hidden=!!locked&&Math.hypot(x+rect.left-drop.x,y+rect.top-drop.y)<drop.hx+32;
         tag.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px) translate(-50%,'+(top>r.height/2?'11px':'calc(-100% - 11px)')+')';
       });
     }
   };
+  atlas.lens=moleculeLens(atlas,small,$('cmrlLane'),path);
   const buttons=(n,fn)=>Array.from({length:n},(_,i)=>{
     const b=element('button',i);b.onclick=()=>fn(i);return b;
   });
@@ -209,6 +219,7 @@ export function mountAtlas({host,mesh,small,data,inspect,editor,kairos,show,save
   function recalc(){
     env=$('environment').selectedIndex;side=$('sideCMRL').selectedIndex;plane=$('planeCMRL').selectedIndex;mode=$('modeCMRL').selectedIndex;
     $('openCMRL').textContent=mode?'T₂ mit Akt':'T₂ im Runner';
+    atlas.channel=$('sideCMRL').value+' '+$('planeCMRL').value;
     atlas.fields=fields=samples(data.env[env],side,plane,mode);
     select(active);
   }
@@ -245,6 +256,7 @@ export function mountAtlas({host,mesh,small,data,inspect,editor,kairos,show,save
     exportBtn.onclick=()=>save('TET-CMRL-T4.tsv','\ufeff'+['Index\tC\tM\tR\tL\tPfad\tOrt\tZweiter Pfad',...words.map((w,p)=>[id(p),...w,path(p),sites[p],owners[sites[p]].filter(i=>i!==p).map(path).join('')].join('\t'))].join('\r\n'),'text/tab-separated-values');
     modal('CMRL im T₄',...[
       'Drehe den T₄ mit dem Kompass oder ziehe ihn im freien Feld. Tippe auf einen Ort oder suche über die Nummer im Detailfeld.',
+      'Ziehe die Glaslinse auf ein Molekül und lass los. Im Tropfen läuft dessen T₂ im selben Takt. Deine Auswahl rechts bleibt erhalten.',
       'An 126 Orten teilen sich zwei Wege einen Kreis. Der erste Weg steht links, der zweite rechts. Die vier Ecken haben je einen Weg. Jede Hälfte zeigt die zehn Messwerte eines T₂. Farbe folgt der Phase, Helligkeit dem Betrag.',
       'Die vier Umwelten enthalten je 256 einzelne Aufnahmen über zwölf Takte. Δ Akt vergleicht mit einer eigenen Messung ohne Akt. Im Runner öffnet sich die Originalaufnahme mit Akt. Die Adressprobe setzt nur einen Marker im T₄.',
       'Die Pfade folgen w, x, y, z. C folgt dem Kernel. M, R und L verwenden die Reihenfolge der Tafel als vorläufige Zuordnung.',
@@ -270,9 +282,9 @@ export function mountAtlas({host,mesh,small,data,inspect,editor,kairos,show,save
     get visual(){return {mesh,atlas,selected:sites[active]}},
     get visible(){return !el.hidden},
     fieldBounds:()=>$('cmrlLane').getBoundingClientRect(),
-    resume(){el.hidden=false;recalc();toggle(playing)},
-    hide(){el.hidden=true;if(dialog.open)dialog.close();toggle(playing)},
-    dispose(){el.hidden=true;toggle(false);dialog.onclose=null;el.remove()},
+    resume(){el.hidden=false;recalc();atlas.lens.resume();toggle(playing)},
+    hide(){atlas.lens.hide();el.hidden=true;if(dialog.open)dialog.close();toggle(playing)},
+    dispose(){atlas.lens.hide();el.hidden=true;toggle(false);dialog.onclose=null;el.remove()},
     pick(i,x,y,dx){
       if(atlas.mini){
         let near=13,best;
