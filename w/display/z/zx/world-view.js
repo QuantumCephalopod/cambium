@@ -22,10 +22,16 @@ let mapZoom=1,mapOffset={x:0,y:0},bodyTree=null,clusterInk=[];
 const twin=document.getElementById('navTwin'),tc=twin.getContext('2d');
 const miniState=document.getElementById('mini-state');
 
-// Fit the actual unit tetrahedron's rotation envelope to the square, with
-// edge clearance for strokes and focus. Projection and picking share it.
-const mapRadius=Math.max(...N.V0.map(v=>Math.hypot(...v)));
-function miniProject(p){const scale=.465*Math.min(twin.width,twin.height)/mapRadius*mapZoom,q=qRot(orient,p);return {x:twin.width/2+mapOffset.x+q[0]*scale,y:twin.height/2+mapOffset.y-q[1]*scale,z:q[2]}}
+// Fit the tetrahedron's silhouette in its present orientation to the square,
+// clear of the rails. The extent changes continuously with the orientation,
+// so the crystal keeps filling its field. Projection and picking share it.
+let mapFit=null;
+function silhouette(){
+  if(mapFit?.orient===orient)return mapFit;
+  const c=N.V0.map(v=>qRot(orient,v)),lo=[0,1].map(i=>Math.min(...c.map(q=>q[i]))),hi=[0,1].map(i=>Math.max(...c.map(q=>q[i])));
+  return mapFit={orient,x:(lo[0]+hi[0])/2,y:(lo[1]+hi[1])/2,span:Math.max(hi[0]-lo[0],hi[1]-lo[1])};
+}
+function miniProject(p){const f=silhouette(),scale=.88*Math.min(twin.width,twin.height)/f.span*mapZoom,q=qRot(orient,p);return {x:twin.width/2+mapOffset.x+(q[0]-f.x)*scale,y:twin.height/2+mapOffset.y-(q[1]-f.y)*scale,z:q[2]}}
 function targetActive(t){return t.locus===activeGlobalLocus || t.path===activeGlobalAddress}
 function rebuildBodies(){
   const node=path=>({path,tet:N.cellForPath(path).tet,children:new Map(),bodies:[]});bodyTree=node('');

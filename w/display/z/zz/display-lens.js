@@ -347,6 +347,8 @@
   }
   function onDown(e){
     if(replaying||e.button!==0||!state||state.held)return;
+    // A slider is made for pulling. It keeps its drag where the drop or an edge lies over it.
+    if(e.target?.closest?.('[role="slider"],input[type="range"]'))return;
     const hit=underDrop(e.clientX,e.clientY);if(!hit)return;
     pending={id:e.pointerId,x:e.clientX,y:e.clientY,t0:last,target:e.target,src:e,pore:hit.pore};
     e.stopPropagation();e.preventDefault();

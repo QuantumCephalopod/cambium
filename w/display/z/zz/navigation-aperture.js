@@ -53,8 +53,10 @@ function measure(){
   const guideHeight=guide&&!guide.hidden?(guide.offsetHeight||0)+gap:0;
   // Measure the normal-flow rows directly. Rounding scrollHeight minus the
   // guide's extent leaked a changed pixel budget into the underlying map.
-  const textRows=[statusLine,helpBar].map(el=>el?.getBoundingClientRect?.().height||0).filter(h=>h>0);
-  const chrome=bounded&&textRows.length
+  // A row laid over the empty corner of the crystal's envelope spends no room.
+  const over=el=>globalThis.getComputedStyle?.(el)?.position==='absolute',rows=[statusLine,helpBar].filter(Boolean),overlaid=rows.length>0&&rows.every(over);
+  const textRows=rows.filter(el=>!over(el)).map(el=>el?.getBoundingClientRect?.().height||0).filter(h=>h>0);
+  const chrome=bounded&&(textRows.length||overlaid)
     ? (parseFloat(coreStyle.paddingTop)||0)+(parseFloat(coreStyle.paddingBottom)||0)+textRows.reduce((sum,h)=>sum+h+gap,0)
     : Math.max(0,core.scrollHeight-map.offsetHeight-guideHeight);
   const measured=String(Math.round(chrome*64)/64);

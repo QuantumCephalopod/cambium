@@ -71,9 +71,10 @@ def compass_docks(page):
     }))''')
     crystal, x, y = (boxes[k] for k in ('navTwin','axis-x','axis-y'))
     assert crystal['width'] > 0 and abs(crystal['width']-crystal['height']) < .2, boxes
-    assert min(x['height'],y['width']) > 0, boxes
-    for p,q in ((x['x'],crystal['x']), (x['right'],crystal['right']), (x['y'],crystal['bottom']),
-                (y['y'],crystal['y']), (y['bottom'],crystal['bottom']), (y['right'],crystal['x'])):
+    assert 0 < min(x['height'],y['width']) and max(x['height'],y['width']) <= crystal['width']/6+.2, boxes
+    # The rails lie on the outer edge of the crystal's square and stay slim.
+    for p,q in ((x['x'],crystal['x']), (x['right'],crystal['right']), (x['bottom'],crystal['bottom']),
+                (y['y'],crystal['y']), (y['bottom'],crystal['bottom']), (y['x'],crystal['x'])):
         assert abs(p-q) < .2, boxes
 
 try:

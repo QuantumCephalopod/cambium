@@ -34,8 +34,8 @@ for(const [width,height] of carriers){
     close(idle.ascent.top,idle.pocket.top);close(idle.pocket.bottom,idle.compass.bottom);
     close(idle.ascent.bottom,idle.legal.top);close(idle.legal.left,idle.compass.left);
     close(idle.trigger.right,idle.compass.right);
-    close(idle.help.top,idle.pocket.top);
-    close(idle.help.right,idle.compass.right);
+    // Back, help and the toggle share the lowest row of their field.
+    close(idle.help.bottom,idle.ascent.bottom);close(idle.help.right,idle.trigger.right-idle.ascent.width/4);
     assert.ok(width-idle.top.left>=46,'header and optical rim fit the right-edge field');
   }else{
     close(idle.compass.right,width);close(idle.pocket.bottom,idle.ascent.top);
@@ -54,12 +54,13 @@ assert.deepEqual(UI.orientBounds({x:.75,y:.5,w:.25,h:.5},'portrait'),{x:0,y:.75,
 assert.equal(UI.orientEdges('right bottom','portrait'),'bottom left');
 assert.deepEqual(grid.topCapacity(320,568),{left:240,top:0,width:80,height:568,right:320,bottom:568},'status capacity comes from the whole declared membrane band before measured refinement');
 
-// Concrete pre-exchange measurements preserve the user's authored fields:
-// only the bodies occupying the old Back and pocket rectangles are swapped.
+// The crystal owns every address between the upper field and the controls. The
+// controls keep three eighths of the long axis (Philipp, 2026-12-26: give the
+// compass more space). These rectangles are worked out by hand from that law.
 for(const [width,height,oldPocket,oldBack,oldLegal] of [
- [320,568,[0,426,160,106.5],[160,426,80,142],[0,532.5,120,35.5]],
- [390,844,[0,633,195,158.25],[195,633,146.25,211],[0,791.25,146.25,52.75]],
- [1280,800,[960,400,320,300],[960,50,320,350],[1040,700,160,100]]
+ [320,568,[0,426,120,106.5],[120,426,120,142],[0,532.5,120,35.5]],
+ [390,844,[0,633,146.25,158.25],[146.25,633,195,211],[0,791.25,146.25,52.75]],
+ [1280,800,[960,500,320,225],[960,50,320,450],[960,725,320,75]]
 ]){
  const example=M.create(membrane,navigator);example.useCompass(owned,UI.fieldInfo(owned,'compass'));
  const s=example.reconcile({width,height,headerRect:header(width,height),triggerRect:{width:24,height:24},inset:8});
@@ -68,7 +69,7 @@ for(const [width,height,oldPocket,oldBack,oldLegal] of [
  assert.deepEqual(parts(s.ascent),oldPocket,'Back must take the old compass pocket rectangle');
  assert.deepEqual(parts(s.legal),oldLegal,'legal links must keep their original rectangle');
 }
-const originalCompass=['zxw','zxx','zxy','zxz','zzw','zzx','zzy','zzz'];
+const originalCompass=['zxy','zxz','zzw','zzx','zzy','zzz'];
 for(const site of [owned,UI.normalizeState(require('../../y/yx/schattenseiten/ui-grid.json')),UI.normalizeState(require('../../y/yy/crawlerbait/ui-grid.json'))])
  assert.deepEqual(site.fields.compass.cells,originalCompass,'an owner compass declaration changed');
 
