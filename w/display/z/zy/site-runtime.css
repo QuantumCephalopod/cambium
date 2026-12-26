@@ -26,5 +26,6 @@ html[data-inverse="true"] #tetra-fold{filter:invert(1)}
 #display-residents:not([hidden]){display:flex;gap:.45rem;pointer-events:auto;max-width:100%;width:fit-content;overflow:auto;padding:3px}
 #display-residents a{color:#f4f3e5;background:#101915e8;border:1px solid #73877b;border-radius:2rem;font:var(--type-rn1)/1.2 var(--mono);padding:.55rem .9rem;white-space:nowrap;text-decoration:none}
 #display-residents [aria-current]{background:#c9f1bd;color:#101915}
-html[data-display-orientation="portrait"] #display-residents:not([hidden]){flex-direction:column;align-items:flex-start;max-height:34vh}
-html[data-display-orientation="portrait"] #display-residents a{font-size:var(--type-rn1);padding:8px 6px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+html[data-display-orientation="portrait"] #display-residents:not([hidden]){flex-direction:column;align-items:center;max-height:54vh;padding:0 .125rem}
+/* The upper field turns to the right edge here, and the names turn with it. */
+html[data-display-orientation="portrait"] #display-residents a{flex:none;writing-mode:vertical-rl;font-size:var(--type-rn1);padding:.75rem .5rem}

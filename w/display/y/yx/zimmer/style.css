@@ -27,7 +27,7 @@
 .zimmer-room .zimmer-four button{font-weight:800;font-size:var(--type-r0);opacity:.65;border-radius:0;border-bottom:3px solid transparent}
 .zimmer-room .zimmer-four button[aria-pressed=true]{opacity:1;border-color:currentColor}
 .zimmer-go{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
-@media(orientation:portrait){.zimmer-room{padding:34px 27vw 26vh 10px}.zimmer-map{display:none}.zimmer-bar{font-stretch:75%}.zimmer-bar button,.zimmer-bar a{padding:0 10px}.zimmer-intro .zimmer-q,.zimmer-room .zimmer-v,.zimmer-room .zimmer-four button{font-size:var(--type-r0)}.zimmer-lock,.zimmer-lock small,.zimmer-four{font-stretch:68%}}
+@media(orientation:portrait){.zimmer-room{padding:34px calc(var(--zimmer-rail,27vw) + 12px) 26vh 10px}.zimmer-map{display:none}.zimmer-bar{font-stretch:75%}.zimmer-bar button,.zimmer-bar a{padding:0 10px}.zimmer-intro .zimmer-q,.zimmer-room .zimmer-v,.zimmer-room .zimmer-four button{font-size:var(--type-r0)}.zimmer-lock,.zimmer-lock small,.zimmer-four{font-stretch:68%}}
 @media(max-width:1100px) and (orientation:landscape){.zimmer-lock,.zimmer-lock small{font-stretch:70%}}
 @media(max-height:620px){.zimmer-room{padding-top:84px}.zimmer-lock small{display:none}}
 @media(prefers-reduced-motion:reduce){.zimmer-name{transition:none}}

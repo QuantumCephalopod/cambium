@@ -1,0 +1,11 @@
+{
+  "event_id": "display-upright-rail-20261226",
+  "kind": "HOME",
+  "home_at_utc": "2026-12-26T00:15:00+00:00",
+  "organism": "organism:display",
+  "entrypoint": "w/display",
+  "changed_scope": ["z/zy/site-runtime.css", "z/zz/display-safe-area.css", "y/yx/zimmer/render.js", "y/yx/zimmer/style.css"],
+  "outcome": "In portrait the upper field stands at the right edge, and its brand and resident names now stand upright with it. The measured rail falls to the narrowest realized step: 100 to 50 px at 400, 90 to 45 px at 360, 205 to about 51 px at 820.",
+  "context": {"request": "Philipp, 2026-12-26: the bar on the mobile site is far too wide, perhaps orient the type vertically.", "execution": "Chrome, 360x740 and 400x800 across Zimmer, Schattenseiten, Papers, TET and Crawlerbait; 820x1180 on Zimmer. The rail width is identical on all five."},
+  "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST"
+}
