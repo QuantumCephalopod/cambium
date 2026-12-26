@@ -1,0 +1,38 @@
+{
+  "boundary": "LOCAL_BODY_ONLY",
+  "constitution": null,
+  "home": {
+    "changed_scope": [
+      "site.json",
+      "projection.json",
+      "ui-grid.json",
+      "render.js",
+      "style.css",
+      "public/f33lings",
+      "RITUALS/organism/RITUAL.md",
+      "validate.py"
+    ],
+    "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST",
+    "outcome": "One playable field presents 64 aspects and 64 states. State 06 is a score rendering. No portraits or uploads."
+  },
+  "observed_at_utc": "2026-12-26T13:46:08.620666Z",
+  "owner": "organism:f33lings",
+  "phenotype": null,
+  "reflected_home_event": "f33lings-birth-20261226",
+  "rituals": [
+    {
+      "path": "RITUALS/organism/RITUAL.md",
+      "sha256": "1adcca5d11e5417c4ab763e69441cbe1f863790954a0cb0b841f16b181d2f8f5"
+    }
+  ],
+  "shell": {
+    "feed": "_feed/current.json",
+    "root_history": "_root",
+    "stomach_direct": [],
+    "waste_direct_count": 1
+  },
+  "substrate_witness": {
+    "kind": "git",
+    "source_revision": "db23781c0f7391dfb5a776755dde655e3d352dc9"
+  }
+}
