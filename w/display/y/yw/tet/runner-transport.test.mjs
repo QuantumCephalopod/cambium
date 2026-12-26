@@ -145,3 +145,37 @@ test('Display Worker preserves immutable input staging and in-run exact .tetra r
   assert.deepEqual(['first','second'].map(k=>real(internal['out/tetra/'+k+'.tetra'])),[1,2]);
   assert.equal(real(internal['export01.tetra']),2);
 });
+
+test('Display Worker preserves @@ value pulses and advances seeded gate draws at ticks 2, 5, 8',async t=>{
+  const wasm=await readFile(new URL('tet.wasm',workerAssets));
+  t.mock.method(globalThis,'fetch',async name=>{
+    assert.equal(name,'./tet.wasm');return new Response(wasm);
+  });
+  t.mock.method(console,'log',()=>{});
+  const {runRequest}=await import(new URL('worker.js',workerAssets));
+  async function run(lines){
+    const source='⊤>[probe]@0.8\nT.p@0.8:\n'+lines+'\n';
+    const job=await runRequest({source,probe:false,observeMedia:false,size:16});
+    assert.equal(job.code,0,job.error);assert.deepEqual(job.errors,[]);
+    const raw=job.files['out/tetra/probe.tetra'];
+    assert.ok(raw);
+    const trace=TET.file(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
+    assert.deepEqual(trace.values.map(f=>f.tick),[0,1,2,3,4,5,6,7,8]);
+    return [raw,trace];
+  }
+  const [beat]=await run('w 1°0@@2.1');
+  const [windows]=await run('w 1°0@2.2\nw 1°0@5.5\nw 1°0@8.8');
+  const [blank]=await run('');
+  assert.deepEqual(beat,windows);assert.notDeepEqual(beat,blank);
+  const [raw,trace]=await run('w ^0,2?13@@2.1');
+  const [again]=await run('w ^0,2?13@@2.1');
+  assert.deepEqual(raw,again);
+  const gates=trace.values.map(f=>TET.pair(f,3,0));
+  const draws=gates.slice(1).map((g,i)=>g.map((v,j)=>v-gates[i][j]));
+  for(let i=0;i<8;i++){
+    const expected=[1,4,7].includes(i)?0.2:0;
+    assert.ok(Math.abs(Math.hypot(...draws[i])-expected)<1e-12,'gate step at '+(i+1));
+  }
+  for(const [a,b] of [[1,4],[4,7],[1,7]])
+    assert.ok(Math.hypot(...draws[a].map((v,i)=>v-draws[b][i]))>0.001);
+});

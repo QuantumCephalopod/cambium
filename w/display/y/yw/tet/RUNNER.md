@@ -1,6 +1,6 @@
 # TET Runner on Display
 
-The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter uses shared TET runtime `ba3d6eae`; Browser Runner transport policy remains pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.
+The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter uses shared TET runtime `afa01bd`; Browser Runner transport policy remains pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.
 
 - Only the existing Siteholon layer draws T kernels. It uses Display's current model, view, projection, and global Compass. The Runner supplies snapshot/plane/selected location, never a second viewpoint.
 - The Worker uses a fresh virtual filesystem per run and the default `.tetra` output pipeline. Native named `.tetras` transport and `--no-flush` are not exposed here.
