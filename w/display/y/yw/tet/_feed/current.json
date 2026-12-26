@@ -3,24 +3,27 @@
   "constitution": null,
   "home": {
     "changed_scope": [
-      "site.json",
-      "render.js",
-      "style.css",
       "RITUALS/organism/RITUAL.md",
-      "test-browser.py",
-      "_waste/kairos-field-20261218.md"
+      "RUNNER.md",
+      "cmrl-export.py",
+      "cmrl.test.mjs",
+      "projection.json",
+      "render.js",
+      "test-browser.cjs",
+      "witness.lock.json",
+      "@sss/tet-web"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Show TETRA v3 T rank-one material ψ on the existing background field. Replay emitted frames discretely. Camera manipulation observes only."
+    "outcome": "First arrival opens the CMRL T4 on the Display field. The runner can inspect a recorded word or a single address marker. Kairos is selectable. A user draft takes precedence on return."
   },
-  "observed_at_utc": "2026-12-18T13:04:30.464374Z",
+  "observed_at_utc": "2026-12-26T20:31:08.722311Z",
   "owner": "organism:tet",
   "phenotype": null,
-  "reflected_home_event": "tet-kairos-field-20261218",
+  "reflected_home_event": "tet-cmrl-t4-arrival-20261226",
   "rituals": [
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "6fe81b4f44d5444133ebbd4ff0eff92fd04cc78139b09f03101ee64888aadf9a"
+      "sha256": "07b10e29d53f11d772fddec4830208cb63ba46f433c042b8daf60c873dc15e7d"
     }
   ],
   "shell": {
@@ -31,6 +34,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "cff5d184c098bac86d80993c73f988f1c9cd4c6b"
+    "source_revision": "01e048373044a0be64b7a1f1ce3515dc9c91dbae"
   }
 }
