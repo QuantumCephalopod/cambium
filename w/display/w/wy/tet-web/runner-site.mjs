@@ -1,5 +1,6 @@
 // Browser controller for the Drive Runner shell. All 3D geometry is painted by
 // the Siteholon's existing shader/camera; the DOM here is only controls/data.
+import {mountAtlas,readAtlas} from './cmrl.mjs';
 import {TET} from './runner-format.mjs';
 import {MAX_PROGRAM,programBytes} from './runner-plan.mjs';
 import {createSiteField} from './site-field.mjs';
@@ -33,8 +34,8 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
   const release=url=>{URL.revokeObjectURL(url);cleanupURLs.delete(url)};
   const url=(data,mime)=>{const u=URL.createObjectURL(new Blob([data],{type:mime}));cleanupURLs.add(u);return u};
   const download=(name,data,mime='application/octet-stream')=>{const a=node('a');a.href=url(data,mime);a.download=leaf(name).replace(/[\\:*?"<>|]/g,'-');a.click();setTimeout(()=>release(a.href),20000)};
-  let sourceName='Kairos.tet', tracks=[], current=null, selected=0, cursor=0, plane=0, level=1, ref=null, comparison='off', loop=true, vortex=false, mode='phase', faces=true, labels=true, step=0;
-  let inputs=new Map(),outputs=new Map(), examples=new Map(), observer=null, down=null, watchdog=null;
+  let atlas=null, atlasJob=null, sourceName='neu.tet', tracks=[], current=null, selected=0, cursor=0, plane=0, level=1, ref=null, comparison='off', loop=true, vortex=false, mode='phase', faces=true, labels=true, step=0;
+  let inputs=new Map(),outputs=new Map(), observer=null, down=null, watchdog=null;
   let resultPlan=null, tempo=null, vxMode='particles', axis='w', fitBox=null, readGrid=()=>1;
   const $=id=>root.getElementById(id);
   const all=s=>Array.from(root.querySelectorAll(s));
@@ -59,8 +60,13 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
     syncScroll();
   }
   function syncScroll(){const src=$('src');$('mirror').scrollTop=src.scrollTop;$('mirror').scrollLeft=src.scrollLeft;$('gutter').scrollTop=src.scrollTop}
-  function source(text,name){sourceName=name;$('fname').textContent=name;$('src').value=text;$('run').disabled=!text.trim();onDraft({text,name});highlight()}
-  function edited(){onDraft({text:$('src').value,name:sourceName});$('run').disabled=!worker&&!$('src').value.trim();highlight()}
+  function remember(value){draft=value;onDraft(value)}
+  function source(text,name,own=true){
+    sourceName=name;$('fname').textContent=name;$('src').value=text;$('run').disabled=!text.trim();
+    if(own){remember({text,name});$('example').value='user'}
+    highlight();
+  }
+  function edited(){remember({text:$('src').value,name:sourceName});$('example').value='user';$('run').disabled=!worker&&!$('src').value.trim();highlight()}
   function insert(text){const e=$('src');e.setRangeText(text,e.selectionStart,e.selectionEnd,'end');e.focus();edited()}
   function pause(){clearInterval(timer);timer=null;if($('play')){$('play').innerHTML=icon('play');$('play').setAttribute('aria-label','Abspielen')}}
   function play(){
@@ -293,6 +299,7 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
   }
   async function open(files,attach=false){
     if(worker)throw Error('Zuerst den Lauf stoppen.');
+    ++token;editor();
     const list=Array.from(files), programs=list.filter(f=>/\.tet$/i.test(f.name));
     if(programs.length>1)throw Error('Bitte nur ein Programm gleichzeitig öffnen.');
     if(programs[0]?.size>MAX_PROGRAM)throw Error('Programm größer als 4 MiB.');
@@ -332,10 +339,77 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
       if(!el.hidden)el.style.transform='translate('+px+'px,'+py+'px)';
     }
   }
+  function resetReadout(){
+    selected=plane=0;$('plane').value='0';
+    $('cover').hidden=false;$('coverTxt').textContent='Starten oder eine .tetra-Spur öffnen';
+    $('process').textContent=$('actual').textContent='';
+  }
+  function ownEditor(){
+    ++token;editor();
+    if(draft&&(draft.text!==$('src').value||draft.name!==sourceName)){
+      clear();outputs.clear();resultPlan=null;listFiles();
+      resetReadout();source(draft.text,draft.name);status('Eigener Entwurf');
+    }
+    pane('code');tab('edit');
+  }
+  function editor(){
+    atlas?.hide();
+    root.querySelector('.runner').hidden=false;
+    root.getElementById('waitCMRL')?.remove();
+    setVisual(activeVisual);
+    if(current)seek(cursor);
+    else {delete mount.dataset.body;delete mount.dataset.tick;delete mount.dataset.sites}
+  }
+  async function exampleKairos(){
+    if(worker){status('Zuerst den Lauf stoppen.');return}
+    const g=++token;
+    try{
+      const text=await (await fetchChecked(member('Kairos.tet'),options)).text();
+      if(!alive||g!==token)return;
+      editor();clear();outputs.clear();listFiles();resultPlan=null;
+      resetReadout();source(text,'Kairos.tet',false);$('example').value='Kairos.tet';tab('edit');pane('code');status('Kairos · bereit');
+    }catch(e){if(alive&&g===token){editor();fail(e)}}
+  }
+  async function inspect({source:text,name,files,index,side,tick,plane:inputPlane}){
+    const g=++token;
+    editor();clear();resultPlan=null;outputs=files;
+    $('example').value='record';source(text,name,false);tab('edit');listFiles();
+    $('process').textContent='';$('actual').textContent=text;
+    selected=index;plane=inputPlane;$('plane').value=String(plane);
+    try{
+      await traces(files,null,g,text);
+      if(!alive||g!==token)return;
+      if(!tracks[side])throw Error('Aufnahme fehlt.');
+      chooseTrack(tracks[side],tick);listFiles();status('Wiedergabe · '+name);
+    }catch(e){if(alive&&g===token)fail(e)}
+  }
+  async function openAtlas(){
+    if(worker){status('Zuerst den Lauf stoppen.');return}
+    const g=++token;
+    pause();
+    const runner=root.querySelector('.runner');
+    if(!atlas){
+      status('CMRL · Aufnahmen laden …');
+      try{
+        atlasJob??=Promise.all([mesh('4-4',member),mesh('4-2',member),
+          fetchChecked(member('cmrl.json.gz'),options).then(readAtlas)]);
+        const [large,small,data]=await atlasJob;
+        if(!alive||g!==token)return;
+        if(!runner.hidden)status('Bereit');
+        atlas=mountAtlas({host:root,mesh:large,small,data,inspect,editor:ownEditor,kairos:exampleKairos,
+          show:v=>{showField(v);mount.dataset.body='CMRL';mount.dataset.tick=String(v.tick);mount.dataset.sites=String(v.mesh.sites)},
+          save:download});
+      }catch(e){atlasJob=null;if(alive&&g===token){editor();fail(e)}return}
+    }
+    root.getElementById('waitCMRL')?.remove();runner.hidden=true;
+    try{atlas.resume()}catch(e){editor();fail(e)}
+  }
   function wire(){
     letters=node('div',null,'world-letters');letters.setAttribute('aria-hidden','true');letters.hidden=true;
     for(const k of [...'wxyz']){const el=node('span',k);el.dataset.gene=k;letters.append(el)}$('viewport').append(letters);
-    $('engine').textContent='WASM · 7cd9b27b';$('path').title='Die TET-Laufzeit rechnet lokal im Browser';
+    const returnAtlas=button('CMRL',openAtlas,'Zum T₄ mit allen 256 Pfaden');
+    returnAtlas.id='returnAtlas';root.querySelector('header .brand').replaceWith(returnAtlas);
+    $('engine').textContent='WASM · afa01bd';$('path').title='Die TET-Laufzeit rechnet lokal im Browser';
     $('coverTxt').textContent='Starten oder eine .tetra-Spur öffnen';
     // These desktop-only controls aren’t silently repurposed as different features.
     hide('openAnchors','spin','square','return','scope','impact','follow','auto','close','exitFocus','reveal','pairHUD','pairGap','target');
@@ -388,10 +462,16 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
     $('export').onclick=()=>{if(current)download(leaf(current.key),current.raw)};
     $('save').onclick=()=>download(sourceName,$('src').value,'text/plain;charset=utf-8');
     $('empty').onclick=()=>{source('','neu.tet');$('example').value='user';pane('code');tab('edit');$('src').focus()};
-    $('example').replaceChildren(new Option('Eigenes Programm','user'),new Option('Kairos','Kairos.tet'));
-    $('example').onchange=()=>{const name=$('example').value;if(examples.has(name)){source(examples.get(name),name);tab('edit');pane('code')}};
+    $('example').replaceChildren(new Option('Eigenes Programm','user'),new Option('Aufnahme','record'),new Option('CMRL · T₄','CMRL'),new Option('Kairos','Kairos.tet'));
+    $('example').options[1].disabled=true;
+    $('example').onchange=()=>{
+      if($('example').value==='Kairos.tet')exampleKairos();
+      else if($('example').value==='CMRL'){$('example').value='user';openAtlas()}
+      else if(draft)ownEditor();
+      else $('empty').click();
+    };
     root.addEventListener('keydown',e=>{
-      if(e.defaultPrevented||$('modal').open)return;
+      if(e.defaultPrevented||atlas?.visible||$('modal').open)return;
       if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run();return}
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('save').click();return}
       if(e.target===$('src')&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();insert('  ');return}
@@ -402,23 +482,29 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
     root.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()},options);
     root.addEventListener('drop',e=>{if(e.dataTransfer?.files.length){e.preventDefault();open(e.dataTransfer.files).catch(fail)}},options);
     observer=new ResizeObserver(graph);observer.observe($('trace'));
-    clear();listFiles();if(draft)source(draft.text,draft.name);else $('run').disabled=true;
-    fetchChecked(member('Kairos.tet'),options).then(r=>r.text()).then(text=>{if(!alive)return;examples.set('Kairos.tet',text);if(!draft&&!$('src').value&&sourceName==='Kairos.tet'){source(text,'Kairos.tet');$('example').value='Kairos.tet'}}).catch(e=>{if(alive)fail(e)});
+    clear();listFiles();
+    if(draft)source(draft.text,draft.name);
+    else {
+      $('run').disabled=true;root.querySelector('.runner').hidden=true;
+      const wait=node('div','T₄ · CMRL 256 …');wait.id='waitCMRL';wait.setAttribute('role','status');
+      root.append(wait);openAtlas();
+    }
   }
   Promise.all(['runner-shell.html','runner-shell.css','runner-site.css'].map(name=>fetchChecked(member(name),options).then(r=>r.text()))).then(([html,base,css])=>{
     if(!alive)return;
     const style=node('style',base+'\n'+css), runner=node('div',null,'runner');runner.innerHTML=html;root.append(style,runner);wire();
   }).catch(e=>{if(alive)element.append(node('p',e.message))});
   return {
-    draw(args){if(activeVisual){painter.draw(args,activeVisual);paintLabels(args)}},
-    fieldBounds(){const r=$('viewport')?.getBoundingClientRect();if(r?.width>1&&r.height>20)fitBox=r;return fitBox},
+    draw(args){if(atlas?.visible)painter.draw(args,atlas.visual);else if(activeVisual){painter.draw(args,activeVisual);paintLabels(args)}},
+    fieldBounds(){if(atlas?.visible)return atlas.fieldBounds();const r=$('viewport')?.getBoundingClientRect();if(r?.width>1&&r.height>20)fitBox=r;return fitBox},
     pointerDown(e){down=e.button===0&&e.isPrimary!==false?{x:e.clientX,y:e.clientY,id:e.pointerId}:null},
     pointerUp(e,canvas){
       if(!down)return;
-      const start=down;down=null;if(!activeVisual||e.pointerId!==start.id||Math.hypot(e.clientX-start.x,e.clientY-start.y)>4)return;
+      const start=down;down=null;if((!atlas?.visible&&!activeVisual)||e.pointerId!==start.id||Math.hypot(e.clientX-start.x,e.clientY-start.y)>4)return;
       const r=canvas.getBoundingClientRect(), i=painter.pick(e.clientX-r.left,e.clientY-r.top);
-      if(i>=0)select(i);
+      if(atlas?.visible)atlas.pick(i,e.clientX-r.left,e.clientY-r.top,painter.dx(i,e.clientX-r.left));
+      else if(i>=0)select(i);
     },
-    dispose(){alive=false;ctl.abort();clearTimeout(watchdog);worker?.terminate();observer?.disconnect();pause();painter.dispose();for(const u of cleanupURLs)URL.revokeObjectURL(u);cleanupURLs.clear();element.remove()}
+    dispose(){alive=false;atlas?.dispose();ctl.abort();clearTimeout(watchdog);worker?.terminate();observer?.disconnect();pause();painter.dispose();for(const u of cleanupURLs)URL.revokeObjectURL(u);cleanupURLs.clear();element.remove()}
   };
 }

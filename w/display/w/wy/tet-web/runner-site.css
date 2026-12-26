@@ -46,3 +46,85 @@
 .runner .world-letters span{position:absolute;top:0;left:0;min-width:12px;color:#c5e0dc;font:12px var(--mono);text-shadow:0 1px 3px #000}
 .runner #modalBody img{max-width:100%;image-rendering:pixelated}
 .runner #modalBody pre{overflow:auto;max-height:45dvh}
+
+/* The atlas shares the studio rectangle and leaves the field open to Compass. */
+#returnAtlas{font:700 14px var(--mono);letter-spacing:.06em;color:var(--mint);border:1px solid #2a534c}
+.runner.cmrl{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;overflow:hidden;font-size:13px}
+.cmrl .bar,.rowCMRL,.pickCMRL,.mix,.toolsCMRL,.actionsCMRL{display:flex;align-items:center;gap:6px}
+.cmrl .bar,.infoCMRL,.toolsCMRL,.cmrl dialog{pointer-events:auto;background:#0b131df5;border:1px solid var(--line);border-radius:11px}
+.cmrl .bar{padding:7px;min-width:0}
+.cmrl .bar b{font-size:17px;padding-inline:5px;letter-spacing:.025em;white-space:nowrap}
+.cmrl .bar em,.cmrl b,.cmrl #playCMRL{color:var(--mint);font-style:normal}
+.cmrl .bar b{color:#f5fbff}
+.cmrl .spacer{flex:1}
+.cmrl button,.cmrl select{min-height:31px;padding:4px 8px;font-size:12px}
+.cmrl button{background:#121f2b;border-color:#26394b;color:#c5d5e0}
+.cmrl .primary{color:#05231d;background:#80e7ce;border-color:#80e7ce}
+.cmrl .primary:hover{color:#04211e;background:#b3f6e5}
+.atlasMain{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(248px,31%,360px);gap:10px}
+#cmrlLane{position:relative;min-width:0;min-height:0}
+#cmrlLane small{position:absolute;bottom:2px;left:1px;font:11px var(--mono);background:#09141cdc;padding:5px;color:#b1ccdb;border-radius:4px}
+.cardinal{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cardinal span{position:absolute;left:0;top:0;background:#06111be6;border:1px solid #36525c;border-radius:5px;padding:3px 6px;font:600 11px var(--mono);white-space:nowrap}
+.cardinal span:last-child{color:var(--mint);border-color:#468f85}
+.toolsCMRL{position:absolute;left:0;top:0;z-index:1;gap:2px;padding:3px}
+.infoCMRL{display:flex;flex-direction:column;justify-content:space-between;overflow:auto;gap:10px;min-width:0;padding:12px}
+.pickCMRL button{font:15px var(--mono);min-width:31px}
+.pickCMRL #findCMRL{flex:1;font-size:13px;color:var(--mint)}
+#branchesCMRL,.resultsCMRL{display:grid;gap:6px}
+#branchesCMRL button,.resultsCMRL button{display:grid;gap:4px;justify-content:start;justify-items:start;text-align:left;white-space:normal;line-height:1.35;padding:9px}
+#branchesCMRL button[aria-pressed=true]{border-color:#50c4ac}
+#branchesCMRL b,.resultsCMRL b{font:600 13px var(--mono);letter-spacing:.035em}
+#branchesCMRL span{color:#d8e6ed;font-size:12px}
+.historyCMRL{flex:1;min-height:138px;display:flex;flex-direction:column;justify-content:center;max-height:210px}
+.rowCMRL{justify-content:space-between;margin-bottom:6px}
+.historyCMRL b,#detailCMRL{font:10.5px var(--mono);white-space:nowrap}
+#heatCMRL{display:grid;grid-template-columns:auto repeat(12,1fr);grid-template-rows:repeat(10,1fr);gap:2px;flex:1}
+#heatCMRL span{font:10px var(--mono);color:#bdd0db;text-align:right;align-self:center}
+#heatCMRL button{padding:0;min-height:0;min-width:0;border:0;border-radius:2px}
+#heatCMRL .marked{outline:1px solid #e8fffe}
+.actionsCMRL button{flex:1;min-width:0;padding-inline:3px}
+#ticksCMRL{flex:1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+#ticksCMRL button{padding:2px;font:12px var(--mono)}
+#timeCMRL{font:12px var(--mono);white-space:nowrap}
+#playCMRL{min-width:32px}
+.cmrl dialog{padding:17px;color:var(--text);max-width:min(91vw,500px);max-height:78dvh;line-height:1.5}
+.cmrl dialog::backdrop{background:#000a}
+.cmrl dialog input{width:100%;margin-bottom:10px}
+.resultsCMRL{overflow:auto;max-height:50dvh;min-width:min(355px,73vw)}
+@media(max-width:980px){
+  .cmrl .bar{gap:4px}
+  .cmrl .bar b{font-size:14px}
+  .cmrl .bar select{padding-inline:3px}
+  .infoCMRL{padding:8px}
+}
+@media(max-width:760px){
+  .runner.cmrl{gap:5px;height:71dvh;min-height:355px}
+  .atlasMain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(148px,1fr) auto;gap:4px}
+  .cmrl .bar,.infoCMRL{padding:4px}
+  .cmrl .bar b{font-size:12px;padding:0}
+  .cmrl button,.cmrl select,.cmrl .bar button{font-size:11px;min-height:27px;padding:3px 5px}
+  #environment{max-width:27vw}
+  .cmrl .spacer{display:none}
+  .cmrl .bar{justify-content:space-between;gap:3px}
+  .infoCMRL{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .historyCMRL{display:none}
+  .pickCMRL,.actionsCMRL{gap:3px}
+  .pickCMRL button{min-width:22px}
+  .pickCMRL #findCMRL{font-size:10px;padding:1px}
+  #branchesCMRL{grid-row:2;grid-column:span 2;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+  #branchesCMRL button{padding:5px;gap:2px}
+  #branchesCMRL b{font-size:11px}
+  #branchesCMRL span{font-size:10px}
+  .actionsCMRL button{font-size:10px;white-space:normal;line-height:1.1}
+  .transportCMRL{flex-wrap:wrap}
+  #ticksCMRL{flex:0 0 100%;order:3;gap:2px}
+  .cmrl .mix{margin-left:auto;gap:3px}
+  .cmrl .mix select{max-width:22vw}
+  .cmrl #timeCMRL,#ticksCMRL button,#cmrlLane small,.cardinal span{font-size:10px}
+  .toolsCMRL{padding:1px}
+}
+@media(max-width:390px){.cmrl .bar em{display:none}.cmrl #timeCMRL{font-size:9px}}
+#waitCMRL{font:14px monospace;color:#78ebce;padding:16px}
+.cmrl .bar button,.cmrl button{font-variant-emoji:text}
+@media(max-width:350px){.cmrl .bar button{padding-inline:3px}#environment{max-width:23vw}}

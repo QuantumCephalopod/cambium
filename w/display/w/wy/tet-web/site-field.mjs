@@ -1,5 +1,6 @@
 // The Runner lends measured values; the Siteholon lends its exact draw frame.
 // This layer does not own a canvas, a render loop or an orientation.
+import { decorateAtlas } from './cmrl.mjs';
 import { TET } from './runner-format.mjs';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -126,12 +127,12 @@ export function createSiteField(){
     resources=ctxGl=null;
   };
   return {
-    draw(args,{mesh,frame,selected=-1,plane=0,vortex=false,grid=1,mode='phase',level=mesh?.rank,vortexMode='particles',axis='w'} = {}){
+    draw(args,{mesh,frame,atlas,selected=-1,plane=0,vortex=false,grid=1,mode='phase',level=mesh?.rank,vortexMode='particles',axis='w'} = {}){
       const raw=frame?.raw ?? frame;
       const nav=globalThis.SSSDisplayNavigation;
-      if(!raw?.fields||!mesh||mesh.arity!==4||!nav){projected=[];return;}
+      if((!atlas&&!raw?.fields)||!mesh||mesh.arity!==4||!nav){projected=[];return;}
       if(mesh!==meshCache){meshCache=mesh;points=sitePoints(mesh,nav);sampleCache=cache=null;}
-      if(sampleCache!==raw||planeCache!==plane){
+      if(!atlas&&(sampleCache!==raw||planeCache!==plane)){
         sampleCache=raw;planeCache=plane;field=TET.field(raw,plane,mesh.sites);
       }
       const {gl,context2D:ctx,model,view,proj,rect,dpr=1,ms=0}=args;
@@ -158,7 +159,7 @@ export function createSiteField(){
       const addEdge=(i,j)=>{
         if(grid>0)lines.push(attach(node(i),color(i),grid*(.61+.28*norm(i)),1),attach(node(j),color(j),grid*(.61+.28*norm(j)),1));
       };
-      for(let j=0;j<Math.min(layer.edges.length,2*MAX_EDGES);j+=2)addEdge(layer.edges[j],layer.edges[j+1]);
+      if(!atlas)for(let j=0;j<Math.min(layer.edges.length,2*MAX_EDGES);j+=2)addEdge(layer.edges[j],layer.edges[j+1]);
       if(vortex&&vortexMode==='particles')for(const [i,j] of cache.edges){
         const a=node(i),b=node(j),strength=(norm(i)+norm(j))*.5;
         if(!strength)continue;
@@ -222,8 +223,9 @@ export function createSiteField(){
         if(!isVisible(node(i)))continue;
         const pt=screen(node(i));
         projected.push({i,pt});
-        if(grid>0 || i===selected)dots.push(attach(node(i),i===selected?[.94,1,.93]:color(i),i===selected?1:grid*(.55+.45*norm(i)),i===selected?11:3+5*norm(i)));
+        if(!atlas&&(grid>0 || i===selected))dots.push(attach(node(i),i===selected?[.94,1,.93]:color(i),i===selected?1:grid*(.55+.45*norm(i)),i===selected?11:3+5*norm(i)));
       }
+      if(atlas)decorateAtlas(atlas,{node,screen,rect,lines,dots,attach,projected});
       if(gl){
         // No framebuffer or viewport change: the carrier pass owns both.
         const prev={
@@ -287,6 +289,7 @@ export function createSiteField(){
       }
       return picked;
     },
+    dx(i,x){return x-(projected.find(v=>v.i===i)?.pt[0]??x)},
     stats(){return {...report};},
     dispose(){release();meshCache=sampleCache=points=field=cache=null;projected=[];angles=[];lastMs=undefined;report={};}
   };

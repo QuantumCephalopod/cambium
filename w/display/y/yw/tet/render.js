@@ -9,7 +9,8 @@ function focus(){
   if(s?.field?.mesh.arity!==4||!s.canvas)return null;
   const lane=s.ui?.fieldBounds();if(!lane)return null;
   const r=s.canvas.getBoundingClientRect();
-  const scale=Math.min(.67,lane.width/r.height*.91,lane.height/r.height*.98);
+  const fit=s.field.atlas?1.09:1;
+  const scale=Math.min(.67,lane.width/r.height*.91*fit,lane.height/r.height*.98*fit);
   const projection=s.frameGeometry;
   if(!projection)return {center:[0,0,0],scale,stiffness:18};
   const {proj,viewRect}=projection,base=viewRect.width<560?1.42:1.75;

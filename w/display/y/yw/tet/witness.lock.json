@@ -1,7 +1,7 @@
 {
-  "status": "TET value/chaos pulses, seeded gate draws and shared runtime compatibility",
+  "status": "CMRL T4 arrival on the existing TET Display field",
   "package": "@sss/tet-web",
-  "version": "0.1.0-probe.8+afa01bd",
+  "version": "0.1.0-probe.9+afa01bd",
   "source": "QuantumCephalopod/tet@afa01bd15d025a3869c91e14854506e16ba7c58c",
   "drive_manifest_sha256": "3da5165c4138a0bbf5cdac52883a6ea9abd5144e8418731298dd3f65970b543a",
   "rust": "1.100.1",
@@ -12,9 +12,9 @@
     "integrity": "sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==",
     "license": "MIT OR Apache-2.0"
   },
-  "display_tested": "self-similar-systems/cambium@5483ef0b075507525b4582dc4757eca94db2b794 Worker/plan/WASI shim with candidate tet.wasm in Node/V8; live delivery pending",
+  "display_tested": "self-similar-systems/cambium@588415e79ea613ffd7b383e309fc1033015638df with CMRL on TET Display, local candidate only",
   "builder_sha256": "7f8e7b416c9686ee9a5bdfa3dabb0687f6e5431fef470ad42a8e6f699b03ba3e",
-  "version_file_sha256": "9f2457dcef3b476a534d5f18a9dfb2a1f5d9fe578aebb20f93ec6dc8c9651be8",
+  "version_file_sha256": "06bb168bb26cbf34e7ece59652e4222b97b4e34991be4a1207ffd3f1103fec98",
   "runner_source": "QuantumCephalopod/tet@9377077eb33b05d98e860b4d081bd17c98a270d0",
   "runner_transport_source": "QuantumCephalopod/tet@986f6fd4896f5646f516eb1a944cad961eabfe69",
   "signed_edge_reference": {
@@ -26,7 +26,10 @@
   "compatibility": {
     "worker_tests": "8/8; value @@ equals handwritten windows, distinct repeatable seeded gate draws at ticks 2/5/8; signed ABC, staged TETRA, and authored same-path exact snapshot replacement",
     "site_field_tests": "4/4",
-    "equivalence": "T.Ruf and native media regression pass; 10/10 selected native Linux and WASI TETRA files byte-equal, including native dose; cross-process .tetras and --no-flush are not exposed by the Browser Worker"
+    "equivalence": "T.Ruf and native media regression pass; 10/10 selected native Linux and WASI TETRA files byte-equal, including native dose; cross-process .tetras and --no-flush are not exposed by the Browser Worker",
+    "cmrl": "1,024 separate k/n recordings with controls. All 256 probes match 4-4.mesh. WASI reruns of 021 and 064 in Dauerstreuung match the archived bytes."
   },
-  "canonical_source": "QuantumCephalopod/tet@4bb5aa7deaae3731a32a6fa9bd7cebc53996e43b"
+  "canonical_source": "QuantumCephalopod/tet@4bb5aa7deaae3731a32a6fa9bd7cebc53996e43b",
+  "cmrl_source_sha256": "237992d5a43329a5e27154d89356319812da78dfb1531b9ccf9d7ef5263720e9",
+  "cmrl_recordings_sha256": "ffa7df3da77d4b479927933adeb0a6f23bb73b34655547e8b689e3078def37a4"
 }
