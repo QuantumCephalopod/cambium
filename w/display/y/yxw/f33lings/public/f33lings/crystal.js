@@ -173,7 +173,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
   set('duet',state.n===3?T('Die Antwort · 0:08','The answer · 0:08'):T('Beide hören','Hear both'));
   set('path',queue.length?T('■ Folge beenden','■ End sequence'):T('Drei → State','Three → state'));
   set('hint',mode===0?T('Domäne wählen · ziehen zum Drehen','Choose a domain · drag to rotate'):mode===1?T('Territorium wählen','Choose a territory'):T('Glas auf eine Ecke ziehen · solo hören','Drag the glass to a corner to hear it solo'));
-  updatePlay();$('tags').replaceChildren();reframe()
+  hasGlass=null;updatePlay();$('tags').replaceChildren();reframe()
  }
  $('play').onclick=toggle;
  $('seek').oninput=()=>{offset=+$('seek').value;if(playing||pending)play(offset);dirty=true};
@@ -237,7 +237,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
  const ro=new ResizeObserver(size);ro.observe(sky);ro.observe(wav);
  function project(p){
   const vector=p.map((n,j)=>(n-center[j])*scale);
-  const r=Math.max(1,Math.min(w*.38,h*.395));
+  const r=Math.max(1,Math.min(w*.38,h*(h<350?.35:.395)));
   const q=W.orientation;
   const [_,x,y,z]=product(product(q,[0,...vector]),[q[0],-q[1],-q[2],-q[3]]);
   return [w/2+x*r,h/2-y*r,z]
@@ -263,6 +263,14 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
  // Display owns the drop. The active site lends only the projected contacts.
  const lens=globalThis.SSSDisplayLens;
  const prefix='f33lings:';
+ const sharedCanvas=field.querySelector('.interlocutor-background');
+ let hasGlass=null;
+ function hints(){
+  const available=sharedCanvas?.dataset.composite==='1'&&!!lens?.snapshot()?.lens;
+  if(hasGlass===available)return;
+  hasGlass=available;
+  if(mode===2)set('hint',available?T('Glas auf eine Ecke ziehen · solo hören','Drag the glass to a corner to hear it solo'):T('Ecke hören · Kante wechseln','Play a corner · cross an edge'))
+ }
  let contacts=new Map(),held='',revision=0,painted=-1,bounds='';
  function withdraw(){
   for(const key of contacts.keys())lens?.withdraw(key);
@@ -282,7 +290,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
    keep.add(key);
    if(!contacts.has(key)){
     lens.offer(key,{kind:'body',
-     point:()=>{const p=contacts.get(key);return p?measure(p.loc):null},
+     point:()=>{if(!hasGlass)return null;const p=contacts.get(key);return p?measure(p.loc):null},
      foreground:frame=>{
       if(frame.fieldId!=='organism:f33lings')return false;
       const item=contacts.get(key),p=item&&measure(item.loc);
@@ -411,7 +419,7 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
    hot.push({ps:face,open:()=>{if(track===state)toggle();else mix(0,true)}})
   }
   register(labels);
-  const occupied=[];
+  const occupied=[[0,h-23,w,24],[0,0,38,47],...labels.map(({loc:[x,y]})=>[x-9,y-9,18,18])];
   labels.sort((a,b)=>a.title.localeCompare(b.title)).forEach(({loc,title,lit,open,on},i)=>{
    let b=tags.children[i];
    if(!b){b=button(title,open,tags);b.className='tag'}
@@ -419,10 +427,17 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
    b.onclick=open;b.dataset.lit=lit?'1':'0';b.dataset.on=on?'1':'0';
    let bw=b.offsetWidth,bh=b.offsetHeight,dir=loc[1]<h/2?-1:1;
    let left=clamp(loc[0]-bw/2,1,Math.max(1,w-bw-1)),top=0;
-   for(let k=0;k<12;k++){
-    let y=loc[1]+dir*(k%2?1:-1)*(-18-bh*(.5+Math.floor(k/2)))-bh/2;
-    top=clamp(y,1,h-bh-1);
-    if(!occupied.some(([x,y,u,v])=>left<x+u+4&&left+bw+4>x&&top<y+v+3&&top+bh+3>y))break
+   let best=Infinity;
+   for(let k=0;k<8;k++)for(let dx of [0,-1,1,-2,2]){
+    const x=clamp(loc[0]-bw/2+dx*bw*.57,1,Math.max(1,w-bw-1));
+    const y=clamp(loc[1]+dir*(k%2?-1:1)*(16+bh*(.5+Math.floor(k/2)))-bh/2,1,Math.max(1,h-bh-24));
+    let cost=Math.hypot(x+bw/2-loc[0],y+bh/2-loc[1])+(k%2?6:0);
+    for(const [a,b,u,v] of occupied){
+     const ox=Math.min(x+bw+3,a+u+3)-Math.max(x,a);
+     const oy=Math.min(y+bh+2,b+v+2)-Math.max(y,b);
+     if(ox>0&&oy>0)cost+=160+ox*oy
+    }
+    if(cost<best){best=cost;top=y;left=x}
    }
    occupied.push([left,top,bw,bh]);
    if(Math.hypot(left+bw/2-loc[0],top+bh/2-loc[1])>42)segment(loc,[left+bw/2,top+bh/2],'#eed49866');
@@ -490,7 +505,8 @@ export function mount(root,{language,world,geometry,saved,field,layer,foreground
   if(t-last<24)return;
   const dt=t-last;last=t;
   if(playing&&stamp()>=64)step();
-  const key=document.documentElement.dataset.displayLensTarget||"";
+  hints();
+  const key=hasGlass?document.documentElement.dataset.displayLensTarget||'':'';
   if(held!==key&&playing){held=key;listenHere(key)}
   const next=W.orientation.join(',');
   if(!dirty&&!playing&&next===prev)return;
