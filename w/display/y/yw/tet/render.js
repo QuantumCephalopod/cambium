@@ -47,7 +47,7 @@ afterDraw(args){
 }};
 function unmount({host}){
   const s=current;current=null;
-  if(s){s.ui?.dispose();s.pointer?.abort();}
+  if(s){s.ui?.dispose();s.pong?.dispose();s.pointer?.abort();}
   host.hidden=true;
 }
 function render({host,content,projection,language,dependency,ui}){
@@ -58,14 +58,44 @@ function render({host,content,projection,language,dependency,ui}){
   const s=current={language,host};
   const mount=document.createElement('section');
   mount.className='tet-runner-site';mount.dataset.typeFold='off';
-  content.replaceChildren(mount);ui.bind(mount,'studio');
+  const tabBar=document.createElement('nav');
+  tabBar.className='tet-app-switch';tabBar.setAttribute('aria-label',language==='de'?'TET-Ansicht':'TET view');
+  const controls=['Runner','Pong'].map(label=>{
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    tabBar.append(button);return button;
+  });
+  const panel=document.createElement('div');
+  mount.append(tabBar,panel);content.replaceChildren(mount);ui.bind(mount,'studio');
   const member=name=>dependency(projection.package,name);
-  import(member('runner-site.mjs')).then(({mountRunner})=>{
-    if(current!==s)return;
-    s.ui=mountRunner({mount,member,draft,onDraft:value=>{draft=value;},
-      showField:value=>{s.field=value;},
-      compassHome:()=>globalThis.SSSWorldView?.restoreHome?.()});
-  }).catch(e=>{if(current===s)mount.textContent='TET Runner · '+e.message});
+  const pongMember=name=>dependency(projection.pongPackage,name);
+  let generation=0;
+  function show(index){
+    const token=++generation;
+    s.ui?.dispose();s.ui=null;s.pong?.dispose();s.pong=null;s.field=null;
+    panel.replaceChildren();mount.dataset.view=index?'pong':'runner';
+    controls.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    const alive=()=>current===s&&generation===token;
+    mount.setAttribute('aria-busy','true');
+    const task=index===0
+      ?import(member('runner-site.mjs')).then(({mountRunner})=>{
+        if(!alive())return;
+        s.ui=mountRunner({mount:panel,member,draft,onDraft:value=>{draft=value;},
+          showField:value=>{if(alive())s.field=value;},
+          compassHome:()=>globalThis.SSSWorldView?.restoreHome?.()});
+      })
+      :import(pongMember('view.mjs')).then(({mountPong})=>{
+        if(!alive())return;
+        const engine={wasm:member('tet.wasm'),plan:member('runner-plan.mjs'),wasi:member('wasi/index.js')};
+        for(const key in engine)engine[key]=new URL(engine[key],document.baseURI).href;
+        s.pong=mountPong({mount:panel,language,engine});
+      });
+    task.catch(e=>{if(alive())panel.textContent=(index?'Pong':'TET Runner')+' · '+e.message;})
+      .finally(()=>{if(alive())mount.removeAttribute('aria-busy');});
+  }
+  controls.forEach((button,i)=>button.addEventListener('click',()=>{
+    if(button.getAttribute('aria-pressed')!=='true')show(i);
+  }));
+  show(0);
   return true;
 }
 modules.set(id,{id,shader,render,unmount});
