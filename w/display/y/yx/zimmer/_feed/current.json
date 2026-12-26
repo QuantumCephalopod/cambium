@@ -3,25 +3,24 @@
   "constitution": null,
   "home": {
     "changed_scope": [
-      "site.json",
-      "projection.json",
-      "ui-grid.json",
       "render.js",
       "style.css",
+      "ui-grid.json",
+      "projection.json",
       "RITUALS/organism/RITUAL.md",
-      "public/256-zimmer/"
+      "public/256-zimmer/index.html"
     ],
     "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST",
-    "outcome": "256 Zimmer, an artwork by Mnemos, has a door in Display beside Schattenseiten and its own page at /256-zimmer/."
+    "outcome": "The body moved from its own page into the shared field. The compass, the rails and a drag turn it through the one Display orientation."
   },
-  "observed_at_utc": "2026-12-25T23:08:27.843626Z",
+  "observed_at_utc": "2026-12-26T00:01:21.916302Z",
   "owner": "organism:zimmer",
   "phenotype": null,
-  "reflected_home_event": "zimmer-birth-20261225",
+  "reflected_home_event": "zimmer-shared-body-20261226",
   "rituals": [
     {
       "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "bb91e97be2efb81643fd5f96c16d62504e5d94c5dd50647499b188eafce38c75"
+      "sha256": "5e89bfeae16e2977d241314def7855746477f049f7a3c13048b54c6ac22dc3bb"
     }
   ],
   "shell": {
@@ -32,6 +31,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "cbad440156bfb5e34ce39ed8e0d1b6c3dd698413"
+    "source_revision": "d2bb9e163804cc120b54d39cb61da62d95050a4e"
   }
 }
