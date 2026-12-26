@@ -1,7 +1,10 @@
 let atlas,css;
 const base=new URL('./',import.meta.url);
 async function read(path){
- const r=await fetch(new URL(path,base));
+ // Keep text, layout and player on the same release across HTTP caches.
+ const url=new URL(path,base);
+ url.search=new URL(import.meta.url).search;
+ const r=await fetch(url);
  if(!r.ok)throw Error(path+' '+r.status);
  return r
 }

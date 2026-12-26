@@ -22,7 +22,7 @@ const shader=Object.freeze({
 });
 let active,saved,api;
 async function prepareFieldProjection(){
- api=await import('/f33lings/crystal.js');
+ api=await import('/f33lings/crystal.js?v=fed0e19f8bb82e42');
  await api.prepare();
 }
 function canEscape(){return active?.instrument?.canEscape()===true}

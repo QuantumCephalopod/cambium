@@ -1,4 +1,5 @@
 """Owner checks for the finite musical field. No mount or network dependency."""
+import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -14,6 +15,8 @@ def validate(data, body, common):
         if not test:
             raise ValueError("Invalid F33lings " + label)
 
+    revision = hashlib.sha256(b"".join((here / file).read_bytes() for file in ("crystal.js", "crystal.css", "atlas.json"))).hexdigest()[:16]
+    require("crystal.js?v=" + revision in (Path(body) / "render.js").read_text(encoding="utf-8"), "edition")
     require(set(atlas) == {"A", "S"}, "atlas")
     for kind, members in [("a", a), ("s", s)]:
         require(set(members) == set(map(str, indices)), "indices")
