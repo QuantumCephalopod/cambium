@@ -92,7 +92,7 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   await page.waitForTimeout(1000);
   const oldInk=await page.evaluate(()=>JSON.stringify(window.wit.ink));
   await seek(151);await page.waitForFunction(before=>JSON.stringify(window.wit.ink)!==before,oldInk);
-  assert.equal(await app.locator('#magnitude').textContent(),'1.216447');
+  assert.equal(await app.locator('#magnitude').textContent(),'0.216447');
   if(screenshot)await page.screenshot({path:screenshot+'/tet-compass-'+width+'.png'});
   const before=await page.evaluate(()=>({ink:JSON.stringify(window.wit.ink),quat:JSON.stringify(SSSWorldView.orientation)}));
   const rail=await page.locator('#axis-x').boundingBox();
@@ -103,14 +103,14 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   await page.waitForFunction(({ink,quat})=>JSON.stringify(SSSWorldView.orientation)!==quat&&JSON.stringify(window.wit.ink)!==ink,before);
   await page.mouse.up();
   assert.equal(await app.getAttribute('data-tick'),'151');
-  assert.equal(await app.locator('#magnitude').textContent(),'1.216447');
+  assert.equal(await app.locator('#magnitude').textContent(),'0.216447');
   const saved=page.waitForEvent('download');await app.locator('#export').click();
   const file=await saved;
   // Playwright's temporary filename has no extension: open equivalent original bytes with their proper file type.
   const bytes=require('node:fs').readFileSync(await file.path());
   await app.locator('#files').setInputFiles({name:'T.Ruf.tetra',mimeType:'application/octet-stream',buffer:bytes});
   await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Wiedergabe'));
-  await seek(151);assert.equal(await app.locator('#magnitude').textContent(),'1.216447');
+  await seek(151);assert.equal(await app.locator('#magnitude').textContent(),'0.216447');
   await app.locator('#vortex').click();
   for(const mode of ['particles','band','orbits','feld']){
     const select=app.getByRole('combobox',{name:'Vortex-Modus'});await select.selectOption(mode);

@@ -36,7 +36,9 @@ test('WASI run delivers real Rank 3 tick 151 and native media',async t=>{
   const trace=TET.file(result.files['track01.tetra'].buffer);
   assert.deepEqual([trace.rank,trace.sites,trace.first,trace.last,trace.values.length],[3,34,0,235,236]);
   assert.equal(trace.values[151].tick,151);
-  assert(Math.abs(TET.polar(trace.values[151],0,0).mag-1.2164471333975881)<1e-12);
+  // The name no longer freezes an extra unit of liquid matter. Native, WASI
+  // and Worker traces reproduce the historical anonymous-body magnitude.
+  assert(Math.abs(TET.polar(trace.values[151],0,0).mag-0.21644713339758817)<1e-12);
   const movie=await runRequest({source:'T.A@0.2:\nw 1°0!\n/>F@0.2\n/>E@0.2\n',size:64});
   assert(movie.mediaVerified);assert(Object.keys(movie.files).some(p=>p.endsWith('.wav')));
   const paths=nativePpmPaths(movie.files);
@@ -178,4 +180,32 @@ test('Display Worker preserves @@ value pulses and advances seeded gate draws at
   }
   for(const [a,b] of [[1,4],[4,7],[1,7]])
     assert.ok(Math.hypot(...draws[a].map((v,i)=>v-draws[b][i]))>0.001);
+});
+
+test('Named body keeps the same material and flow at its timed melt as the anonymous body',async t=>{
+  const wasm=await readFile(new URL('tet.wasm',workerAssets));
+  t.mock.method(globalThis,'fetch',async name=>{
+    assert.equal(name,'./tet.wasm');return new Response(wasm);
+  });
+  t.mock.method(console,'log',()=>{});
+  const {runRequest}=await import(new URL('worker.js',workerAssets));
+  const run=async (head,lines)=>{
+    const source='⊤>[trace]@0.6\n'+head+'@0.6:\n'+lines+'\n';
+    const result=await runRequest({source,probe:false,observeMedia:false,size:16});
+    assert.equal(result.code,0,result.error);assert.deepEqual(result.errors,[]);
+    const raw=result.files['out/tetra/trace.tetra'];
+    assert.ok(raw);
+    return TET.file(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)).values;
+  };
+  const anonymous=await run('T','w 0,5°0!\nw 0,3°90!@3¡');
+  const named=await run('T.watch','w 0,5°0!\nw 0,3°90!@3¡');
+  const impulse=await run('T','w 0,3°90@3.3');
+  const close=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-12);
+  for(const [tick,frame] of named.entries()){
+    // Display pair modes 1/2 and 4/5 expose the four separate physical planes.
+    for(const plane of [1,2,4,5])
+      assert.ok(close(TET.pair(frame,plane,0),TET.pair(anonymous[tick],plane,0)), 'name changed plane '+plane+' at '+tick);
+    assert.ok(close(TET.pair(frame,1,0),[0.5,tick<3?0.3:0]), 'melt moved another solid write');
+    assert.ok(close(TET.pair(frame,2,0),TET.pair(impulse[tick],2,0)), 'melt flow differs from its single impulse');
+  }
 });
