@@ -13,11 +13,13 @@ function verifyField(state,name,parent,actual,mode,carrier=false){
 }
 function header(width,height){return height>width?{left:width-38,top:0,width:38,height,right:width,bottom:height}:{left:0,top:0,width,height:38,right:width,bottom:38}}
 function status(width,height){return height>width?{left:width-51,top:0,width:13,height:40,right:width-38,bottom:40}:{left:0,top:38,width:40,height:13,right:40,bottom:51}}
-const carriers=[[1275,596],[1280,800],[667,375],[390,844],[320,568],[600,600],[599,600],[600,599]];
+const carriers=[[1885,679],[1918,895],[1275,596],[1280,800],[667,375],[390,844],[320,568],[600,600],[599,600],[600,599]];
 for(const [width,height] of carriers){
   const mode=UI.orientation(width,height);grid.useCompass(owned,UI.fieldInfo(owned,'compass'));
   const input={width,height,headerRect:header(width,height),triggerRect:{width:24,height:24},inset:8};
   const idle=grid.reconcile(input);
+  assert.equal(grid.cornerSpan(),.25);
+  assert.ok((mode==='portrait'?idle.top.width:idle.top.height)<=46*1.125,'idle strip hugs measured title and rim');
   assert.equal(idle.orientation,mode);assert.deepEqual(idle.fit,{top:true,trigger:true});
   assert.strictEqual(grid.reconcile(input).outer,idle.outer,'an unchanged observation reuses the realized field');
   assert.strictEqual(grid.reconcile(input).inner,idle.inner,'an unchanged navigator reuses its realized field');
@@ -30,7 +32,7 @@ for(const [width,height] of carriers){
   verifyField(idle.inner,'legal',idle.compass,idle.legal,mode,true);
   assert.deepEqual(idle.compassInfo.cells,UI.fieldInfo(owned,'compass').cells,'orientation cannot replace the owner address');
   if(mode==='portrait'){
-    close(idle.ascent.left,0);close(idle.ascent.right,idle.pocket.left);
+    close(idle.pocket.right,width);close(idle.top.bottom,idle.pocket.top);close(idle.ascent.left,0);close(idle.ascent.right,idle.pocket.left);
     close(idle.ascent.top,idle.pocket.top);close(idle.pocket.bottom,idle.compass.bottom);
     close(idle.ascent.bottom,idle.legal.top);close(idle.legal.left,idle.compass.left);
     close(idle.trigger.right,idle.compass.right);
@@ -39,7 +41,7 @@ for(const [width,height] of carriers){
     assert.ok(width-idle.top.left>=46,'header and optical rim fit the right-edge field');
   }else{
     close(idle.compass.right,width);close(idle.pocket.bottom,idle.ascent.top);
-    close(idle.pocket.top,idle.top.bottom);close(idle.ascent.left,idle.compass.left);close(idle.ascent.right,idle.compass.right);
+    close(idle.pocket.top,0);close(idle.top.right,idle.pocket.left);close(idle.ascent.left,idle.compass.left);close(idle.ascent.right,idle.compass.right);
     close(idle.ascent.bottom,idle.legal.top);close(idle.trigger.right,idle.compass.right);
     for(const slot of [idle.help,idle.trigger]){
       close(slot.top,idle.ascent.top);close(slot.bottom,idle.ascent.bottom);
@@ -48,6 +50,7 @@ for(const [width,height] of carriers){
     assert.ok(idle.top.bottom>=46,'header and optical rim fit the upper field');
   }
   const pending=grid.reconcile({...input,statusRect:status(width,height)});
+  assert.deepEqual(pending.pocket,idle.pocket,'status cannot displace the map');
   verifyField(pending.outer,'top',pending.viewport,pending.top,mode);
   assert.ok(mode==='portrait'?width-pending.top.left>=59:pending.top.bottom>=59,'real feedback and its rim fit');
   const restored=grid.reconcile(input);
@@ -60,15 +63,15 @@ assert.deepEqual(grid.topCapacity(320,568),{left:240,top:0,width:80,height:568,r
 
 // The same upper map and upright pockets survive. The landscape dock
 // uses two consecutive rows, returning the remainder to the site.
-for(const [width,height,oldPocket,oldBack,oldLegal] of [
- [320,568,[0,426,160,106.5],[160,426,80,142],[0,532.5,120,35.5]],
- [390,844,[0,633,195,158.25],[195,633,146.25,211],[0,791.25,146.25,52.75]],
- [1280,800,[960,400,320,100],[960,50,320,350],[960,500,320,100]]
+for(const [width,height,oldPocket,corner,oldLegal] of [
+ [320,568,[0,426,160,106.5],[160,426,160,142],[0,532.5,120,35.5]],
+ [390,844,[0,633,195,158.25],[195,633,195,211],[0,791.25,146.25,52.75]],
+ [1280,800,[960,400,320,100],[960,0,320,400],[960,500,320,100]]
 ]){
  const example=M.create(membrane,navigator);example.useCompass(owned,UI.fieldInfo(owned,'compass'));
  const s=example.reconcile({width,height,headerRect:header(width,height),triggerRect:{width:24,height:24},inset:8});
  const parts=r=>[r.left,r.top,r.width,r.height];
- assert.deepEqual(parts(s.pocket),oldBack,'compass must take the old Back rectangle');
+ assert.deepEqual(parts(s.pocket),corner,'compass must fill the corner');
  assert.deepEqual(parts(s.ascent),oldPocket,'Back must take the old compass pocket rectangle');
  assert.deepEqual(parts(s.legal),oldLegal,'legal links must keep their original rectangle');
 }

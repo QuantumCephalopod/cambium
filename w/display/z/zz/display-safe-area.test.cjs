@@ -152,7 +152,7 @@ console.log('same-refresh measured header/status placement and empty feedback pa
   const stale=S.offerReading(field,()=>null),release=S.offerReading(field,read);
   stale();
   assert.equal(S.snapshot().insets.top,599*5/32+8,'reading refines the shared top, without a second offset');
-  assert.equal(grid.snapshot().pocket.top,grid.snapshot().top.bottom);
+  assert.equal(grid.snapshot().pocket.top,0);assert.equal(grid.snapshot().pocket.left,grid.snapshot().top.right);
   global.innerHeight=561;global.devicePixelRatio=2;
   S.refresh();
   assert.ok(grid.snapshot().top.bottom>=85.15625&&grid.snapshot().top.bottom<=93.15625,

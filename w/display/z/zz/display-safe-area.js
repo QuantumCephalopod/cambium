@@ -135,6 +135,12 @@
     const legal=elements.find(el=>el.id==='legal-links');
     // Place feedback after the measured header in landscape or in the free
     // run between its controls in portrait, before measuring the feedback.
+    const membrane=globalThis.SSSDisplayMembraneGrid;
+    if(membrane?.cornerSpan){
+      const end=membrane.cornerSpan()*100+'%';
+      if(root.style.getPropertyValue?.('--display-corner-span')!==end)
+        root.style.setProperty('--display-corner-span',end);
+    }
     const header=elements.find(el=>el.id==='display-header'),headerEntry=header?measure(header):null;
     if(header){
       const style=document.documentElement.style,value=(headerEntry?.raw.bottom??(headerEntry?headerEntry.raw.top+headerEntry.raw.height:0))+'px';

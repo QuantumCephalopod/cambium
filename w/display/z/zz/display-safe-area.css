@@ -50,3 +50,8 @@ html[data-display-orientation="portrait"] [data-interlocutor] [data-ui-global-ri
 @media(max-width:760px){
   #display-membrane-status{left:18px;right:18px}
 }
+
+/* The title and language controls share the strip beside the map. */
+html[data-display-orientation="landscape"] #display-header{right:var(--display-corner-span,0%)}
+html[data-display-orientation="landscape"] #display-membrane-status{margin-right:var(--display-corner-span,0%)}
+html[data-display-orientation="portrait"] #display-header{bottom:var(--display-corner-span,0%)}
