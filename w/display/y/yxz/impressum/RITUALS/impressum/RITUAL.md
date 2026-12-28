@@ -2,7 +2,11 @@
 name: impressum
 description: "Public operator-identity site-holon for sss.saarland; publish only witnessed operator and contact facts."
 version: "1.6"
+role: base
+kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 
 # IMPRESSUM — local receptor
 

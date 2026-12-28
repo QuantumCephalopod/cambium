@@ -99,9 +99,9 @@ def complete_acceptance():
         extra_address = next('yyyy' + g for g in 'wxzy' if 'yyyy' + g not in occupied)
         extra = candidate.SITE_ROOT / ('y' + extra_address) / 'unrelated-owner'
         extra.mkdir(parents=True)
-        for role in ('_stomach', '_feed', '_root', '_waste', 'RITUALS/organism'):
+        for role in ('_stomach', '_feed', '_root', '_waste', 'RITUALS/unrelated-admission'):
             (extra / role).mkdir(parents=True)
-        (extra / 'RITUALS/organism/RITUAL.md').write_text('Fixture-owned source, presentation and lifecycle.\n')
+        (extra / 'RITUALS/unrelated-admission/RITUAL.md').write_text('Fixture-owned source, presentation and lifecycle.\n')
         manifest = {'version': 2, 'id': 'test:unrelated-admission', 'title': 'Unrelated owner',
                     'local_scope': 'unrelated', 'shader': {'id': 'shader:unrelated', 'palette': [.1,.2,.3]},
                     'manifestation': {'background_inspect': False}, 'projection': 'owned.json',

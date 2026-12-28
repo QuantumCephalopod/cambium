@@ -6,7 +6,7 @@ import build
 ROOT = build.ROOT
 DISPLAY = build.DISPLAY
 README = ROOT / 'README.md'
-GENE_NAMES = {'w': 'CREATE', 'x': 'COPY', 'z': 'CONTROL', 'y': 'CULTIVATE'}
+GENE_NAMES = {'w': 'CREATE', 'x': 'COPY', 'y': 'CONTROL', 'z': 'CULTIVATE'}
 
 
 def _phenotype_rows(index):

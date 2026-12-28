@@ -62,7 +62,7 @@ def main():
     check({p.name for p in DISPLAY.iterdir()}==allowed_root,'Display root retains noncanonical or active tissue')
     check(not (ROOT/'w'/'interface.md').exists(),'ad-hoc w/interface.md membrane file returned')
     for gene in 'wxzy': check((DISPLAY/gene).is_dir() and not (DISPLAY/gene/'ROLE.md').exists(),f'Display vertex {gene} is missing or still marker-only')
-    for ritual in ('organism','navigation','site-holon'): check((DISPLAY/'RITUALS'/ritual/'RITUAL.md').is_file(),f'missing {ritual} ritual')
+    for ritual in ('display','navigation','site-holon'): check((DISPLAY/'RITUALS'/ritual/'RITUAL.md').is_file(),f'missing {ritual} ritual')
     build.validate_anatomy(ROOT)
     build.validate_anatomy(DISPLAY)
 
@@ -74,7 +74,7 @@ def main():
     check(len(by_id)==len(sites), 'discovered Population identity collision')
     for site in sites:
         site_root=site['site_dir']
-        check((site_root/'RITUALS'/'organism'/'RITUAL.md').is_file(),f"{site['title']} local organism receptor missing")
+        check((site_root/'RITUALS'/site['id'].split(':',1)[-1]/'RITUAL.md').is_file(),f"{site['title']} local organism receptor missing")
         for shell in ('_stomach','_feed','_root','_waste'):
             check((site_root/shell).is_dir(),f"{site['title']} lifecycle shell missing {shell}")
     check(all(s.get('version')==2 and bool(s.get('ui_grid')) for s in sites),'site-holon v2 UI-grid membrane missing')

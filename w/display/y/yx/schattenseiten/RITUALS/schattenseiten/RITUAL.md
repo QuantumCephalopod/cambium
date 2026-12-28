@@ -2,7 +2,11 @@
 name: schattenseiten
 description: "Independently rooted Schattenseiten site organism: own presentation, interaction and media readiness for source-admitted works, with its own local lifecycle membrane."
 version: "1.18"
+role: base
+kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 
 # SCHATTENSEITEN — site-holon receptor
 

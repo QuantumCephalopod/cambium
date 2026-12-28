@@ -4,6 +4,8 @@ role: base
 kind: organism-local-receptor
 version: "0.3"
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 # TET in Display
 
 This site owns the interactive editor, per-run worker lifetime and presentation of local outputs. It inherits the Display site-holon and navigation contracts. Moving it leaves its identity and language unchanged.

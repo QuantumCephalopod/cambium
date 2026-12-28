@@ -5,7 +5,7 @@
 Cambium's continuity limb preserves the public meaning carried through the
 independently rooted `display` organ.
 
-Reacquire Display through its [current receptor](../w/display/RITUALS/organism/RITUAL.md)
+Reacquire Display through its [current receptor](../w/display/RITUALS/display/RITUAL.md)
 and [source-owned current projection](../w/display/_feed/current.json). The feed is a
 derived return, not authority; follow the current receptor into only the owner tissue
 required by the affected claim. Host `x` does not pin or duplicate child wording. Its

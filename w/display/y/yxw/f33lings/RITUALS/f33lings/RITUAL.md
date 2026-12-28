@@ -3,6 +3,8 @@ name: f33lings
 role: base
 kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 # F33lings
 
 A listening instrument. Follow the complete shared root field, then cambium, Display, navigation and site-holon before changing this body. The eight sounds of one tetrahedron are separate recordings of vertices and faces. A shared pair gives a path to the adjacent face. Mixing in the missing vertex makes a new duet. Only the four domains, sixteen territories, sixty-four aspects and their actual faces belong here.

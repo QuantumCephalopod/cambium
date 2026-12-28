@@ -2,7 +2,11 @@
 name: papers
 description: "Local ritual receptor for the public Papers site-holon: preserve its tetrahedral point-population body, source authorship/provenance, recursive inquiry lineage, readable holon metabolism, identity-owned shader/interaction and private-to-public feed boundary."
 version: "3.18"
+role: base
+kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 
 # PAPERS SITE-HOLON RITUAL — local public inquiry body
 
@@ -14,7 +18,7 @@ Drive Papers remains semantic/source authority. This body is the bounded public 
 
 For work here, descend in order:
 
-`Drive /RITUALS → repo /RITUALS/organism → w/display/RITUALS/organism + site-holon → this ritual`
+`Drive /RITUALS → repo /RITUALS/cambium → w/display/RITUALS/display + site-holon → this ritual`
 
 Read Display navigation law only when the proposed change actually touches global site navigation. Read the live Drive `/papers` organism when current research truth or feed content is required.
 
