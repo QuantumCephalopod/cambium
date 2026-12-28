@@ -176,7 +176,7 @@ def validate_body(body, common):
     cindex=common['load_yaml'](crawler/'INDEX.yaml'); common['validate_index'](cindex)
     check({g:cindex[g]['noun'] for g in 'wxzy'}=={'w':'Baits','x':'Traces','z':'Membrane','y':'Tide'},'Crawlerbait local phenotype changed')
     common['validate_cambium'](common['load_yaml'](crawler/'_cambium.yaml'),'crawlerbait/_cambium.yaml')
-    check((crawler/'RITUALS'/'organism'/'RITUAL.md').is_file(),'Crawlerbait local ritual receptor missing')
+    check((crawler/'RITUALS'/'crawlerbait'/'RITUAL.md').is_file(),'Crawlerbait local ritual receptor missing')
     for shell in ('_stomach','_feed','_root','_waste'):
         check((crawler/shell).is_dir(),f'Crawlerbait lifecycle shell missing {shell}')
     for gene in 'wxzy':

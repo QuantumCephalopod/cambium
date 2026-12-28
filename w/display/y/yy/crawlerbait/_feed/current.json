@@ -25,16 +25,14 @@
   },
   "home": {
     "changed_scope": [
-      "RITUALS/organism/RITUAL.md",
-      "z/growth.test.cjs",
-      "z/meal.gles-capture.cjs",
-      "z/render.js",
-      "z/visit-growth.witness.py"
+      "RITUALS/crawlerbait/RITUAL.md",
+      "y/validate.test.py",
+      "z/validate.py"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "At each replay cut every realized room and grown branch has one world geometry through the zoom. Folded loads deform the outer Tet corners, rooms, supports and shared junctions. The camera or its observed Being moves depth of field across the same structure."
+    "outcome": "Verified unique named base for crawlerbait with shared field route."
   },
-  "observed_at_utc": "2026-12-06T15:56:50.019256Z",
+  "observed_at_utc": "2026-12-28T17:09:10.683345Z",
   "owner": "crawlerbait",
   "phenotype": {
     "w": {
@@ -50,11 +48,11 @@
       "noun": "Membrane"
     }
   },
-  "reflected_home_event": "crawlerbait-continuous-reef-return-20261206",
+  "reflected_home_event": "crawlerbait-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "46abf6ee396420772d89be28ae6395402b19998d0579825847c138e99d0a9cf1"
+      "path": "RITUALS/crawlerbait/RITUAL.md",
+      "sha256": "3ae47710e147db2f76d56ad968696db23211901cc03b8f7bfa6a43df6693f7c4"
     }
   ],
   "shell": {
@@ -69,6 +67,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "9ba8999d9300d9e3a381435c2cbbc4d8293c300e"
+    "source_revision": "HEAD"
   }
 }

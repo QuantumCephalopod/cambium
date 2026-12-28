@@ -28,7 +28,7 @@ def _fixture(source, body):
         (body / role).mkdir(parents=True)
     for member in ('INDEX.yaml', '_cambium.yaml', 'site.json',
                    'z/policy.json', 'z/path-policy.json', 'z/style.css',
-                   'y/path_membrane.py', 'RITUALS/organism/RITUAL.md'):
+                   'y/path_membrane.py', 'RITUALS/crawlerbait/RITUAL.md'):
         target = body / member
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / member, target)

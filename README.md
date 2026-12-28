@@ -11,8 +11,8 @@ This README is a derived GitHub-facing projection of the living repository anato
 |---|---|---|
 | `w` | CREATE | `expression` |
 | `x` | COPY | `continuity` |
-| `z` | CONTROL | `orientation` |
-| `y` | CULTIVATE | `renewal` |
+| `z` | CULTIVATE | `orientation` |
+| `y` | CONTROL | `renewal` |
 
 **1T** — a renewable public skin carries a particular body of meaning into a legible, addressable encounter, and can change its expression without losing either its carried distinctions or its navigational truth.
 
@@ -24,8 +24,8 @@ This README is a derived GitHub-facing projection of the living repository anato
 |---|---|---|
 | `w` | CREATE | `Embodiment` |
 | `x` | COPY | `Continuity` |
-| `z` | CONTROL | `Orientation` |
-| `y` | CULTIVATE | `Population` |
+| `z` | CULTIVATE | `Orientation` |
+| `y` | CONTROL | `Population` |
 
 **1T** — Display is a persistent oriented membrane in which a population of autonomous embodied interlocutors is physically addressed, globally navigable, and continuous through relocation; the repository anatomy itself determines which encounters exist while each holon remains locally itself.
 

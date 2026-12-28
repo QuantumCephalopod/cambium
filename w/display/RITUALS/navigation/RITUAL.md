@@ -30,7 +30,7 @@ so each selected recursive cell is framed as one co-equal fourfold rather than t
 
 ## MMMM follows the addressed whole
 
-Display inherits the witness-relative lens from shared Cambium, [xyx · Locality](https://drive.google.com/file/d/1FVfEJN9MWEzRg3JF_dpCGwWyq92SvmyA/view). Its public evidence comes from the active owner’s offered anatomy and accepted navigation. At each addressed whole the four horizons have the following meaning.
+Display inherits the witness-relative lens from shared Cambium, [xzx · Locality](https://drive.google.com/file/d/1FVfEJN9MWEzRg3JF_dpCGwWyq92SvmyA/view). Its public evidence comes from the active owner’s offered anatomy and accepted navigation. At each addressed whole the four horizons have the following meaning.
 
 | Horizon | What the witness can encounter |
 | --- | --- |

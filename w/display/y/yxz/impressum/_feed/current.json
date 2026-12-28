@@ -25,12 +25,12 @@
   },
   "home": {
     "changed_scope": [
-      "w/render.js"
+      "RITUALS/impressum/RITUAL.md"
     ],
-    "delivery_state": "HOME_DURABLE_FEED_ASYNC",
-    "outcome": "COMPLETED — Reconstituted authored text GPU resources and preserved the reading offset."
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Verified unique named base for impressum with shared field route."
   },
-  "observed_at_utc": "2026-11-23T20:17:26.502369Z",
+  "observed_at_utc": "2026-12-28T17:09:10.681017Z",
   "owner": "impressum",
   "phenotype": {
     "w": {
@@ -46,11 +46,11 @@
       "noun": "Contact"
     }
   },
-  "reflected_home_event": "impressum-display-context-return-20261123",
+  "reflected_home_event": "impressum-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "06554cda4f29fb41a34ce5458e1549d9b9b57086dc3381811f070f6ae060cd3e"
+      "path": "RITUALS/impressum/RITUAL.md",
+      "sha256": "7fae5e642b6bc22ba3650b49f6ab135962db97aa91d1606fcd78abbf5bd28bce"
     }
   ],
   "shell": {
@@ -61,6 +61,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "fb123ad6bd153915938e75fb19184ad2caa6a710"
+    "source_revision": "HEAD"
   }
 }

@@ -3,31 +3,19 @@
   "constitution": null,
   "home": {
     "changed_scope": [
-      "RITUALS/organism/RITUAL.md",
-      "album.test.cjs",
-      "public/schattenseiten/album.js",
-      "public/schattenseiten/ausstellung.js",
-      "public/schattenseiten/blatt.css",
-      "public/schattenseiten/heft-layout.js",
-      "public/schattenseiten/heft.js",
-      "public/schattenseiten/licht.js",
-      "public/schattenseiten/werk.js",
-      "render.js",
-      "render.test.cjs",
-      "validate-projection.test.py",
-      "werk.test.cjs"
+      "RITUALS/schattenseiten/RITUAL.md"
     ],
-    "delivery_state": "HOME_DURABLE_FEED_ASYNC",
-    "outcome": "Visitors can compose 49 black or white stickers, cut seven details from their pages or the six projections and leave a page in this browser. A cut from a saved page leads back to its source. The optional story sits apart from the two German lines."
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Verified unique named base for schattenseiten with shared field route."
   },
-  "observed_at_utc": "2026-12-13T17:38:57Z",
+  "observed_at_utc": "2026-12-28T17:09:10.679156Z",
   "owner": "schattenseiten",
   "phenotype": null,
-  "reflected_home_event": "schattenseiten-stickerheft-20261213",
+  "reflected_home_event": "schattenseiten-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "a1fbee90024d2e7bd0f88f09229aef08f394f5a389314158e7e5baf8cd5693e7"
+      "path": "RITUALS/schattenseiten/RITUAL.md",
+      "sha256": "19fd215943e3c5341cdc9f77817dedde4028f9372080ee5c52f1620533485132"
     }
   ],
   "shell": {
@@ -38,6 +26,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "d056b2c849254ac7de2cb6aff1fa236523de8f70"
+    "source_revision": "HEAD"
   }
 }

@@ -2,7 +2,11 @@
 name: datenschutz
 description: "Public privacy site-holon for sss.saarland."
 version: "1.6"
+role: base
+kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 
 # DATENSCHUTZ — local receptor
 

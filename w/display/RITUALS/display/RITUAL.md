@@ -2,7 +2,11 @@
 name: display
 description: "Visitor-facing Display organism: an oriented membrane whose Population vertex physically addresses autonomous site-holons; repository anatomy is the global mount truth."
 version: "3.76"
+role: base
+kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 
 # DISPLAY ORGAN RITUAL — local root
 
@@ -256,7 +260,7 @@ Meaning, source extraction, languages, links, sections, controls and native scro
 
 Display projects site-holon screen-space UI through one normalized recursive fourfold carrier without claiming that 2D screen geometry is Cambium ontology. Every current site-holon carries its own canonical `ui-grid.json`; Display owns the address algebra and carrier projection while the site owns the names and meaning of its fields.
 
-- canonical textual address serialization/sort order is `w, x, y, z`; this is deliberately distinct from the fixed CCCC semantic phase relation `w=CREATE · x=COPY · z=CONTROL · y=CULTIVATE` and from any carrier-internal tetrahedral vertex-array order;
+- canonical textual address serialization/sort order is `w, x, y, z`; this is deliberately distinct from the fixed CCCC semantic phase relation `w=CREATE · x=COPY · y=CONTROL · z=CULTIVATE` and from any carrier-internal tetrahedral vertex-array order;
 - the 2D projection maps one split row-major as `w x / y z`; every current leaf may recur by the same `1→4` law without a predefined depth;
 - only realized splits exist in canonical state. Pixel rectangles are derived from `carrier bounds + recursive address`, never stored as the canonical address;
 - a named UI field references one realized orientation cell or one contiguous rectangular union of same-rank realized cells. The reference is an address, **not finite content capacity or exclusive occupancy**. Multiple fields may reference the same region and may extend over one another; identity, content dimensions, and interaction remain site-owned. An optional source-owned `upright` variant is selected by the same global long-axis orientation when a portrait carrier must accommodate upright contents; the selected address itself still passes through the same quarter-turn. Without that variant the ordinary address is used. The declaration and identity are not mutated by a resize. Legacy typed elements remain editor/evidence carriers rather than the site contract;

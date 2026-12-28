@@ -2,7 +2,11 @@
 name: cambium
 description: "Local ritual receptor for the cambium website organism: preserve its host phenotype, differentiated Display child organ, lifecycle shell, publication membrane, and substrate-invariant HOME/_feed dance."
 version: "1.24"
+role: base
+kind: organism-local-receptor
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 
 # CAMBIUM ORGANISM RITUAL — local root
 
@@ -12,7 +16,7 @@ version: "1.24"
 
 - Enter shared root law through the canonical My Drive `RITUALS/` receptor before interpreting this organism.
 - Then enter this repository root and the relevant local `RITUALS/` receptor.
-- For work inside a public site-holon, re-entry descends without skipping or duplicating scope: `Drive /RITUALS → repo /RITUALS/organism → w/display/RITUALS → target site-holon /RITUALS/organism`. Each layer contributes only the law of its own membrane; lower layers inherit parent constraints instead of restating them.
+- For work inside a public site-holon, re-entry descends without skipping or duplicating scope: `Drive /RITUALS → repo /RITUALS/cambium → w/display/RITUALS → target site-holon /RITUALS/{canonical-name}`. Each layer contributes only the law of its own membrane; lower layers inherit parent constraints instead of restating them.
 - `QuantumCephalopod/cambium` is the writable staging carrier. `self-similar-systems/cambium` becomes organization truth only by deliberate owner promotion/merge and provider witness.
 - Git history, Actions, Pages, commits and workflow logs are substrate witnesses/mechanics, not semantic body, `_root`, `_feed`, or ritual authority.
 - Catabolism demand-loads `RITUALS/catabolism/RITUAL.md` as this target's repository-local differential after the resident HOME at Drive `/regeneration/catabolism`. The local receptor does not duplicate HOME or add a shared-root field member.
@@ -25,7 +29,9 @@ Root `INDEX.yaml` remains:
 - `z · orientation`
 - `y · renewal`
 
-Root `_cambium.yaml` is the closed host `4V/6E/4F/1T`. Raw recursive address symbols are canonically serialized/sorted as `w/x/y/z`; their fixed semantic DNA remains `w=CREATE · x=COPY · z=CONTROL · y=CULTIVATE`, and mutable semantic nouns live in INDEX.
+Root `_cambium.yaml` is the closed host `4V/6E/4F/1T`. Raw recursive address symbols are canonically serialized/sorted as `w/x/y/z`; their fixed semantic DNA remains `w=CREATE · x=COPY · y=CONTROL · z=CULTIVATE`, and mutable semantic nouns live in INDEX.
+
+The inherited questions use y for Control and z for Cultivate. Existing host and Display placements predate that alignment. Keep their recorded topology, site addresses and public routes stable until separately re-witnessed. A question label alone cannot relocate an occupant.
 
 ## lifecycle shell
 
@@ -56,7 +62,7 @@ This law applies recursively at arbitrary rank. Child-specific implementation de
 
 ### canonical address state and carrier projection
 
-A realized recursive address is canonical organism/state identity before any one carrier's coordinates. Textual address serialization/sort order is `w, x, y, z`; that communication order does **not** remap the inherited CCCC semantic DNA `w=CREATE · x=COPY · z=CONTROL · y=CULTIVATE`.
+A realized recursive address is canonical organism/state identity before any one carrier's coordinates. Textual address serialization/sort order is `w, x, y, z`; that communication order does **not** remap the inherited CCCC semantic DNA `w=CREATE · x=COPY · y=CONTROL · z=CULTIVATE`.
 
 When a carrier exposes a deterministic projection from recursive address state to geometry, layout or placement:
 
@@ -89,7 +95,7 @@ Display `y / Population` is itself a membrane into global page-organism site-spa
 
 `display:y ⟦ site-space:ε ⟧`
 
-Autonomous site-holon bodies physically planted under this Population tree determine global encounter addresses. Current population: Philosophy at site-space overview, Crawlerbait at `y`, Schattenseiten at `x`, Papers and TET together in `w`, Datenschutz at `z`, and Impressum at the quotient midpoint `xz`. The Population tree remains the authority; this list only orients re-entry. A mounted site's identity or situated purpose does not name its host's semantic cell. Current host-field expression is derived from the overview organism's own phenotype; do not preserve obsolete field nouns as global mount truth.
+Autonomous site-holon bodies physically planted under this Population tree determine global encounter addresses. Current population: Philosophy at site-space overview, Crawlerbait at `y`, Schattenseiten and 256 Zimmer at `x`, F33lings at `xw`, Papers and TET together in `w`, Datenschutz at `z`, and Impressum at the quotient midpoint `xz`. The Population tree remains the authority; this list only orients re-entry. A mounted site's identity or situated purpose does not name its host's semantic cell. Current host-field expression is derived from the overview organism's own phenotype; do not preserve obsolete field nouns as global mount truth.
 
 Host continuity/orientation/renewal remain host interfaces across the Display boundary; they do not become Display child vertices merely because similar functional relations recur locally.
 

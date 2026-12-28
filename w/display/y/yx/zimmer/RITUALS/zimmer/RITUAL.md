@@ -4,6 +4,8 @@ role: base
 kind: organism-local-receptor
 version: "0.2"
 ---
+
+[Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
 # 256 Zimmer in Display
 
 This site is one artwork by Mnemos, living inside the shared body. It inherits the Display site-holon and navigation contracts. The same work also stands alone at `/256-zimmer/` through the identity-owned `public/` aperture, for a direct link.
