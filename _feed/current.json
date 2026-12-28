@@ -25,18 +25,17 @@
   },
   "home": {
     "changed_scope": [
-      "RITUALS/organism/RITUAL.md",
-      "y/build.py",
+      "RITUALS/cambium/RITUAL.md",
       "y/check.py",
-      "y/test-address.cjs",
-      "y/test-population-discovery.py",
-      "y/test-site-relocation.py",
-      "w/display"
+      "x/continuity.md",
+      "y/readme.py",
+      "README.md",
+      "y/test-site-relocation.py"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Population discovery accepts independent residents at one address. Existing overview and legal routes preserved."
+    "outcome": "Verified unique named base for cambium with shared field route. Population includes Zimmer and F33lings. CCCC labels aligned without changing mounts."
   },
-  "observed_at_utc": "2026-12-18T12:15:20.648831Z",
+  "observed_at_utc": "2026-12-28T17:09:10.666907Z",
   "owner": "cambium",
   "phenotype": {
     "w": {
@@ -52,25 +51,25 @@
       "noun": "orientation"
     }
   },
-  "reflected_home_event": "cambium-shared-w-20261218",
+  "reflected_home_event": "cambium-named-base-20261228",
   "rituals": [
+    {
+      "path": "RITUALS/cambium/RITUAL.md",
+      "sha256": "56f4774f59bec2cdff7e0540ae23951fc897bdd6aee641f0f6688e3a18656d76"
+    },
     {
       "path": "RITUALS/catabolism/RITUAL.md",
       "sha256": "309717bfead47cdfef6f79f2f487cf978ccaa712cb22a8b3b0141cf60f6747eb"
-    },
-    {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "4f1a8d52ae2a0eb0df25669428f71f06c9634b2223354e1893769a5600b38dc8"
     }
   ],
   "shell": {
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 53
+    "waste_direct_count": 54
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "a0e0c4c192d7013855fe07bbac7a4ca07ec5bbfc"
+    "source_revision": "HEAD"
   }
 }

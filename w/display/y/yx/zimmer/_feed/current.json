@@ -3,24 +3,19 @@
   "constitution": null,
   "home": {
     "changed_scope": [
-      "render.js",
-      "style.css",
-      "ui-grid.json",
-      "projection.json",
-      "RITUALS/organism/RITUAL.md",
-      "public/256-zimmer/index.html"
+      "RITUALS/zimmer/RITUAL.md"
     ],
-    "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST",
-    "outcome": "The body moved from its own page into the shared field. The compass, the rails and a drag turn it through the one Display orientation."
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Verified unique named base for zimmer with shared field route."
   },
-  "observed_at_utc": "2026-12-26T00:01:21.916302Z",
+  "observed_at_utc": "2026-12-28T17:09:10.679645Z",
   "owner": "organism:zimmer",
   "phenotype": null,
-  "reflected_home_event": "zimmer-shared-body-20261226",
+  "reflected_home_event": "zimmer-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "5e89bfeae16e2977d241314def7855746477f049f7a3c13048b54c6ac22dc3bb"
+      "path": "RITUALS/zimmer/RITUAL.md",
+      "sha256": "cb492928be2608f7b20cbd3fdcebcd8b02523fa9465f567ad4f1567a6aea71ca"
     }
   ],
   "shell": {
@@ -31,6 +26,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "d2bb9e163804cc120b54d39cb61da62d95050a4e"
+    "source_revision": "HEAD"
   }
 }

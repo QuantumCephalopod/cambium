@@ -3,22 +3,19 @@
   "constitution": null,
   "home": {
     "changed_scope": [
-      "RITUALS/organism/RITUAL.md",
-      "materialize-shadow.py",
-      "materialize-shadow.test.py",
-      "public/papers-shadow/current.json"
+      "RITUALS/papers/RITUAL.md"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "The Papers public shadow and its ordinary materializer omit private carrier links while retaining public scholarly citations and the accepted source identity."
+    "outcome": "Verified unique named base for papers with shared field route."
   },
-  "observed_at_utc": "2026-12-09T14:51:25.112855Z",
+  "observed_at_utc": "2026-12-28T17:09:10.676222Z",
   "owner": "papers",
   "phenotype": null,
-  "reflected_home_event": "papers-public-carrier-boundary-return-20261209",
+  "reflected_home_event": "papers-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "f041051fabb6fe485cef1d3d1230387d76a32c8db56324ad3637107275cb6768"
+      "path": "RITUALS/papers/RITUAL.md",
+      "sha256": "b080dedba092434aaf4a0e1ebdb54eb8011bff785595deaf0aec8a6146c83329"
     }
   ],
   "shell": {
@@ -31,6 +28,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "5aee295c365fb1755e3032078bd888f02805ee9c"
+    "source_revision": "HEAD"
   }
 }

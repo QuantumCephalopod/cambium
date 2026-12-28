@@ -25,19 +25,13 @@
   },
   "home": {
     "changed_scope": [
-      "RITUALS/site-holon",
-      "x/display-runtime-v2.js",
-      "x/display-runtime-v2.test.cjs",
-      "z/zz/display-safe-area.js",
-      "z/zz/display-safe-area.test.cjs",
-      "z/zz/navigation-aperture.css",
-      "y/yw/tet",
-      "w/wy/tet-web"
+      "RITUALS/display/RITUAL.md",
+      "RITUALS/navigation/RITUAL.md"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Let a bounded site lend the first flexible row inside its shadow tree. Support east alignment inside the existing landscape navigator pocket. Preserve the shared orientation and restore default alignment when leaving."
+    "outcome": "Verified unique named base for display with shared field route."
   },
-  "observed_at_utc": "2026-12-26T21:26:43.641430Z",
+  "observed_at_utc": "2026-12-28T17:09:10.668183Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -77,15 +71,15 @@
       }
     }
   },
-  "reflected_home_event": "display-tet-measured-edge-20261226",
+  "reflected_home_event": "display-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "b59f4ee436d2d0dffa1aff4c0848ca6be3b21b8bf13ec0b8a68b2a7061d534b3"
+      "path": "RITUALS/display/RITUAL.md",
+      "sha256": "2dfd069b94054ee9f8ca6b0ba07857d30da2ee343e882e1f1368e81facf0d7e1"
     },
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "b9b8f28ee936cab4f8b1b0e6efda10ba96e2b046315d4e1a49b4ca05afdefeaa"
+      "path": "RITUALS/navigation/RITUAL.md",
+      "sha256": "1cba01ad0a9f393ee4daf46e0fa630b383fc53a893eee6b2a16dd41a567b571f"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
@@ -100,6 +94,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "440504b78e4f2ee6898d77dd89052a1323eb202a"
+    "source_revision": "HEAD"
   }
 }

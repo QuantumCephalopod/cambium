@@ -3,22 +3,19 @@
   "constitution": null,
   "home": {
     "changed_scope": [
-      "public/f33lings/crystal.js",
-      "render.js",
-      "validate.py",
-      "RITUALS/organism/RITUAL.md"
+      "RITUALS/f33lings/RITUAL.md"
     ],
-    "delivery_state": "CANONICAL_PROMOTION_BY_PULL_REQUEST",
-    "outcome": "Player, styles and readings request the same verified edition. Existing audio URLs stay unchanged."
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Verified unique named base for f33lings with shared field route."
   },
-  "observed_at_utc": "2026-12-26T19:01:14.679695Z",
+  "observed_at_utc": "2026-12-28T17:09:10.680013Z",
   "owner": "organism:f33lings",
   "phenotype": null,
-  "reflected_home_event": "reading-edition-20261226",
+  "reflected_home_event": "f33lings-named-base-20261228",
   "rituals": [
     {
-      "path": "RITUALS/organism/RITUAL.md",
-      "sha256": "f12505d76459893c96432cafc9054c33ab4b2a27e07a54db985c40667bc6e4de"
+      "path": "RITUALS/f33lings/RITUAL.md",
+      "sha256": "0a7654d9a8e060c137fbd45af90c46c7dcec7bf1036844a16d6f53a2eb8fde8a"
     }
   ],
   "shell": {
@@ -29,6 +26,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "6cd8dc5a300fdaba81faa146f7b0eea628a6e989"
+    "source_revision": "HEAD"
   }
 }
