@@ -29,8 +29,9 @@ function miniProject(p){const scale=.465*Math.min(twin.width,twin.height)/mapRad
 function targetActive(t){return t.locus===activeGlobalLocus || t.path===activeGlobalAddress}
 function rebuildBodies(){
   const node=path=>({path,tet:N.cellForPath(path).tet,children:new Map(),bodies:[]});bodyTree=node('');
+  const layout=N.bodyLayout(STRUCT,GLOBAL_TARGETS.flatMap(t=>t.bodies));
   GLOBAL_BODIES=GLOBAL_TARGETS.flatMap(target=>target.bodies.map(b=>{
-    const place=N.bodyPlacement(STRUCT,b.path),body={target,id:b.id,path:b.path,place,drift:N.bodyDrift(place,b.id)};
+    const place=layout.get(b.id),body={target,id:b.id,path:b.path,place,drift:N.bodyDrift(place,b.id)};
     let at=bodyTree;for(const gene of place.cell){if(!at.children.has(gene))at.children.set(gene,node(at.path+gene));at=at.children.get(gene)}at.bodies.push(body);return body;
   }));
 }

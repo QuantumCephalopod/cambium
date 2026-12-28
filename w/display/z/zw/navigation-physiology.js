@@ -87,7 +87,7 @@
   /* One host-space body frame for the actual field and its global compass.
    * Content refines inward two ranks below its realized containing cell. */
   function bodyPlacement(structure,raw) {
-    const realized=new Set(structure.addresses.map(a=>a.path));
+    const realized=addressIndexes.get(structure)||new Set(structure.addresses.map(a=>a.path));
     // The actual mount realizes its containing path even when the overview's
     // semantic specimen has no corresponding descendants. Never enlarge a deep
     // site to its nearest authored Philosophy cell.
@@ -108,8 +108,41 @@
     const sum=weights.reduce((a,b)=>a+b,0);weights=weights.map(v=>v/sum);weights=weights.map(v=>(1-inset)*v+inset*.25);
     return [0,1,2].map(k=>weights.reduce((s,w,i)=>s+w*tet[i][k],0));
   }
+  // Partition motion, never addresses. A corner child owns barycentric
+  // weight >= 1/2 on its axis. Convex drift inside it cannot cross a sibling.
+  function bodyLayout(structure,bodies){
+    const groups=new Map(),reserved=new Map(),result=new Map();
+    for(const {id,path} of bodies){
+      const place=bodyPlacement(structure,path),p=place.cell;
+      if(!groups.has(p))groups.set(p,{place,ids:[]});
+      groups.get(p).ids.push(id);
+      for(let j=0;j<p.length;j++){
+        const prefix=p.slice(0,j);
+        if(!reserved.has(prefix))reserved.set(prefix,new Set());
+        reserved.get(prefix).add(p[j]);
+      }
+    }
+    for(const [p,{place,ids}] of groups){
+      const used=reserved.get(p);
+      if(!used&&ids.length===1){result.set(ids[0],place);continue}
+      const parent=cellForPath(p).tet;
+      let slots=GENES.filter(g=>!used?.has(g)).map(g=>childTet(parent,g)),span=2**(-p.length-1);
+      if(!slots.length||ids.length===1){
+        // Keep a lone ancestor centered, even when all corners host descendants. The central third has
+        // every barycentric coordinate <= 1/2 and fits between them.
+        slots=[parent.map(v=>v.map((x,j)=>place.center[j]+(x-place.center[j])/3))];
+        span=2**(-p.length)/3;
+      }
+      while(slots.length<ids.length){slots=slots.flatMap(splitTet);span/=2}
+      ids.sort().forEach((id,i)=>{
+        const tet=slots[i];
+        result.set(id,{cell:p,center:centroid(tet),tet,span,k:ids.length===1?place.k:Math.min(place.k,span/2)});
+      });
+    }
+    return result;
+  }
   function bodyDrift(place,id) {
-    const cell=cellForPath(place.cell),c=cell.center,room=Math.max(0,1-place.k/Math.pow(2,-place.cell.length));
+    const cell=place.tet?place:cellForPath(place.cell),c=cell.center,room=Math.max(0,1-place.k/(place.span||2**(-place.cell.length)));
     const tet=cell.tet.map(v=>v.map((x,j)=>c[j]+(x-c[j])*room));
     return {base:place.center,points:[0,1,2,3].map(i=>sampleTet(tet,id+'·drift-'+i)),phase:random01(id,'drift-phase')*4,speed:.72+.56*random01(id,'drift-speed')};
   }
@@ -192,5 +225,5 @@
     });
   }
 
-  return Object.freeze({GENES,V0,hasFullSplit,childTet,splitTet,cellTet,centroid,semanticPoint,cellForPath,collectStructure,addressRecord,bodyPlacement,bodyDrift,bodyPosition,sampleTet,focusTarget,velocity,axisValue,createTouchDoubleTap,createState});
+  return Object.freeze({GENES,V0,hasFullSplit,childTet,splitTet,cellTet,centroid,semanticPoint,cellForPath,collectStructure,addressRecord,bodyPlacement,bodyLayout,bodyDrift,bodyPosition,sampleTet,focusTarget,velocity,axisValue,createTouchDoubleTap,createState});
 });

@@ -153,6 +153,9 @@ function fieldPointRecords(structure,projection){
 function create({id,element,canvas,labelHost,projection,palette,shader,inspectable=false,draggable=true,localScope,environment=null,bodies=null,presentation=null}){
   if(!element||!canvas||!projection?.root)throw new Error('interlocutor field surface incomplete: '+id);
   const canvasState=(key,value)=>{value=String(value);if(canvas.dataset[key]!==value)canvas.dataset[key]=value};
+  // Read once per mounted field. Keep the same physical drop and the
+  // same protection transition for text, docks and body locks.
+  const zoom=Number(globalThis.getComputedStyle?.(element)?.getPropertyValue?.('--display-droplet-magnification'));
   const trace=createTrace(element);
   const module=globalThis.SSSInterlocutorModules instanceof Map?globalThis.SSSInterlocutorModules.get(id):null;
   shader=shaderContract(shader||module?.shader);
@@ -241,19 +244,26 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
    * drawn with their own identity shader at full geometry, entered by selection. */
   const BODIES=new Map();
   function releaseBody(B){if(gl&&!B.lost){B.release?.({gl});if(B.p)gl.deleteProgram(B.p);if(B.vao)gl.deleteVertexArray(B.vao);if(B.plainVAO)gl.deleteVertexArray(B.plainVAO);if(B.buf)gl.deleteBuffer(B.buf)}}
+  let mounts=new Map(),layout,layoutStructure;
   function floatingBodies(){
     for(const B of BODIES.values())B.active=false;
     if((!gl&&!ctx)||typeof bodies!=='function')return [];
     const list=bodies()||[],out=[];
+    if(layoutStructure!==structure||mounts.size!==list.length||list.some(b=>mounts.get(b.id)!==b.path)){
+      layout=N.bodyLayout(structure,list);
+      mounts=new Map(list.map(b=>[b.id,b.path]));
+      layoutStructure=structure;
+    }
     for(const b of list){
       if(!(b?.shader?.body?.fragment||b?.shader?.fragment)||!b.root)continue;
       let B=BODIES.get(b.id);
-      const key=b.shader.id+'|'+b.path,remount=B?.key!==key;
+      const place=layout.get(b.id),key=b.shader.id+'|'+b.path;
+      const remount=B?.key!==key||B.place!==place;
       if(remount||B.lost){
         if(B)releaseBody(B);
         try{
           if(remount){try{b.shader.preload?.()}catch(err){canvas.dataset.previewError=String(err?.message||err)}}
-          const place=placement(structure,b.path),material=b.shader.body||b.shader;
+          const material=b.shader.body||b.shader;
           const ownCells=typeof material.cells==='function'?material.cells({projection:b.projection,root:b.root}):null;
           if(ownCells&&(!Array.isArray(ownCells)||ownCells.some(c=>!Array.isArray(c.tet)||c.tet.length!==4||c.tet.some(v=>!Array.isArray(v)||v.length!==3||v.some(x=>!Number.isFinite(x)||Math.abs(x)>2)))))throw new Error('invalid site-owned coarse cells');
           const g=bodyGeometry(ownCells?{leaves:ownCells}:N.collectStructure(b.root),place);
@@ -905,7 +915,9 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     const rim=g.pack.inset??q.bevelMax;gl.uniform4f(P.U.a,q.radius*(rim/8)*k,q.bevel,rim*k,q.refract*k);gl.uniform4f(P.U.b,q.aberr,q.mag,q.spec,q.fres);gl.uniform4f(P.U.c,q.shadow*k,q.shadowK,q.theta,0);gl.uniform4f(P.U.t,...q.tint);gl.uniform4f(P.U.h,q.dot*k,q.halftone,(q.overfillWave||0)*k,rim*k);
     {const sn=g.snap,R=g.r;
       if(sn){const Ls=sn.lens,Hm=sn.home,X=x=>(x-R.left)*k,Y=y=>h-(y-R.top)*k;
-        gl.uniform4f(P.U.l0,X(Ls.x),Y(Ls.y),Ls.hx*k,Ls.hy*k);gl.uniform4f(P.U.l1,(Ls.rx||0)*k,-(Ls.ry||0)*k,(Ls.reachR||0)*k,Ls.mag||0);gl.uniform4f(P.U.l2,Ls.round===0?(Ls.corner||0)*k+1:0,-(Ls.angle||0),0,Ls.focus||0);
+        const mag=Number.isFinite(zoom)&&zoom>1&&!Ls.docked&&!Ls.lock
+          ?(1-(Ls.protect||0))*(1-1/zoom):Ls.mag||0;
+        gl.uniform4f(P.U.l0,X(Ls.x),Y(Ls.y),Ls.hx*k,Ls.hy*k);gl.uniform4f(P.U.l1,(Ls.rx||0)*k,-(Ls.ry||0)*k,(Ls.reachR||0)*k,mag);gl.uniform4f(P.U.l2,Ls.round===0?(Ls.corner||0)*k+1:0,-(Ls.angle||0),0,Ls.focus||0);
         if(Hm){const hp=g.Gm.derive([{rect:Hm.rect,readRect:Hm.readRect,inset:Hm.inset}],R,{width:w,height:h});gl.uniform4fv(P.U.home,hp.data.subarray(0,4));gl.uniform4fv(P.U.homeRead,hp.readData.subarray(0,4));gl.uniform4f(P.U.n,hp.count?1:0,Ls.protect??(Ls.lock?1:0),Ls.neck*k,Ls.smooth*k)}
         else{gl.uniform4f(P.U.homeRead,0,0,0,0);gl.uniform4f(P.U.home,0,0,1,1);gl.uniform4f(P.U.n,0,Ls.protect??(Ls.lock?1:0),0,Ls.smooth*k)}}
       else gl.uniform4f(P.U.n,-1,0,0,0);}

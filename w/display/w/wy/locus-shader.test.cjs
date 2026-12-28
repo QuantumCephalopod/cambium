@@ -10,7 +10,7 @@ const fragment=name=>`#version 300 es\n// ${name}\nprecision highp float;out vec
 /* The actual renderer is executed; only the browser/GL transport is replaced.
  * Clears obey WebGL write-mask/scissor rules and depth belongs to each target.
  * This catches a masked clear even when the frame has no composite canvases. */
-function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=false,composite=false,layer=false,preview=false,lens=null,order=['a','b','c','d','e'],tree=root,pointSpecs=null,inspectable=false,owner=null,snapshot=null,afterDraw=null,fallbackAlpha=undefined,glassEntries=null,glassReference=false,glassParams=null,lensHome=null,bodyPlaceholder=false,fieldShader=null,fieldPalette=undefined,foreground=null,presentation=null,labelBox=null,navigation=N}={}){
+function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=false,composite=false,layer=false,preview=false,lens=null,order=['a','b','c','d','e'],tree=root,pointSpecs=null,inspectable=false,owner=null,snapshot=null,afterDraw=null,fallbackAlpha=undefined,glassEntries=null,glassReference=false,glassParams=null,lensHome=null,bodyPlaceholder=false,fieldShader=null,fieldPalette=undefined,foreground=null,presentation=null,labelBox=null,navigation=N,zoom=0}={}){
   let serial=0,currentProgram=null,currentVAO=null,drawTarget=null,readTarget=null,textureUnit=0,now=0;
   const calls=[],frames=[],queue=[],timers=[],events=[],resources={created:[],deleted:[]},enabled=new Set(),depths=new Map(),values={depth:true,color:[true,true,true,true],clearDepth:1};
   const gl={},constants=['VERTEX_SHADER','FRAGMENT_SHADER','COMPILE_STATUS','LINK_STATUS','ARRAY_BUFFER','FLOAT','DYNAMIC_DRAW','STATIC_DRAW','TRIANGLES','POINTS','COLOR_BUFFER_BIT','DEPTH_BUFFER_BIT','BLEND','DEPTH_TEST','SCISSOR_TEST','SRC_ALPHA','ONE_MINUS_SRC_ALPHA','ONE','FRAMEBUFFER','READ_FRAMEBUFFER','DRAW_FRAMEBUFFER','RENDERBUFFER','COLOR_ATTACHMENT0','DEPTH_ATTACHMENT','RGBA8','DEPTH_COMPONENT24','FRAMEBUFFER_COMPLETE','TEXTURE_2D','TEXTURE0','TEXTURE_BINDING_2D','ACTIVE_TEXTURE','MAX_SAMPLES','TEXTURE_MIN_FILTER','TEXTURE_MAG_FILTER','TEXTURE_WRAP_S','TEXTURE_WRAP_T','LINEAR','CLAMP_TO_EDGE','NEAREST','RGBA','UNSIGNED_BYTE','UNPACK_FLIP_Y_WEBGL','UNPACK_PREMULTIPLY_ALPHA_WEBGL','TEXTURE1','FRAMEBUFFER_BINDING','RENDERBUFFER_BINDING'];
@@ -37,7 +37,7 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   };
   gl.drawArrays=(mode,first,count)=>{
     const name=currentProgram.shaders.find(s=>s.source.includes('outColor')||s.source.includes('out vec4 o;'))?.source||'';
-    calls.push({type:'draw',mode,first,count,name,scissor:enabled.has(gl.SCISSOR_TEST),vao:currentVAO,depthWrite:values.depth,target:drawTarget,model:currentProgram.uniforms?.uModel,proj:currentProgram.uniforms?.uProj,view:currentProgram.uniforms?.uView,previewReady:currentProgram.uniforms?.uPreviewReady,foregroundReady:currentProgram.uniforms?.uForegroundReady,lensControl:currentProgram.uniforms?.uN,lensShape:currentProgram.uniforms?.uL2,mergeFlags:currentProgram.uniforms?.['uMerge[0]']});
+    calls.push({type:'draw',mode,first,count,name,scissor:enabled.has(gl.SCISSOR_TEST),vao:currentVAO,depthWrite:values.depth,target:drawTarget,model:currentProgram.uniforms?.uModel,proj:currentProgram.uniforms?.uProj,view:currentProgram.uniforms?.uView,previewReady:currentProgram.uniforms?.uPreviewReady,foregroundReady:currentProgram.uniforms?.uForegroundReady,lensOptics:currentProgram.uniforms?.uL1,lensControl:currentProgram.uniforms?.uN,lensShape:currentProgram.uniforms?.uL2,mergeFlags:currentProgram.uniforms?.['uMerge[0]']});
     if(values.depth&&enabled.has(gl.DEPTH_TEST))depths.set(drawTarget,(depths.get(drawTarget)||0)+count);
   };
   for(const name of ['bufferSubData','drawArraysInstanced','vertexAttribDivisor','uniform3f','compileShader','linkProgram','enableVertexAttribArray','uniform1f','uniform1fv','uniform2f','uniform3fv','uniform4fv','uniform4f','scissor','viewport','clearColor','blendFunc','blendFuncSeparate','pixelStorei','bindTexture','texImage2D','texParameteri','texStorage2D','bindRenderbuffer','renderbufferStorage','renderbufferStorageMultisample','framebufferRenderbuffer','framebufferTexture2D','blitFramebuffer'])gl[name]=()=>{};
@@ -54,6 +54,7 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   gl.canvas=canvas;
   const hostElement=element(),labelHost=element(),world={orientation:[1,0,0,0],scopeId:'fixture',view:'',restoreHome(){},rotateBy(){},inspect(path){this.view=path},clearInspection(){this.view=''}};
   const context={console,performance:{now:()=>now},devicePixelRatio:1,requestAnimationFrame:fn=>queue.push(fn),addEventListener(){},dispatchEvent(e){events.push(e)},setTimeout(fn){timers.push(fn)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},document:{createElement:tag=>element(tag),createElementNS:()=>element()},SSSDisplayNavigation:navigation,SSSWorldView:world,SSSInterlocutorModules:new Map()};
+  if(zoom)context.getComputedStyle=()=>({getPropertyValue:key=>key==='--display-droplet-magnification'?String(zoom):''});
   if(labelBox)context.ResizeObserver=class{constructor(fn){this.fn=fn}observe(target){this.fn([{target,borderBoxSize:[{inlineSize:labelBox.w,blockSize:labelBox.h}]}])}disconnect(){}};
   if(glass){const G=require('../../z/zz/display-glass.js');context.SSSDisplayGlass={...G,enabled:()=>true,rects:(_r,_b,_n,_skip,liquid)=>glassEntries?G.derive(glassEntries.filter(e=>!_skip?.includes(e.id)),{left:0,top:0,width,height},{width,height},liquid):{count:preview||lens?0:1,scale:1,data:new Float32Array(32),readData:new Float32Array(32),inset:8},PARAMS:glassReference?{...G.PARAMS,bevel:0,refract:0,mag:0,halftone:0,shadowK:0,tint:[0,0,0,0]}:{...G.PARAMS,...glassParams}}}
   if(lens!==false&&(preview||lens))context.SSSDisplayLens={foreground:(_id,frame)=>foreground?foreground(frame):null,snapshot:()=>({lens:lens||{x:width/2,y:height/2,hx:2000,hy:2000,ax:0,ay:0,mag:.12},home:typeof lensHome==='function'?lensHome():lensHome})};
@@ -193,6 +194,11 @@ for(const [width,height] of [[1280,800],[390,844]])for(const bodyIndex of [1,2])
 }
 console.log('PASS — frame/pass clears reset write masks; full-population body identity and geometry survive ordering, glass, host, points and composite');
 
+for(const [state,power] of [[{held:true},.5],[{docked:true},.1],[{lock:{kind:'field',id:'reading'}},.1]]){
+  const lens={x:360,y:310,hx:40,hy:40,mag:.1,...state};
+  const pass=fixture({lens,zoom:2}).frame(0).find(c=>c.lensOptics);
+  assert.equal(pass.lensOptics[3],power);
+}
 for(const lock of [null,{kind:'body',id:'independent:body'},{kind:'field',id:'independent:field'}]){
   const lens={x:400,y:300,hx:180,hy:90,round:0,corner:14,ax:400,ay:300,mag:0,focus:lock?.kind==='field'?1:0,neck:0,smooth:18,lock};
   const f=fixture({lens});const frame=f.frame(0),glass=frame.find(c=>c.type==='draw'&&c.name.includes('uniform sampler2D uScene'));
