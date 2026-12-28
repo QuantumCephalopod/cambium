@@ -25,13 +25,24 @@
   },
   "home": {
     "changed_scope": [
+      "z/zw/navigation-physiology.js",
+      "z/zw/navigation-physiology.test.cjs",
+      "z/zx/world-view.js",
+      "w/wy/locus-shader.js",
+      "w/wy/locus-shader.test.cjs",
+      "y/yx/zimmer/style.css",
+      "z/zz/display-safe-area.js",
+      "z/zz/display-safe-area.css",
+      "z/zz/display-safe-area.test.cjs",
+      "w/wz/membrane-grid.js",
+      "w/wz/membrane-grid.test.cjs",
       "RITUALS/display/RITUAL.md",
-      "RITUALS/navigation/RITUAL.md"
+      "_root/display-feed-repair-20261228.json"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Verified unique named base for display with shared field route."
+    "outcome": "Restore the Display feed return for the shared field and compass drift envelopes, embedded Zimmer magnification, measured header and corner compass. This correction supersedes both incomplete HOME carriers without changing the display implementation."
   },
-  "observed_at_utc": "2026-12-28T17:09:10.668183Z",
+  "observed_at_utc": "2026-12-28T21:32:53.790988Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -71,11 +82,11 @@
       }
     }
   },
-  "reflected_home_event": "display-named-base-20261228",
+  "reflected_home_event": "display-feed-repair-20261228",
   "rituals": [
     {
       "path": "RITUALS/display/RITUAL.md",
-      "sha256": "2dfd069b94054ee9f8ca6b0ba07857d30da2ee343e882e1f1368e81facf0d7e1"
+      "sha256": "553801f86f8f498f040829123f280d28ca96aa3b88d09cb42579234fae3c39c4"
     },
     {
       "path": "RITUALS/navigation/RITUAL.md",
@@ -90,10 +101,10 @@
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 173
+    "waste_direct_count": 176
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "HEAD"
+    "source_revision": "f24b05b8e56c070aa3f0ff4064de1ebefa9da787"
   }
 }
