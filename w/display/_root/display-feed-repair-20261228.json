@@ -1,0 +1,38 @@
+{
+  "kind": "HOME",
+  "event_id": "display-feed-repair-20261228",
+  "home_at_utc": "2026-12-28T20:50:26Z",
+  "organism": "organism:display",
+  "entrypoint": "RITUALS/display/RITUAL.md",
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+  "outcome": "Restore the Display feed return for the shared field and compass drift envelopes, embedded Zimmer magnification, measured header and corner compass. This correction supersedes both incomplete HOME carriers without changing the display implementation.",
+  "changed_scope": [
+    "z/zw/navigation-physiology.js",
+    "z/zw/navigation-physiology.test.cjs",
+    "z/zx/world-view.js",
+    "w/wy/locus-shader.js",
+    "w/wy/locus-shader.test.cjs",
+    "y/yx/zimmer/style.css",
+    "z/zz/display-safe-area.js",
+    "z/zz/display-safe-area.css",
+    "z/zz/display-safe-area.test.cjs",
+    "w/wz/membrane-grid.js",
+    "w/wz/membrane-grid.test.cjs",
+    "RITUALS/display/RITUAL.md",
+    "_root/display-feed-repair-20261228.json"
+  ],
+  "context": "Runs 691 and 692 stopped in y/feed.py before deployment. Both superseded records lacked changed_scope and context. This append-only return restores the canonical owner, entrypoint and combined scope. Renderer and browser verification limits remain as originally recorded.",
+  "supersedes": [
+    "_root/display-corner-compass-20261228.json",
+    "_root/display-philosophy-zimmer-20261228.json"
+  ],
+  "intake": "334ef1849500734df2b1b0ffa698212aaa5fac1c",
+  "source": "1dd5dcf67461d12565115552d50c994c27154088",
+  "witness": {
+    "runs": [
+      52379702745,
+      52381774166
+    ],
+    "scope": "Local feed replay with the two original HOME files and the corrective event, both per-merge and combined. No hosted deployment claim."
+  }
+}
