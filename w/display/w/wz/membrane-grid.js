@@ -53,12 +53,12 @@
       // height, not a viewport breakpoint or a fixed rank, earns refinement.
       while(statusHeight>0&&unit/2>=statusHeight&&unit/2>0&&Number.isSafeInteger(2**(depth+1))){unit/=2;depth++;scale*=2}
       rows=Math.min((seed.maxY-seed.minY+1)*scale,Math.ceil(withStatus/unit));
-      // If a real neighbouring reading field would lose its first line,
-      // refine the same span further until both actual bodies fit. The
-      // rendered device pixel is the carrier's finite resolution.
-      while(Number.isFinite(limit)&&seedTop+rows*unit>limit&&seedTop+withStatus<limit&&unit/2>=quantum&&Number.isSafeInteger(2**(depth+1))){
-        unit/=2;depth++;scale*=2;rows=Math.min((seed.maxY-seed.minY+1)*scale,Math.ceil(withStatus/unit));
-      }
+    }
+    // If a real neighbouring reading field would lose its first line,
+    // refine the same span further until both actual bodies fit. The
+    // rendered device pixel is the carrier's finite resolution.
+    while(Number.isFinite(limit)&&seedTop+rows*unit>limit&&seedTop+withStatus<limit&&unit/2>=quantum&&Number.isSafeInteger(2**(depth+1))){
+      unit/=2;depth++;scale*=2;rows=Math.min((seed.maxY-seed.minY+1)*scale,Math.ceil(withStatus/unit));
     }
     const cells=[],firstX=seed.minX*scale,lastX=(seed.maxX+1)*scale,firstY=seed.minY*scale;
     for(let y=firstY;y<firstY+rows;y++)for(let x=firstX;x<lastX;x++)cells.push(address(x,y,depth));

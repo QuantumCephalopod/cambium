@@ -149,3 +149,32 @@ state.releaseAxis('y');
 assert.deepEqual(state.angularVelocity(), {yaw:0,pitch:0});
 
 console.log(JSON.stringify({status:'pass',realized_only:true,semantic_place_is_locus:true,camera_focus_is_split_centroid:true,recursive_quotient_geometry:true,independent_axes:true,inspect_without_commit:true}, null, 2));
+
+// In the regular reference tetrahedron, dot(v,p) gives (4*weight-1)/3.
+// Every translated corner must stay inside, and a separating face must
+// exist for each pair, including a parent surrounded by four descendants.
+{
+  const tree=N.collectStructure({children:{}});
+  for(const paths of [['x','x','xw'],['w','ww','wx','wy','wz'],Array(17).fill('y')]){
+    const bodies=paths.map((path,i)=>({path,id:'test:'+i}));
+    const layout=N.bodyLayout(tree,bodies);
+    assert.deepEqual(layout,N.bodyLayout(tree,bodies.slice().reverse()));
+    const flights=bodies.map(({id,path})=>{
+      const p=layout.get(id);
+      return {p,path,d:N.bodyDrift(p,id)};
+    });
+    const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+    for(let ms=0;ms<360000;ms+=1777){
+      const extents=flights.map(({p,path,d})=>{
+        const c=N.bodyPosition(d,ms),parent=N.cellForPath(path);
+        return N.V0.map(v=>{
+          const x=dot(v,c),lo=x-p.k/3,hi=x+p.k;
+          assert(lo>dot(v,parent.center)-2**(-path.length)/3);
+          return {lo,hi};
+        });
+      });
+      extents.forEach((a,i)=>extents.slice(i+1).forEach(b=>
+        assert(a.some(({lo,hi},j)=>lo>b[j].hi||hi<b[j].lo),'disjoint moving envelopes')));
+    }
+  }
+}

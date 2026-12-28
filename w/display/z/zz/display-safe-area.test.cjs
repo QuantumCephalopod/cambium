@@ -160,5 +160,11 @@ console.log('same-refresh measured header/status placement and empty feedback pa
   global.innerHeight=599;delete global.devicePixelRatio;
   release();
   assert.equal(S.snapshot().insets.top,prior);
+  global.innerWidth=1918;global.innerHeight=895;
+  field.querySelector=()=>toolbar;
+  global.getComputedStyle=el=>({opacity:1,getPropertyValue:key=>el===field&&key==='--display-tight-header'?'1':''});
+  const compact=S.refresh().insets.top;
+  assert.ok(compact>=85.15625+8&&compact<=85.15625+47/4+8);
+  delete global.getComputedStyle;
   for(const name of ['document','innerWidth','innerHeight','SSSDisplayGlass','SSSDisplayMembraneGrid'])delete global[name];
 }

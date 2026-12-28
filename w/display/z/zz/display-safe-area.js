@@ -99,9 +99,13 @@
       const lent=readings.get(field)?.();
       const b=lent?.bounds||field.getBoundingClientRect(),portrait=mode==='portrait';
       if(portrait?(b.right<innerWidth-.5||b.width<1):(b.top>.5||b.height<1))continue;
-      const ink=lent?.ink||field.querySelector('h1,h2,button,span,b,small');if(!ink)continue;
+      const ink=lent?.ink||field.querySelector('h1:not([hidden]),h2:not([hidden]),button:not([hidden]),span:not([hidden]),b:not([hidden]),small:not([hidden])');if(!ink)continue;
       const r=ink.getBoundingClientRect(),extent=portrait?r.width:r.height;if(extent<=0)continue;
       const cs=!lent&&globalThis.getComputedStyle?getComputedStyle(field):null;
+      // A stage sharing the header edge may ask to keep the surplus
+      // below a quarter of the measured control row.
+      if(!portrait&&cs?.getPropertyValue?.('--display-tight-header').trim()==='1')
+        limit=Math.min(limit,status.bottom+clearance+extent/4);
       const padding=parseFloat(portrait?cs?.paddingLeft:cs?.paddingBottom)||0;
       const available=(portrait?innerWidth-b.left:b.bottom)-extent-padding-clearance;
       // A lent row flows with the safe edge. Allow the same optical inset
