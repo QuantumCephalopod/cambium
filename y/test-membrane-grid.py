@@ -125,6 +125,14 @@ try:
      assert abs(crystal['width']-crystal['height'])<1.1,(site,crystal)
      assert abs(horizontal['top']-crystal['bottom'])<1 and abs(horizontal['width']-crystal['width'])<1,(site,horizontal)
      assert abs(vertical['right']-crystal['left'])<1 and abs(vertical['height']-crystal['height'])<1,(site,vertical)
+     strip=measured['state']['top']
+     title=page.locator('#display-header').bounding_box()
+     if height>width:
+      assert abs(pocket['right']-width)<1 and abs(strip['bottom']-pocket['top'])<1,(site,strip,pocket)
+      assert title['y']+title['height']<=strip['bottom']+1,(site,title,strip)
+     else:
+      assert abs(pocket['top'])<1 and abs(pocket['right']-width)<1,(site,pocket)
+      assert abs(strip['right']-pocket['left'])<1 and title['x']+title['width']<=strip['right']+1,(site,title,strip,pocket)
      previous=measured['oldBack']
      for key,value in [('left',previous['x']*width),('top',previous['y']*height),('width',previous['w']*width),('height',previous['h']*height)]:
       assert abs(pocket[key]-value)<.5,(site,'compass did not take the original Back field',pocket,previous)

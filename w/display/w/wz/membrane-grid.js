@@ -54,10 +54,10 @@
       while(statusHeight>0&&unit/2>=statusHeight&&unit/2>0&&Number.isSafeInteger(2**(depth+1))){unit/=2;depth++;scale*=2}
       rows=Math.min((seed.maxY-seed.minY+1)*scale,Math.ceil(withStatus/unit));
     }
-    // If a real neighbouring reading field would lose its first line,
-    // refine the same span further until both actual bodies fit. The
-    // rendered device pixel is the carrier's finite resolution.
-    while(Number.isFinite(limit)&&seedTop+rows*unit>limit&&seedTop+withStatus<limit&&unit/2>=quantum&&Number.isSafeInteger(2**(depth+1))){
+    // Keep the idle rim within one eighth of the measured title row.
+    // Retain full feedback capacity when a live status is taller.
+    const edgeLimit=statusHeight>0?limit:Math.min(limit,need+need/8);
+    while(Number.isFinite(edgeLimit)&&seedTop+rows*unit>edgeLimit&&seedTop+withStatus<edgeLimit&&unit/2>=quantum&&Number.isSafeInteger(2**(depth+1))){
       unit/=2;depth++;scale*=2;rows=Math.min((seed.maxY-seed.minY+1)*scale,Math.ceil(withStatus/unit));
     }
     const cells=[],firstX=seed.minX*scale,lastX=(seed.maxX+1)*scale,firstY=seed.minY*scale;
@@ -95,16 +95,14 @@
     for(const name of ['pocket','help','trigger','legal'])if(!navBase.fields[name])throw new Error('missing navigator field '+name);
     const topSeed=UI.fieldInfo(base,'top').bounds;
     if(topSeed.x!==0||topSeed.y!==0||topSeed.w!==1)throw new Error('global top field must span the upper viewport');
-    let outer=base,inner=navBase,viewport=box(0,0,0,0),compassInfo=null,compassState=null,topKey='',triggerKey='',fit={top:true,trigger:true};
+    let bandState=base,outer=base,inner=navBase,viewport=box(0,0,0,0),compassInfo=null,compassState=null,topKey='',triggerKey='',fit={top:true,trigger:true};
     const mode=()=>UI.orientation(viewport.width,viewport.height);
     function ascentCells(compass){
-      // The compass lends its full cross-axis span. The top liquid and the
-      // compass bound the available return region in the same logical field;
-      // orientation turns that one relation together with everything else.
-      const top=UI.spanInfo(outer,outer.fields.top.cells),c=compass.bounds;
-      const depth=Math.max(top.depth,compass.depth),n=2**depth;
+      // The map occupies the corner down to the return row. Its
+      // physical extent is independent of header and status changes.
+      const c=compass.bounds,depth=compass.depth,n=2**depth;
       const x0=Math.round(c.x*n),x1=Math.round((c.x+c.w)*n);
-      const y0=Math.ceil((top.bounds.y+top.bounds.h)*n-1e-9),y1=Math.round(c.y*n);
+      const y0=0,y1=Math.round(c.y*n);
       if(x1<=x0||y1<=y0){
         // No free strip exists on this actual carrier; retain the authored
         // compact instrument rather than erasing its accessible return.
@@ -114,16 +112,39 @@
       for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)cells.push(address(x,y,depth));
       return cells;
     }
+    function dock(state,compass){
+      const ascent=ascentCells(compass),changes={compass:compass.cells,ascent};
+      const c=compass.bounds;
+      if(c.x>0&&c.y>0&&c.x+c.w===1){
+        // Clip the strip in address space before turning the whole grid.
+        const band=UI.spanInfo(state,state.fields.top.cells);
+        const depth=Math.max(band.depth,compass.depth),n=2**depth;
+        const cells=[];
+        for(let y=0;y<Math.round(band.bounds.h*n);y++)
+          for(let x=0;x<Math.round(c.x*n);x++)cells.push(address(x,y,depth));
+        changes.top=cells;
+      }
+      return realize(state,changes);
+    }
     function useCompass(state,field){
       if(!state||!field)return;
       const check=UI.spanInfo(state,field.cells);
       if(!check.ok)throw new Error('global compass has no realized field');
       if(compassState===state&&compassInfo?.cells.join(',')===check.cells.join(','))return;
       compassState=state;compassInfo=check;
-      outer=realize(outer,{compass:check.cells,ascent:ascentCells(check)});
+      outer=dock(bandState,check);
+    }
+    // Normalizing a fine strip per glass sample would rewalk every
+    // address. Cache logical bounds only, never screen coordinates.
+    let measuredOuter=null;
+    const bounds=new Map();
+    function logicalBounds(name){
+      if(measuredOuter!==outer){measuredOuter=outer;bounds.clear()}
+      if(!bounds.has(name))bounds.set(name,UI.spanInfo(outer,outer.fields[name].cells).bounds);
+      return bounds.get(name);
     }
     function authoredRect(name){
-      const own=UI.orientBounds(UI.fieldInfo(outer,name).bounds,mode());
+      const own=UI.orientBounds(logicalBounds(name),mode());
       return projection(own,viewport);
     }
     // The upper field carries the map. The lower field contains a bounded
@@ -164,15 +185,15 @@
       const limit=Number.isFinite(input.limit)?input.limit:Infinity,quantum=num(input.quantum)>0?num(input.quantum):Number.EPSILON;
       const key=[mode(),logicalHeight,num(h?.bottom),s&&num(s.height)>0?num(s.bottom):0,num(s?.height),num(input.inset),limit,quantum].join('|');
       if(key!==topKey){
-        outer=topBand(base,logicalHeight,num(h?.bottom),s&&num(s.height)>0?num(s.bottom):0,num(s?.height),num(input.inset),limit,quantum);
-        if(compassInfo)outer=realize(outer,{compass:compassInfo.cells,ascent:ascentCells(compassInfo)});
+        bandState=topBand(base,logicalHeight,num(h?.bottom),s&&num(s.height)>0?num(s.bottom):0,num(s?.height),num(input.inset),limit,quantum);
+        outer=compassInfo?dock(bandState,compassInfo):bandState;
         topKey=key;
       }
       const c=rect('ascent'),logicalCompass=rotated?{width:c.height,height:c.width}:c,
         logicalTrigger=rotated&&t?{width:t.height,height:t.width}:t,
         inputKey=[mode(),c.width,c.height,num(t?.width),num(t?.height)].join('|');
       if(inputKey!==triggerKey){inner=triggerState(navBase,logicalCompass,logicalTrigger,mode());triggerKey=inputKey}
-      const topBounds=UI.fieldInfo(outer,'top').bounds,trigger=nested('trigger');
+      const topBounds=logicalBounds('top'),trigger=nested('trigger');
       fit={top:Math.max(num(h?.bottom),s&&num(s.height)>0?num(s.bottom):0)+num(input.inset)<=(topBounds.y+topBounds.h)*logicalHeight,
         trigger:!t||(num(t.width)<=trigger.width&&num(t.height)<=trigger.height)};
       return snapshot();
@@ -188,7 +209,7 @@
       return {outer,inner,viewport:{...viewport},orientation:mode(),compassState,compassInfo,fit:{...fit},
         top:rect('top'),compass:rect('compass'),container:container(),ascent:rect('ascent'),pocket:nested('pocket'),help:nested('help'),trigger:nested('trigger'),legal:nested('legal')};
     }
-    return Object.freeze({useCompass,reconcile,rect,topCapacity,nested,relative,role,surfaceRect,snapshot});
+    return Object.freeze({useCompass,reconcile,rect,cornerSpan:()=>1-logicalBounds('top').w,topCapacity,nested,relative,role,surfaceRect,snapshot});
   }
   return Object.freeze({create,address,topBand,triggerState});
 });
