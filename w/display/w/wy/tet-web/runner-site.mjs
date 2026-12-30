@@ -380,7 +380,7 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
       await traces(files,null,g,text);
       if(!alive||g!==token)return;
       if(!tracks[side])throw Error('Aufnahme fehlt.');
-      chooseTrack(tracks[side],tick);listFiles();status('Wiedergabe · '+name);
+      chooseTrack(tracks[side],tick);listFiles();status('Wiedergabe · '+name+' · historisch; Start nutzt aktuelle Geburt auf 0');
     }catch(e){if(alive&&g===token)fail(e)}
   }
   async function openAtlas(){
@@ -409,7 +409,8 @@ export function mountRunner({mount,member,draft,onDraft,showField,compassHome}){
     for(const k of [...'wxyz']){const el=node('span',k);el.dataset.gene=k;letters.append(el)}$('viewport').append(letters);
     const returnAtlas=button('CMRL',openAtlas,'Zum T₄ mit allen 256 Pfaden');
     returnAtlas.id='returnAtlas';root.querySelector('header .brand').replaceWith(returnAtlas);
-    $('engine').textContent='WASM · afa01bd';$('path').title='Die TET-Laufzeit rechnet lokal im Browser';
+    $('engine').textContent='WASM';$('path').title='Die TET-Laufzeit rechnet lokal im Browser';
+    fetchChecked(member('VERSION.json'),options).then(r=>r.json()).then(v=>{if(alive){$('engine').textContent='WASM · '+String(v.source).slice(0,7);$('path').title='WASM '+v.version+' · '+v.sha256['tet.wasm']}}).catch(e=>{if(alive)$('path').title='WASM · Versionsdatei: '+e.message});
     $('coverTxt').textContent='Starten oder eine .tetra-Spur öffnen';
     // These desktop-only controls aren’t silently repurposed as different features.
     hide('openAnchors','spin','square','return','scope','impact','follow','auto','close','exitFocus','reveal','pairHUD','pairGap','target');

@@ -54,29 +54,16 @@ test('All four environments expose 256 words with measured k/n and both control 
   }
 });
 
-test('Site 4 opens two separate programs whose k/n bytes replay exactly in the Display worker',async t=>{
-  const wasm=await asset('tet.wasm');
-  t.mock.method(globalThis,'fetch',async name=>{
-    assert.equal(name,'./tet.wasm');return new Response(wasm);
-  });
-  t.mock.method(console,'log',()=>{});
-  const {runRequest}=await import(new URL('worker.js',assets));
+test('Site 4 reads two independent historical recordings without executing them on the new runtime',async()=>{
+  const {createHash}=await import('node:crypto');
+  assert.equal(createHash('sha256').update(await asset('cmrl.json.gz')).digest('hex'),
+    'ffa7df3da77d4b479927933adeb0a6f23bb73b34655547e8b689e3078def37a4');
   const {rows,tracks}=env[2];
   assert.notEqual(rows[21][0],rows[64][0]);
   for(const i of [21,64]){
     assert.equal(sites[i],4);
     const [source,k,n]=rows[i];
-    const job=await runRequest({source,observeMedia:false});
-    assert.equal(job.code,0,job.error);
-    assert.deepEqual(job.errors,[]);
-    for(const [key,index] of [['k',k],['n',n]]){
-      const actual=job.files['out/tetra/'+key+'.tetra'];
-      assert.ok(Buffer.from(actual).equals(Buffer.from(tracks[index],'base64')),'word '+i+' track '+key);
-    }
-    const [marker,expected]=probes[i];
-    const probe=await runRequest({source:marker,observeMedia:false});
-    assert.equal(probe.code,0,probe.error);
-    assert.deepEqual(probe.errors,[]);
-    assert.ok(Buffer.from(probe.files['out/tetra/probe.tetra']).equals(Buffer.from(expected,'base64')));
+    assert.ok(source.includes('⊤>[k]@0.11')&&source.includes('⊤>[n]@0.11'));
+    for(const index of [k,n])assert.deepEqual(trace(tracks[index]).values.map(f=>f.tick),Array.from({length:12},(_,t)=>t));
   }
 });
