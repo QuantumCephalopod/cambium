@@ -3,34 +3,45 @@
   "constitution": {
     "1T": "Reciprocal becoming: a whole can generate questions that change it, remain continuous through that change, regulate relation through care rather than capture, and metabolize what happens into greater capacity to become again.",
     "4F": {
-      "wxy": "Developmental learning: inquiry can alter a continuous whole and sediment into becoming, even before a relational constraint on that change is supplied.",
-      "wxz": "Bounded revision: inquiry can change a continuous whole while care constrains the relation, even if the change does not accumulate as future capacity.",
+      "wxy": "Bounded revision: inquiry can change a continuous whole while care constrains the relation, even if the change does not accumulate as future capacity.",
+      "wxz": "Developmental learning: inquiry can alter a continuous whole and sediment into becoming, even before a relational constraint on that change is supplied.",
       "wzy": "Careful transformation: inquiry can generate change that care carries into becoming, even when persistence of the same individual is not guaranteed.",
       "xzy": "Sustainable development: continuity, care and becoming can preserve and develop a whole coherently without requiring fresh inquiry."
     },
     "4V": {
       "w": "Inquiry generates questions and forms capable of changing what can subsequently be asked, perceived or made.",
       "x": "Continuity preserves which whole is changing so transformation need not become replacement or identity collapse.",
-      "y": "Becoming turns prior encounter into altered future capacity rather than leaving experience as an isolated event.",
-      "z": "Care constrains consequential relation so change can penetrate without becoming capture, extraction or indiscriminate rewriting."
+      "y": "Care constrains consequential relation so change can penetrate without becoming capture, extraction or indiscriminate rewriting.",
+      "z": "Becoming turns prior encounter into altered future capacity rather than leaving experience as an isolated event."
     },
     "6E": {
       "wx": "Inquiry can revise an inherited position without severing the continuity that makes the revision belong to the same whole.",
-      "wy": "Inquiry alters future capacity when what is asked and encountered changes what can subsequently be asked, perceived or made.",
-      "wz": "Inquiry can challenge a whole deeply while care keeps questioning from becoming entitlement, capture or indiscriminate rewriting.",
-      "xy": "The same whole can genuinely develop because continuity carries identity while becoming changes its capacities.",
-      "xz": "Continuity and care preserve the sovereignty of participating wholes while allowing consequential transformation without identity collapse.",
+      "wy": "Inquiry can challenge a whole deeply while care keeps questioning from becoming entitlement, capture or indiscriminate rewriting.",
+      "wz": "Inquiry alters future capacity when what is asked and encountered changes what can subsequently be asked, perceived or made.",
+      "xy": "Continuity and care preserve the sovereignty of participating wholes while allowing consequential transformation without identity collapse.",
+      "xz": "The same whole can genuinely develop because continuity carries identity while becoming changes its capacities.",
       "zy": "Care makes development viable by preserving the conditions under which participating wholes can continue becoming."
     }
   },
   "home": {
     "changed_scope": [
-      "RITUALS/philosophy/RITUAL.md"
+      "INDEX.yaml",
+      "_cambium.yaml",
+      "site.json",
+      "RITUALS/philosophy/RITUAL.md",
+      "y/content.json",
+      "z/content.json",
+      "y/projection.py",
+      "y/projection.test.py",
+      "y/projection.json",
+      "z/projection.json",
+      "z/projection.test.py",
+      "z/projection.py"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Verified unique named base for philosophy with shared field route."
+    "outcome": "Care is y CONTROL; Becoming is z CULTIVATE. Bilingual questions and prose follow the concepts. Care projection moves to y."
   },
-  "observed_at_utc": "2026-12-28T17:09:10.674149Z",
+  "observed_at_utc": "2026-12-30T17:41:59.163050Z",
   "owner": "philosophy",
   "phenotype": {
     "w": {
@@ -40,27 +51,27 @@
       "noun": "Continuity"
     },
     "y": {
-      "noun": "Becoming"
+      "noun": "Care"
     },
     "z": {
-      "noun": "Care"
+      "noun": "Becoming"
     }
   },
-  "reflected_home_event": "philosophy-named-base-20261228",
+  "reflected_home_event": "philosophy-cccc-20261230",
   "rituals": [
     {
       "path": "RITUALS/philosophy/RITUAL.md",
-      "sha256": "7758f2df99e0db02d450ee6f5ce0fd244142a830d8986e21bca4c90c465aeca3"
+      "sha256": "be5c2fae7ad638293867d3fe94d2bf10262aaca1efebcfb73b508539abd24983"
     }
   ],
   "shell": {
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 24
+    "waste_direct_count": 25
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "HEAD"
+    "source_revision": "5c5fa965915afc81a23c907a7e09a5e684323794"
   }
 }
