@@ -31,17 +31,17 @@ Display has differentiated into one complete local tetrahedral 4V:
 
 - `w · Embodiment` — local world, shader, background and manifestation;
 - `x · Continuity` — stable interlocutor identity, local-root/state/activity continuity and relocation;
-- `z · Orientation` — global address perception, navigator, camera, shared orientation and membrane movement;
-- `y · Population` — actual page-organisms physically admitted into global site-space.
+- `y · Orientation` — global address perception, navigator, camera, shared orientation and membrane movement;
+- `z · Population` — actual page-organisms physically admitted into global site-space.
 
-`INDEX.yaml` carries these four atomic nouns and `_cambium.yaml` closes their `4V/6E/4F/1T` relation. The `w/x/z/y` directories carry all active functional tissue. After differentiation the Display root contains only canonical shell/receptors/constitution plus those four child addresses; there is no shared fifth functional layer.
+`INDEX.yaml` carries these four atomic nouns and `_cambium.yaml` closes their `4V/6E/4F/1T` relation. The `w/x/y/z` directories carry all active functional tissue. After differentiation the Display root contains only canonical shell/receptors/constitution plus those four child addresses; there is no shared fifth functional layer.
 
 ## Embodiment's current finer anatomy
 
 `w · Embodiment` has differentiated within Display's existing address space:
 `ww · Material` generates bodily coverage and glyph tissue; `wx · Type` carries
-source-faithful letterforms, words, ink and the visible sign; `wz · Layout` governs
-containing surfaces and canonical UI geometry; `wy · Field` actualizes the shared
+source-faithful letterforms, words, ink and the visible sign; `wy · Layout` governs
+containing surfaces and canonical UI geometry; `wz · Field` actualizes the shared
 interactive local world and its context-owned resources. Display's `INDEX.yaml`
 and `w/_cambium.yaml` carry current phenotype and closure. No independent root is
 introduced. Companion witnesses follow their tissue; shared witness capabilities
@@ -49,11 +49,11 @@ retain one actual owner and explicit current dependencies.
 
 ## Orientation's current finer anatomy
 
-`z · Orientation` has differentiated within Display's existing address space:
-`zw · Frame` constructs realized address/cell/body geometry; `zx · Bearing`
-carries the shared oriented world and compass; `zz · Focus` governs perceptual
-and contact access; `zy · Passage` actualizes prepared membrane crossings.
-Display's `INDEX.yaml` and `z/_cambium.yaml` carry the current phenotype and
+`y · Orientation` has differentiated within Display's existing address space:
+`yw · Frame` constructs realized address/cell/body geometry; `yx · Bearing`
+carries the shared oriented world and compass; `yy · Focus` governs perceptual
+and contact access; `yz · Passage` actualizes prepared membrane crossings.
+Display's `INDEX.yaml` and `y/_cambium.yaml` carry the current phenotype and
 closure. These are Display descendants, not a new independently rooted organ.
 Existing public capability/asset identities remain stable while their source
 custody follows these realized loci. Companion witnesses travel with their
@@ -61,19 +61,19 @@ owning tissue; cross-child couplings remain explicit dependencies.
 
 ## Population is the site-space membrane
 
-Crossing Display `y` restarts the global site-holon address space:
+Crossing Display `z` restarts the global site-holon address space:
 
-`display:y ⟦ site-space:ε ⟧`
+`display:z ⟦ site-space:ε ⟧`
 
 Physical custody encodes global site address:
 
-- a site-holon directly under `w/display/y/` occupies site-space `ε / overview`;
-- a site-holon under `w/display/y/y<address>/` occupies site-space `<address>`;
-- thus `w/display/y/yy/crawlerbait/` means Crawlerbait at global site-space `y`;
-- thus `w/display/y/yw/papers/` means Papers at global site-space `w`;
+- a site-holon directly under `w/display/z/` occupies site-space `ε / overview`;
+- a site-holon under `w/display/z/z<address>/` occupies site-space `<address>`;
+- thus `w/display/z/zy/crawlerbait/` means Crawlerbait at global site-space `y`;
+- thus `w/display/z/zw/papers/` means Papers at global site-space `w`;
 - recursion continues by the same `{w,x,y,z}*` serialized-address law.
 
-The outer first `y` is Display Population custody, not part of the restarted site address.
+The outer first `z` is Display Population custody, not part of the restarted site address.
 
 No empty address directories are fabricated. Physical site-holon presence determines whether a global navigation target exists.
 
@@ -87,13 +87,13 @@ This includes build-time meaning: the optional body-relative build hook lets a s
 
 Current bodies (the tree is the authority; this list only orients re-entry):
 
-- `w/display/y/philosophy/` -> global `ε / overview` -> `organism:philosophy`;
-- `w/display/y/yy/crawlerbait/` -> global `y` -> `organism:crawlerbait`;
-- `w/display/y/yx/schattenseiten/` -> global `x` -> `organism:schattenseiten`;
-- `w/display/y/yw/papers/` -> global `w` -> `organism:papers`;
-- `w/display/y/yw/tet/` -> global `w` -> `organism:tet`;
-- `w/display/y/yz/datenschutz/` -> global `z` -> `organism:datenschutz`;
-- `w/display/y/yxz/impressum/` -> global `xz` -> `organism:impressum`. `xz` is a quotient midpoint with no semantic noun of its own; the address is given bare rather than inventing one.
+- `w/display/z/philosophy/` -> global `ε / overview` -> `organism:philosophy`;
+- `w/display/z/zy/crawlerbait/` -> global `y` -> `organism:crawlerbait`;
+- `w/display/z/zx/schattenseiten/` -> global `x` -> `organism:schattenseiten`;
+- `w/display/z/zw/papers/` -> global `w` -> `organism:papers`;
+- `w/display/z/zw/tet/` -> global `w` -> `organism:tet`;
+- `w/display/z/zz/datenschutz/` -> global `z` -> `organism:datenschutz`;
+- `w/display/z/zxz/impressum/` -> global `xz` -> `organism:impressum`. `xz` is a quotient midpoint with no semantic noun of its own; the address is given bare rather than inventing one.
 
 Philosophy retains its own independently rooted recursive organism anatomy inside its body. Papers remains independently rooted at `papers:ε` even while globally mounted at site-space `w`. Crawlerbait remains locally rooted at `crawlerbait:ε`; its machine-facing HTTP bait routes are local public apertures, not additional global site-space addresses.
 
@@ -220,7 +220,7 @@ Display realizes the shared Cambium distinction:
 - **semantic address** says what that whole currently means inside Display;
 - **custody** says where its current carrier lives in the repository.
 
-Consumers bind to stable identity/capability, never to the current semantic address or repository path. `y/build.py` reacquires current Display `INDEX.yaml`, traverses only realized Display loci, inspects direct occupants there, and derives a public dependency projection. Traversal does not recursively crawl arbitrary folders and does not cross site-holon/independent-organism membranes. Runtime hands each site renderer one neutral `dependency(identity, member)` resolver; site-local code never needs to know whether the foreign body currently lives at `w`, a later descendant, or another lawfully regrown Display locus.
+Consumers bind to stable identity/capability, never to the current semantic address or repository path. `z/build.py` reacquires current Display `INDEX.yaml`, traverses only realized Display loci, inspects direct occupants there, and derives a public dependency projection. Traversal does not recursively crawl arbitrary folders and does not cross site-holon/independent-organism membranes. Runtime hands each site renderer one neutral `dependency(identity, member)` resolver; site-local code never needs to know whether the foreign body currently lives at `w`, a later descendant, or another lawfully regrown Display locus.
 
 Current custody: the intact `@chenglou/pretext` 0.0.9 body inhabits `wx · Type` inside differentiated Embodiment. Its native `VERSION.json` remains the identity witness. The whole body follows its earned host locus without changing its interior or becoming a Display semantic vertex; derived dependency resolution preserves consumers across that custody change.
 
@@ -271,9 +271,9 @@ Display projects site-holon screen-space UI through one normalized recursive fou
 - an editor is only a projection/actuator of that state. It never becomes a second layout authority;
 - the runtime projects each site's **containing field** from its selected source-owned address onto the full site surface. Global HUD occupancy does not shift or shrink that carrier. Origin and border-box extent follow that address; source-owned ink, controls, continuation and material inhabit that field. Fields may overlap and a local integer `z` (default 0) orders their stacking. The binder also exposes its derived anchor as `--ui-field-x/y`. Reprojection preserves the declarations and identity while carrier coordinates and any explicitly selected upright span change;
 - this law governs **screen-space presentation placement**. World/body geometry remains in its native frame: tetrahedral canvases, chamber/body labels, mounted-site markers, beings and other geometry whose position is derived from organism/world coordinates are not reminted as UI-grid addresses;
-- global Display-owned cross-site membrane surfaces remain Display tissue rather than being assigned to an arbitrary site's local grid. Their own `sss.display.ui-grid.v2` carrier is `w/wz/membrane-grid.json`; the active site's declared compass field is lent as the navigator's containing frame, or the overview declaration when absent. Inside that frame `w/wz/navigator-grid.json` addresses the pocket, help, trigger and legal regions by the same recursive algebra. Current content may earn finer realized spans when necessary for fit, with no viewport breakpoint or fixed semantic rank; each optical boundary projects from that realized state.
+- global Display-owned cross-site membrane surfaces remain Display tissue rather than being assigned to an arbitrary site's local grid. Their own `sss.display.ui-grid.v2` carrier is `w/wy/membrane-grid.json`; the active site's declared compass field is lent as the navigator's containing frame, or the overview declaration when absent. Inside that frame `w/wy/navigator-grid.json` addresses the pocket, help, trigger and legal regions by the same recursive algebra. Current content may earn finer realized spans when necessary for fit, with no viewport breakpoint or fixed semantic rank; each optical boundary projects from that realized state.
 
-First witness: `w/wz/ui-grid.js` owns the pure address/state physiology (`sss.display.ui-grid.v2`), while `w/wz/ui-grid-lab.html` and the supplied direct-manipulation specimen are specimen-agnostic actuators/evidence. The lab is not a site-holon or semantic split. `site.json` v2 carries the site's own `ui_grid` member; the generic runtime hands renderers a neutral field binder and never names current specimens or their local field IDs.
+First witness: `w/wy/ui-grid.js` owns the pure address/state physiology (`sss.display.ui-grid.v2`), while `w/wy/ui-grid-lab.html` and the supplied direct-manipulation specimen are specimen-agnostic actuators/evidence. The lab is not a site-holon or semantic split. `site.json` v2 carries the site's own `ui_grid` member; the generic runtime hands renderers a neutral field binder and never names current specimens or their local field IDs.
 
 ### Acknowledged live circulation — delta recurs before snapshot
 
@@ -320,9 +320,9 @@ When active glass has a genuinely docked, attached and unlocked drop, that drop'
 
 ## Tree-derived public membrane
 
-`y/build.py` discovers Population anatomy and derives the public interlocutor registry, global mounts, page projections and identity-owned render/style assets from that tree.
+`z/build.py` discovers Population anatomy and derives the public interlocutor registry, global mounts, page projections and identity-owned render/style assets from that tree.
 
-`y/site-public.py` extends the same generated artifact with optional identity-owned `public/` bytes discovered inside site-holon bodies. It copies bytes generically, refuses path collisions/escapes/reserved namespaces, and never interprets route meaning or site identity. A site without such a surface remains unaffected.
+`z/site-public.py` extends the same generated artifact with optional identity-owned `public/` bytes discovered inside site-holon bodies. It copies bytes generically, refuses path collisions/escapes/reserved namespaces, and never interprets route meaning or site identity. A site without such a surface remains unaffected.
 
 A separately authored mount table is not semantic authority. Central Display runtime must not name Philosophy, Papers, Crawlerbait, or future sites. Adding a lawful new site-holon is a Population mutation, not a central runtime feature edit.
 
