@@ -45,11 +45,11 @@ jobs:
         id: publication
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 y/pages-actuation.py
+        run: python3 z/pages-actuation.py
 
       - name: Witness feed projector compatibility
         if: steps.publication.outputs.publish == 'true'
-        run: python3 y/feed.py --before HEAD --after HEAD
+        run: python3 z/feed.py --before HEAD --after HEAD
 
       - name: Project derived repository surfaces
         if: steps.publication.outputs.publish == 'true' && github.event_name == 'push' && github.ref_name == 'main'
@@ -71,8 +71,8 @@ jobs:
               fi
             fi
             git reset --hard "${LIVE_SHA}"
-            python3 y/feed.py --before "${HOME_BEFORE}" --after "${LIVE_SHA}"
-            python3 y/readme.py
+            python3 z/feed.py --before "${HOME_BEFORE}" --after "${LIVE_SHA}"
+            python3 z/readme.py
             if [ -z "$(git status --porcelain -- README.md '_feed/current.json' ':(glob)**/_feed/current.json')" ]; then
               echo "all derived repository surfaces already current"; projected=1; break
             fi
@@ -87,27 +87,27 @@ jobs:
 
       - name: Witness repository projection
         if: steps.publication.outputs.publish == 'true' && github.ref_name == 'main'
-        run: python3 y/readme.py --check
+        run: python3 z/readme.py --check
 
       - name: Build persistent Display membrane + site public surfaces
         if: steps.publication.outputs.publish == 'true'
-        run: python3 y/site-public.py --artifact _site
+        run: python3 z/site-public.py --artifact _site
 
       - name: Witness tree-addressed Display organism
         if: steps.publication.outputs.publish == 'true'
-        run: python3 y/check.py --artifact _site
+        run: python3 z/check.py --artifact _site
 
       - name: Witness address algebra
         if: steps.publication.outputs.publish == 'true'
-        run: SITE_DIR=_site node y/test-address.cjs
+        run: SITE_DIR=_site node z/test-address.cjs
 
       - name: Witness tetrahedral closure
         if: steps.publication.outputs.publish == 'true'
-        run: node w/display/z/zy/site-fold.test.cjs
+        run: node w/display/y/yz/site-fold.test.cjs
 
       - name: Verify membrane bytes
         if: steps.publication.outputs.publish == 'true'
-        run: python3 y/site-public.py --artifact _site --check
+        run: python3 z/site-public.py --artifact _site --check
 
       - name: Prepare bounded layout browser witness
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && (startsWith(github.ref_name, 'staging/bounded-ui-grid-') || startsWith(github.ref_name, 'staging/long-axis-display-') || startsWith(github.ref_name, 'staging/spritesheet-mono-v4-') || startsWith(github.ref_name, 'staging/navigation-encounters-') || startsWith(github.ref_name, 'staging/mobile-display-'))
@@ -117,34 +117,34 @@ jobs:
 
       - name: Witness language and site names
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/bounded-ui-grid-digestion-')
-        run: python3 y/test-language-browser.py --artifact _site --out _layout-witness/language
+        run: python3 z/test-language-browser.py --artifact _site --out _layout-witness/language
 
       - name: Witness Papers shared drop encounters
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/bounded-ui-grid-digestion-')
-        run: python3 y/test-papers-encounter.py --artifact _site --out _layout-witness/papers-encounter
+        run: python3 z/test-papers-encounter.py --artifact _site --out _layout-witness/papers-encounter
 
       - name: Witness actual bounded browser layout
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/bounded-ui-grid-')
-        run: python3 y/test-bounded-layout.py --artifact _site --out _layout-witness
+        run: python3 z/test-bounded-layout.py --artifact _site --out _layout-witness
 
       - name: Witness shared interface fields and navigator controls
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/bounded-ui-grid-')
-        run: python3 y/test-membrane-grid.py --artifact _site --out _layout-witness/membrane
+        run: python3 z/test-membrane-grid.py --artifact _site --out _layout-witness/membrane
 
       - name: Witness first-entry loading and cancellation
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/bounded-ui-grid-')
-        run: python3 y/test-first-entry.py --artifact _site --out _layout-witness/first-entry
+        run: python3 z/test-first-entry.py --artifact _site --out _layout-witness/first-entry
 
       - name: Witness shared observation and optical returns
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/bounded-ui-grid-optics-')
-        run: python3 y/test-display-optics-browser.py --artifact _site --out _layout-witness/optical
+        run: python3 z/test-display-optics-browser.py --artifact _site --out _layout-witness/optical
 
       - name: Witness long-axis layout and controls
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/long-axis-display-')
         run: |
-          python3 y/test-long-axis-browser.py --artifact _site --out _orientation-witness/long-axis
-          python3 y/test-membrane-grid.py --artifact _site --out _orientation-witness/membrane
-          python3 y/test-bounded-layout.py --artifact _site --out _orientation-witness/bounded --canvas2d
+          python3 z/test-long-axis-browser.py --artifact _site --out _orientation-witness/long-axis
+          python3 z/test-membrane-grid.py --artifact _site --out _orientation-witness/membrane
+          python3 z/test-bounded-layout.py --artifact _site --out _orientation-witness/bounded --canvas2d
 
       - name: Retain long-axis browser witness
         if: always() && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/long-axis-display-')
@@ -157,13 +157,13 @@ jobs:
       - name: Witness mobile reading and shared layout
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/mobile-display-')
         run: |
-          python3 y/test-mobile-reading-browser.py --artifact _site --out _mobile-witness/reading
-          python3 y/test-long-axis-browser.py --artifact _site --out _mobile-witness/orientation
-          python3 y/test-membrane-grid.py --artifact _site --out _mobile-witness/membrane
-          python3 y/test-bounded-layout.py --artifact _site --out _mobile-witness/bounded --canvas2d
-          python3 y/test-mobile-docked-glass-browser.py --artifact _site --out _mobile-witness/docked-glass
-          python3 y/test-navigation-contact.py --artifact _site --out _mobile-witness/contact-canvas --backend canvas2d
-          python3 y/test-navigation-contact.py --artifact _site --out _mobile-witness/contact-webgl --backend webgl
+          python3 z/test-mobile-reading-browser.py --artifact _site --out _mobile-witness/reading
+          python3 z/test-long-axis-browser.py --artifact _site --out _mobile-witness/orientation
+          python3 z/test-membrane-grid.py --artifact _site --out _mobile-witness/membrane
+          python3 z/test-bounded-layout.py --artifact _site --out _mobile-witness/bounded --canvas2d
+          python3 z/test-mobile-docked-glass-browser.py --artifact _site --out _mobile-witness/docked-glass
+          python3 z/test-navigation-contact.py --artifact _site --out _mobile-witness/contact-canvas --backend canvas2d
+          python3 z/test-navigation-contact.py --artifact _site --out _mobile-witness/contact-webgl --backend webgl
 
       - name: Retain mobile browser witness
         if: always() && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/mobile-display-')
@@ -176,8 +176,8 @@ jobs:
       - name: Witness navigation contact and shared controls
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/navigation-encounters-')
         run: |
-          python3 y/test-navigation-contact.py --artifact _site --out _navigation-witness/contact
-          python3 y/test-membrane-grid.py --artifact _site --out _navigation-witness/membrane
+          python3 z/test-navigation-contact.py --artifact _site --out _navigation-witness/contact
+          python3 z/test-membrane-grid.py --artifact _site --out _navigation-witness/membrane
 
       - name: Retain navigation contact witness
         if: always() && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/navigation-encounters-')
@@ -194,10 +194,10 @@ jobs:
       - name: Witness SpriteSheet v4 in the built membrane
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/spritesheet-mono-v4-')
         run: |
-          python3 y/test-spritesheet-v4-source.py --sprite w/display/_waste/SOURCE__SpriteSheet-Mono-v4-sprite__20261108.png --package w/display/_waste/SOURCE__SpriteSheet-Mono-v4-package__20261108.zip
-          python3 y/test-spritesheet-v4-browser.py --artifact _site --out _font-witness/glyphs
-          python3 y/test-long-axis-browser.py --artifact _site --out _font-witness/orientation
-          python3 y/test-membrane-grid.py --artifact _site --out _font-witness/membrane
+          python3 z/test-spritesheet-v4-source.py --sprite w/display/_waste/SOURCE__SpriteSheet-Mono-v4-sprite__20261108.png --package w/display/_waste/SOURCE__SpriteSheet-Mono-v4-package__20261108.zip
+          python3 z/test-spritesheet-v4-browser.py --artifact _site --out _font-witness/glyphs
+          python3 z/test-long-axis-browser.py --artifact _site --out _font-witness/orientation
+          python3 z/test-membrane-grid.py --artifact _site --out _font-witness/membrane
 
       - name: Retain SpriteSheet v4 browser witness
         if: always() && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/spritesheet-mono-v4-')
@@ -226,19 +226,19 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /tmp/sss-legal-browser/node_modules/playwright
         run: |
-          node w/display/y/yxz/impressum/y/orthogonal.browser.cjs _site _legal-witness/canvas
-          node w/display/y/yz/datenschutz/y/orthogonal.browser.cjs _site _legal-witness/canvas
-          node w/display/y/yxz/impressum/y/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
-          node w/display/y/yz/datenschutz/y/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
+          node w/display/z/zxz/impressum/z/orthogonal.browser.cjs _site _legal-witness/canvas
+          node w/display/z/zz/datenschutz/z/orthogonal.browser.cjs _site _legal-witness/canvas
+          node w/display/z/zxz/impressum/z/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
+          node w/display/z/zz/datenschutz/z/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
 
       - name: Witness legal compass inheritance and actual controls
         if: steps.publication.outputs.publish == 'true' && github.repository == 'QuantumCephalopod/cambium' && startsWith(github.ref_name, 'staging/legal-compass-inheritance-')
         env:
           PLAYWRIGHT_MODULE: /tmp/sss-legal-browser/node_modules/playwright
         run: |
-          node w/display/y/yxz/impressum/y/compass.browser.cjs _site _legal-witness/compass
-          node w/display/y/yz/datenschutz/y/compass.browser.cjs _site _legal-witness/compass
-          node w/display/y/yz/datenschutz/y/compass.browser.cjs _site _legal-witness/compass-webgl --webgl
+          node w/display/z/zxz/impressum/z/compass.browser.cjs _site _legal-witness/compass
+          node w/display/z/zz/datenschutz/z/compass.browser.cjs _site _legal-witness/compass
+          node w/display/z/zz/datenschutz/z/compass.browser.cjs _site _legal-witness/compass-webgl --webgl
 
       - name: Retain authored body screenshots
         if: always() && github.repository == 'QuantumCephalopod/cambium' && (startsWith(github.ref_name, 'staging/legal-orthogonal-text-') || startsWith(github.ref_name, 'staging/legal-compass-inheritance-'))

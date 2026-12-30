@@ -25,23 +25,23 @@ A site-holon is an autonomous interlocutor body encountered through Display Popu
 
 ## Physical body and global placement
 
-Display `y` is the membrane into site-space:
+Display `z` is the membrane into site-space:
 
-`display:y ⟦ site-space:ε ⟧`
+`display:z ⟦ site-space:ε ⟧`
 
-A site-holon body directly under `w/display/y/` occupies site-space overview. A body inside physical folder `w/display/y/y<address>/` occupies semantic site-space `<address>`.
+A site-holon body directly under `w/display/z/` occupies site-space overview. A body inside physical folder `w/display/z/z<address>/` occupies semantic site-space `<address>`.
 
 Current first bodies:
 
-- `w/display/y/philosophy/` -> `organism:philosophy @ ε`;
-- `w/display/y/yy/crawlerbait/` -> `organism:crawlerbait @ y`;
-- `w/display/y/yx/schattenseiten/` -> `organism:schattenseiten @ x`;
-- `w/display/y/yw/papers/` -> `organism:papers @ w`;
-- `w/display/y/yw/tet/` -> `organism:tet @ w`;
-- `w/display/y/yz/datenschutz/` -> `organism:datenschutz @ z`;
-- `w/display/y/yxz/impressum/` -> `organism:impressum @ xz`.
+- `w/display/z/philosophy/` -> `organism:philosophy @ ε`;
+- `w/display/z/zy/crawlerbait/` -> `organism:crawlerbait @ y`;
+- `w/display/z/zx/schattenseiten/` -> `organism:schattenseiten @ x`;
+- `w/display/z/zw/papers/` -> `organism:papers @ w`;
+- `w/display/z/zw/tet/` -> `organism:tet @ w`;
+- `w/display/z/zz/datenschutz/` -> `organism:datenschutz @ z`;
+- `w/display/z/zxz/impressum/` -> `organism:impressum @ xz`.
 
-The outer first `y` belongs to Display Population and is stripped at the membrane.
+The outer first `z` belongs to Display Population and is stripped at the membrane.
 
 ## Body contract
 
@@ -61,11 +61,11 @@ The module exposes `validate(data, body, common)` and may expose `derive(body, c
 
 An owner with earned CCCC anatomy may invoke `validate_anatomy(body)` through its declared witness. The predicate follows only that owner's INDEX genealogy, checking realized children, local constitutions and the absence of extra functional tissue at differentiated inner loci. Independent roots and foreign occupants remain opaque; source-specific root apertures remain locally governed. Formal structural acceptance does not establish semantic rank necessity, and an owner without internal CCCC anatomy gains no placeholder vertices or implicit opt-in.
 
-If declared, the separate witness member exposes `witness(body, common, operations)`, with a read-only mapping of the owner's available `validate`/`derive` functions. `y/check.py` invokes these positive/refusal witnesses generically. Their source-specific counterexamples remain in the body. An owner predicate alone does not replace independent evidence. The witness may additionally run owner-local full-source continuity checks and existing independent local suites. These need not be repeated by each ordinary projection discovery. Any evidence that consumes the enclosing artifact or an external shared capability retains its actual integration owner; the common hook does not pretend that dependency became local.
+If declared, the separate witness member exposes `witness(body, common, operations)`, with a read-only mapping of the owner's available `validate`/`derive` functions. `z/check.py` invokes these positive/refusal witnesses generically. Their source-specific counterexamples remain in the body. An owner predicate alone does not replace independent evidence. The witness may additionally run owner-local full-source continuity checks and existing independent local suites. These need not be repeated by each ordinary projection discovery. Any evidence that consumes the enclosing artifact or an external shared capability retains its actual integration owner; the common hook does not pretend that dependency became local.
 
 The same declared witness may optionally expose `integration(body, capabilities)`. The enclosing checker invokes it separately after artifact verification, lending a read-only mapping of the actual artifact/public files and neutral shared-resource paths. An absent integration hook adds no obligation; a declared non-callable hook is refused. Source predicates stay in `witness`; consuming a host artifact, geometry module or GLES replay remains explicit integration evidence. These callbacks resolve local members from the discovered body and its manifest, never a fixed mount or carrier name. The complete checker compares the registry, assets and previews with the admitted population rather than a specimen roster; whole-body relocation and addition of an unrelated admitted owner must preserve acceptance.
 
-Normal discovery/publication only validates. Explicit `python3 y/build.py --derive-site-projection IDENTITY` locates the current body by stable identity, derives and validates its candidate, then writes only the declared projection. This can repair a missing, malformed or stale projection; a refused candidate preserves old bytes. An owner without `derive` cannot be regenerated through this hook. The legacy `--derive-root-projection` selects whichever owner currently occupies overview, without naming a source body. Neither operation changes mount identity or invents content.
+Normal discovery/publication only validates. Explicit `python3 z/build.py --derive-site-projection IDENTITY` locates the current body by stable identity, derives and validates its candidate, then writes only the declared projection. This can repair a missing, malformed or stale projection; a refused candidate preserves old bytes. An owner without `derive` cannot be regenerated through this hook. The legacy `--derive-root-projection` selects whichever owner currently occupies overview, without naming a source body. Neither operation changes mount identity or invents content.
 
 The hook is trusted repository build code, not a sandbox for untrusted execution. Source-only Python members and witness files are not admitted to the runtime registry or public artifact. Common publication path/privacy/collision checks remain enclosing-host obligations. A whole-body move must preserve acceptance, independent evidence and explicit derivation with zero internal edits.
 
@@ -185,7 +185,7 @@ Moving the entire body between lawful Population address folders must preserve e
 
 Killer witness:
 
-`display/y/yw/papers/ -> display/y/yz/papers/`
+`display/z/zw/papers/ -> display/z/zz/papers/`
 
 must change Papers global site address `w -> z` on rebuild with zero Papers-internal edits.
 

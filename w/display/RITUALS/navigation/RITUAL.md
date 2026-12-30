@@ -47,7 +47,7 @@ Camera follow, magnification and compass orientation change what is visible. Sem
 
 ## Generation-local lookup of realized addresses
 
-`z/zw/navigation-physiology.js` owns the common realized structure and exact raw-address lookup. Each `collectStructure` call derives its own private address→record index together with the existing public `leaves`/`addresses` arrays. `addressRecord` returns the same actual record, or null for a missing address; a lookup does not realize potential descendants. Raw paths remain distinct even when their quotient locus or point coincides.
+`y/yw/navigation-physiology.js` owns the common realized structure and exact raw-address lookup. Each `collectStructure` call derives its own private address→record index together with the existing public `leaves`/`addresses` arrays. `addressRecord` returns the same actual record, or null for a missing address; a lookup does not realize potential descendants. Raw paths remain distinct even when their quotient locus or point coincides.
 
 The index belongs only to that collected projection generation. Changes to authored projection state, including reuse of the same source object, require a new collection. Earlier collected generations keep their own records. A private weak association releases the index with its structure; it is not a persistent identity/address registry or organism truth. It adds no depth limit or synthetic anatomy. Uncollected legacy carriers retain their original first-match array behavior and are not cached as owned generations.
 
@@ -57,20 +57,20 @@ Collection is iterative in the same depth-first gene order. A resolved spine the
 
 ## Population-derived target set
 
-Display `y / Population` is the membrane into site-space:
+Display `z / Population` is the membrane into site-space:
 
-`display:y ⟦ site-space:ε ⟧`
+`display:z ⟦ site-space:ε ⟧`
 
-The global minimap target set is derived from physical site-holon bodies discovered under `w/display/y/`. No page-organism body at an address means no global target there.
+The global minimap target set is derived from physical site-holon bodies discovered under `w/display/z/`. No page-organism body at an address means no global target there.
 
 Current physical/semantic relation:
 
-- `w/display/y/philosophy/` -> site-space `ε` -> **PHILOSOPHY**;
-- `w/display/y/yy/crawlerbait/` -> site-space `y` -> **CRAWLERBAIT**;
-- `w/display/y/yx/schattenseiten/` -> site-space `x` -> **SCHATTENSEITEN**;
-- `w/display/y/yw/papers/` -> site-space `w` -> **PAPERS**;
-- `w/display/y/yz/datenschutz/` -> site-space `z` -> **DATENSCHUTZ**;
-- `w/display/y/yxz/impressum/` -> site-space `xz` (quotient midpoint, no noun) -> **IMPRESSUM**.
+- `w/display/z/philosophy/` -> site-space `ε` -> **PHILOSOPHY**;
+- `w/display/z/zy/crawlerbait/` -> site-space `y` -> **CRAWLERBAIT**;
+- `w/display/z/zx/schattenseiten/` -> site-space `x` -> **SCHATTENSEITEN**;
+- `w/display/z/zw/papers/` -> site-space `w` -> **PAPERS**;
+- `w/display/z/zz/datenschutz/` -> site-space `z` -> **DATENSCHUTZ**;
+- `w/display/z/zxz/impressum/` -> site-space `xz` (quotient midpoint, no noun) -> **IMPRESSUM**.
 
 The navigator labels targets by stable site identity/title, not by generic Philosophy vertex names.
 
@@ -179,7 +179,7 @@ In portrait, the common upper field becomes the right-edge liquid. The upright b
 - every occupied HUD surface (`data-display-occupancy`) is glass: the field behind it is refracted inside its rounded rectangle by one post pass in the field renderer; `data-display-glass="off"` opts a surface out, `"on"` opts one in; under `prefers-reduced-transparency` there is no glass;
 - the bend is pure displacement (no light point by default): a complex turn off the rim normal, dispersion that grows with the bend, and a magnified interior; the soft shadow and the rim are printed as a 45 degree halftone, never as a gradient, so dots carry what hard edges would pixelate;
 - one circular glass drop is stored as overfill on an eligible HUD edge; eligible reservoirs share its declared glass kind and layer. Any exposed edge can lend the drop, including the top HUD and compass. Its short curved capillary contact pinches off with separation; a nearby cursor never moves its centre: only its flesh deforms with reciprocal area-preserving axes. Once released without a soft-lock, the larger free drop is drawn toward the nearest live compatible reservoir boundary, even from beyond contact reach. It joins the liquid only when actual surfaces meet through short capillary contact, then returns into storage over seconds. Holding and owner-held locks take priority, reduced motion settles the return directly, and absence of compatible liquid leaves free glass. Its deformed footprint and docking equilibrium stay inside the screen;
-- the drop is a pure-physics module (`z/zz/display-lens.js`). It never blocks the pointer: hover passes through it and a direct click on it is replayed to whatever lies beneath; pressing on the drop and pulling takes it at once, or pulls it from a reservoir edge. The drop magnifies what it covers by 13%, the HUD glass keeps its own gentler bend. Only its owning pointer can move or release it; cancellation, capture loss, blur and glass removal end the grab. It is shown in single encounters and draws glass over the existing field;
+- the drop is a pure-physics module (`y/yy/display-lens.js`). It never blocks the pointer: hover passes through it and a direct click on it is replayed to whatever lies beneath; pressing on the drop and pulling takes it at once, or pulls it from a reservoir edge. The drop magnifies what it covers by 13%, the HUD glass keeps its own gentler bend. Only its owning pointer can move or release it; cancellation, capture loss, blur and glass removal end the grab. It is shown in single encounters and draws glass over the existing field;
 - occupied top HUD surfaces may declare a bounded `data-display-glass-overfill` below their controls, with a curved free edge; safe-area witnesses include that visible overfill;
 - actual field-label ink is derived from DOM text and computed styles into the scene before refraction (`w/wx/display-label-ink.js`). DOM text remains the semantic and hit-target source. Its duplicate pixels are suppressed only after a successful GPU draw and restored for disabled glass, fallback and disposal.
 

@@ -3,46 +3,41 @@
   "constitution": {
     "1T": "Display is a persistent oriented membrane in which a population of autonomous embodied interlocutors is physically addressed, globally navigable, and continuous through relocation; the repository anatomy itself determines which encounters exist while each holon remains locally itself.",
     "4F": {
-      "wxy": "Relocatable bodies: autonomous embodied holons can be added, moved or differentiated through the population while retaining identity and local tissue.",
-      "wxz": "Persistent embodiment: the same interlocutor can remain materially itself while orientation and navigation alter its framing or host placement.",
+      "wxy": "Persistent embodiment: the same interlocutor can remain materially itself while orientation and navigation alter its framing or host placement.",
+      "wxz": "Relocatable bodies: autonomous embodied holons can be added, moved or differentiated through the population while retaining identity and local tissue.",
       "wzy": "Navigable manifestation: physically admitted holons become visible encounter worlds whose embodiment is reached through the global orientation membrane.",
       "xzy": "Stable address ecology: site population may grow, split and remount while continuity and orientation preserve lawful global addressing and encounter identity."
     },
     "4V": {
       "w": "Embodiment gives each interlocutor a material local world: shader, background, manifestation and perceptual body.",
       "x": "Continuity preserves stable interlocutor identity, local root, state and activity relation across remounting, rebuilds and encounter changes.",
-      "y": "Population admits actual page-organisms into the global site-space so physically present holons become addressable encounters.",
-      "z": "Orientation governs global address perception, navigation, camera framing, membrane transition and shared rotational state."
+      "y": "Orientation governs global address perception, navigation, camera framing, membrane transition and shared rotational state.",
+      "z": "Population admits actual page-organisms into the global site-space so physically present holons become addressable encounters."
     },
     "6E": {
       "wx": "Embodiment remains attributable to the same interlocutor across change because continuity binds material manifestation to stable identity rather than host address.",
-      "wy": "Population becomes perceptible because admitted page-organisms arrive as embodied holons rather than abstract address records.",
-      "wz": "Embodied local worlds can rotate, frame and transition coherently because orientation acts on presentation without replacing local manifestation.",
-      "xy": "The site population can differentiate and be redistributed through recursive addresses without identity collapse because continuity survives relocation.",
-      "xz": "Navigation and remounting can change where and how an interlocutor is encountered while continuity preserves which whole is moving through that oriented field.",
+      "wy": "Embodied local worlds can rotate, frame and transition coherently because orientation acts on presentation without replacing local manifestation.",
+      "wz": "Population becomes perceptible because admitted page-organisms arrive as embodied holons rather than abstract address records.",
+      "xy": "Navigation and remounting can change where and how an interlocutor is encountered while continuity preserves which whole is moving through that oriented field.",
+      "xz": "The site population can differentiate and be redistributed through recursive addresses without identity collapse because continuity survives relocation.",
       "zy": "Population becomes globally navigable because orientation resolves physically present holons into address/locus targets and encounter transitions."
     }
   },
   "home": {
     "changed_scope": [
-      "z/zw/navigation-physiology.js",
-      "z/zw/navigation-physiology.test.cjs",
-      "z/zx/world-view.js",
-      "w/wy/locus-shader.js",
-      "w/wy/locus-shader.test.cjs",
-      "y/yx/zimmer/style.css",
-      "z/zz/display-safe-area.js",
-      "z/zz/display-safe-area.css",
-      "z/zz/display-safe-area.test.cjs",
-      "w/wz/membrane-grid.js",
-      "w/wz/membrane-grid.test.cjs",
-      "RITUALS/display/RITUAL.md",
-      "_root/display-feed-repair-20261228.json"
+      "INDEX.yaml",
+      "_cambium.yaml",
+      "w/_cambium.yaml",
+      "y/",
+      "z/",
+      "w/wy/",
+      "w/wz/",
+      "RITUALS/"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Restore the Display feed return for the shared field and compass drift envelopes, embedded Zimmer magnification, measured header and corner compass. This correction supersedes both incomplete HOME carriers without changing the display implementation."
+    "outcome": "Orientation is y (Frame yw, Bearing yx, Focus yy, Passage yz); Population is z; Layout is wy; Field is wz. Site addresses and public routes unchanged."
   },
-  "observed_at_utc": "2026-12-28T21:32:53.790988Z",
+  "observed_at_utc": "2026-12-30T20:10:45.180557Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -54,19 +49,16 @@
         "noun": "Type"
       },
       "y": {
-        "noun": "Field"
+        "noun": "Layout"
       },
       "z": {
-        "noun": "Layout"
+        "noun": "Field"
       }
     },
     "x": {
       "noun": "Continuity"
     },
     "y": {
-      "noun": "Population"
-    },
-    "z": {
       "noun": "Orientation",
       "w": {
         "noun": "Frame"
@@ -75,26 +67,29 @@
         "noun": "Bearing"
       },
       "y": {
-        "noun": "Passage"
+        "noun": "Focus"
       },
       "z": {
-        "noun": "Focus"
+        "noun": "Passage"
       }
+    },
+    "z": {
+      "noun": "Population"
     }
   },
-  "reflected_home_event": "display-feed-repair-20261228",
+  "reflected_home_event": "display-cccc-placement-20261230",
   "rituals": [
     {
       "path": "RITUALS/display/RITUAL.md",
-      "sha256": "553801f86f8f498f040829123f280d28ca96aa3b88d09cb42579234fae3c39c4"
+      "sha256": "071a91d39da6a773f7e6acc811b7b1fc8b14d6e22df29ba6fee46a46cf4e0043"
     },
     {
       "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "1cba01ad0a9f393ee4daf46e0fa630b383fc53a893eee6b2a16dd41a567b571f"
+      "sha256": "97cd35e897604825d58ef3a0a903417943c595c795072c27b3c740db60312371"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
-      "sha256": "16a2628040c204ee76c71863c64a1827a7f9b5eacba55b886ad83319c4c0adbe"
+      "sha256": "412bd6d78b1f1658c3ff9c2cac5cd364bba9ee5024a74bdcd001b25970edb115"
     }
   ],
   "shell": {
@@ -105,6 +100,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "f24b05b8e56c070aa3f0ff4064de1ebefa9da787"
+    "source_revision": "f14c0d971cfa4aa94356762d861f49b116ddfb64"
   }
 }

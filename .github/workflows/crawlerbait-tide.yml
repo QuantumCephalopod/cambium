@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'w/display/y/yy/crawlerbait/y/capture.py'
-      - 'w/display/y/yy/crawlerbait/y/path_membrane.py'
-      - 'w/display/y/yy/crawlerbait/y/migrate_owned_path_membrane.py'
-      - 'w/display/y/yy/crawlerbait/y/migrate_privacy.py'
-      - 'w/display/y/yy/crawlerbait/y/tide.py'
-      - 'w/display/y/yy/crawlerbait/y/replay.py'
-      - 'w/display/y/yy/crawlerbait/x/captures/manifest.json'
-      - 'w/display/y/yy/crawlerbait/z/policy.json'
-      - 'y/check.py'
+      - 'w/display/z/zy/crawlerbait/z/capture.py'
+      - 'w/display/z/zy/crawlerbait/z/path_membrane.py'
+      - 'w/display/z/zy/crawlerbait/z/migrate_owned_path_membrane.py'
+      - 'w/display/z/zy/crawlerbait/z/migrate_privacy.py'
+      - 'w/display/z/zy/crawlerbait/z/tide.py'
+      - 'w/display/z/zy/crawlerbait/z/replay.py'
+      - 'w/display/z/zy/crawlerbait/x/captures/manifest.json'
+      - 'w/display/z/zy/crawlerbait/y/policy.json'
+      - 'z/check.py'
       - '.github/workflows/crawlerbait-tide.yml'
   schedule:
     - cron: '17 */6 * * *'
@@ -44,21 +44,21 @@ jobs:
           CRAWLERBAIT_ID_KEY: ${{ secrets.CRAWLERBAIT_ID_KEY }}
         run: |
           set -euo pipefail
-          python3 w/display/y/yy/crawlerbait/y/migrate_privacy.py --self-test
-          python3 w/display/y/yy/crawlerbait/y/migrate_privacy.py --write
-          if [ -n "$(git status --porcelain -- 'w/display/y/yy/crawlerbait/x/captures' 'w/display/y/yy/crawlerbait/x/cursor.json')" ]; then
-            python3 w/display/y/yy/crawlerbait/y/tide.py --write
-            python3 w/display/y/yy/crawlerbait/y/tide.py --self-test
-            python3 w/display/y/yy/crawlerbait/y/replay.py --self-test
-            node w/display/y/yy/crawlerbait/z/render.test.cjs
-            python3 y/site-public.py --artifact _site
-            python3 y/check.py --artifact _site
-            SITE_DIR=_site node y/test-address.cjs
-            node w/display/z/zy/site-fold.test.cjs
-            python3 y/site-public.py --artifact _site --check
+          python3 w/display/z/zy/crawlerbait/z/migrate_privacy.py --self-test
+          python3 w/display/z/zy/crawlerbait/z/migrate_privacy.py --write
+          if [ -n "$(git status --porcelain -- 'w/display/z/zy/crawlerbait/x/captures' 'w/display/z/zy/crawlerbait/x/cursor.json')" ]; then
+            python3 w/display/z/zy/crawlerbait/z/tide.py --write
+            python3 w/display/z/zy/crawlerbait/z/tide.py --self-test
+            python3 w/display/z/zy/crawlerbait/z/replay.py --self-test
+            node w/display/z/zy/crawlerbait/y/render.test.cjs
+            python3 z/site-public.py --artifact _site
+            python3 z/check.py --artifact _site
+            SITE_DIR=_site node z/test-address.cjs
+            node w/display/y/yz/site-fold.test.cjs
+            python3 z/site-public.py --artifact _site --check
             git config user.name "crawlerbait tide"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- 'w/display/y/yy/crawlerbait'
+            git add -- 'w/display/z/zy/crawlerbait'
             git commit -m "crawlerbait: condense legacy provider traces into phenotype DNA"
             git fetch origin main
             git rebase origin/main
@@ -73,22 +73,22 @@ jobs:
           CRAWLERBAIT_ID_KEY: ${{ secrets.CRAWLERBAIT_ID_KEY }}
         run: |
           set -euo pipefail
-          python3 w/display/y/yy/crawlerbait/y/path_membrane.py
-          python3 w/display/y/yy/crawlerbait/y/migrate_owned_path_membrane.py --self-test
-          python3 w/display/y/yy/crawlerbait/y/migrate_owned_path_membrane.py --write
-          if [ -n "$(git status --porcelain -- 'w/display/y/yy/crawlerbait')" ]; then
-            python3 w/display/y/yy/crawlerbait/y/tide.py --write
-            python3 w/display/y/yy/crawlerbait/y/tide.py --self-test
-            python3 w/display/y/yy/crawlerbait/y/replay.py --self-test
-            node w/display/y/yy/crawlerbait/z/render.test.cjs
-            python3 y/site-public.py --artifact _site
-            python3 y/check.py --artifact _site
-            SITE_DIR=_site node y/test-address.cjs
-            node w/display/z/zy/site-fold.test.cjs
-            python3 y/site-public.py --artifact _site --check
+          python3 w/display/z/zy/crawlerbait/z/path_membrane.py
+          python3 w/display/z/zy/crawlerbait/z/migrate_owned_path_membrane.py --self-test
+          python3 w/display/z/zy/crawlerbait/z/migrate_owned_path_membrane.py --write
+          if [ -n "$(git status --porcelain -- 'w/display/z/zy/crawlerbait')" ]; then
+            python3 w/display/z/zy/crawlerbait/z/tide.py --write
+            python3 w/display/z/zy/crawlerbait/z/tide.py --self-test
+            python3 w/display/z/zy/crawlerbait/z/replay.py --self-test
+            node w/display/z/zy/crawlerbait/y/render.test.cjs
+            python3 z/site-public.py --artifact _site
+            python3 z/check.py --artifact _site
+            SITE_DIR=_site node z/test-address.cjs
+            node w/display/y/yz/site-fold.test.cjs
+            python3 z/site-public.py --artifact _site --check
             git config user.name "crawlerbait tide"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- 'w/display/y/yy/crawlerbait'
+            git add -- 'w/display/z/zy/crawlerbait'
             git commit -m "crawlerbait: cross request paths through privacy membrane"
             git fetch origin main
             git rebase origin/main
@@ -105,24 +105,24 @@ jobs:
           CRAWLERBAIT_ID_KEY: ${{ secrets.CRAWLERBAIT_ID_KEY }}
         run: |
           set -euo pipefail
-          python3 w/display/y/yy/crawlerbait/y/capture.py --write
+          python3 w/display/z/zy/crawlerbait/z/capture.py --write
 
       - name: Witness capture and DNA law
         run: |
           set -euo pipefail
-          python3 w/display/y/yy/crawlerbait/y/capture.py --self-test
-          python3 w/display/y/yy/crawlerbait/y/migrate_privacy.py --self-test
-          python3 w/display/y/yy/crawlerbait/y/migrate_owned_path_membrane.py --self-test
+          python3 w/display/z/zy/crawlerbait/z/capture.py --self-test
+          python3 w/display/z/zy/crawlerbait/z/migrate_privacy.py --self-test
+          python3 w/display/z/zy/crawlerbait/z/migrate_owned_path_membrane.py --self-test
 
       - name: Persist metabolized Traces before downstream metabolism
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- 'w/display/y/yy/crawlerbait/x/captures' 'w/display/y/yy/crawlerbait/x/cursor.json')" ]; then
+          if [ -z "$(git status --porcelain -- 'w/display/z/zy/crawlerbait/x/captures' 'w/display/z/zy/crawlerbait/x/cursor.json')" ]; then
             echo "no new provider window to persist"
           else
             git config user.name "crawlerbait tide"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- 'w/display/y/yy/crawlerbait/x/captures'                        'w/display/y/yy/crawlerbait/x/cursor.json'
+            git add -- 'w/display/z/zy/crawlerbait/x/captures'                        'w/display/z/zy/crawlerbait/x/cursor.json'
             git commit -m "crawlerbait: capture metabolized web traffic"
             git fetch origin main
             git rebase origin/main
@@ -133,29 +133,29 @@ jobs:
       - name: Metabolize owned web traffic
         run: |
           set -euo pipefail
-          python3 w/display/y/yy/crawlerbait/y/tide.py --write
+          python3 w/display/z/zy/crawlerbait/z/tide.py --write
 
       - name: Witness replay and public membrane
         run: |
           set -euo pipefail
-          python3 w/display/y/yy/crawlerbait/y/tide.py --self-test
-          python3 w/display/y/yy/crawlerbait/y/replay.py --self-test
-          python3 y/site-public.py --artifact _site
-          python3 y/check.py --artifact _site
-          SITE_DIR=_site node y/test-address.cjs
-          node w/display/z/zy/site-fold.test.cjs
-          python3 y/site-public.py --artifact _site --check
+          python3 w/display/z/zy/crawlerbait/z/tide.py --self-test
+          python3 w/display/z/zy/crawlerbait/z/replay.py --self-test
+          python3 z/site-public.py --artifact _site
+          python3 z/check.py --artifact _site
+          SITE_DIR=_site node z/test-address.cjs
+          node w/display/y/yz/site-fold.test.cjs
+          python3 z/site-public.py --artifact _site --check
 
       - name: Persist downstream Crawlerbait only when bytes changed
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- 'w/display/y/yy/crawlerbait/w' 'w/display/y/yy/crawlerbait/x/state.json' 'w/display/y/yy/crawlerbait/z/projection.json' 'w/display/y/yy/crawlerbait/z/public')" ]; then
+          if [ -z "$(git status --porcelain -- 'w/display/z/zy/crawlerbait/w' 'w/display/z/zy/crawlerbait/x/state.json' 'w/display/z/zy/crawlerbait/y/projection.json' 'w/display/z/zy/crawlerbait/y/public')" ]; then
             echo "no downstream Crawlerbait bytes changed"
             exit 0
           fi
           git config user.name "crawlerbait tide"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- 'w/display/y/yy/crawlerbait/w'                      'w/display/y/yy/crawlerbait/x/state.json'                      'w/display/y/yy/crawlerbait/z/projection.json'                      'w/display/y/yy/crawlerbait/z/public'
+          git add -- 'w/display/z/zy/crawlerbait/w'                      'w/display/z/zy/crawlerbait/x/state.json'                      'w/display/z/zy/crawlerbait/y/projection.json'                      'w/display/z/zy/crawlerbait/y/public'
           if git diff --cached --quiet; then
             echo "no derived Crawlerbait body changed"
             exit 0

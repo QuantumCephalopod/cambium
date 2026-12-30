@@ -26,12 +26,12 @@ kind: organism-local-receptor
 Root `INDEX.yaml` remains:
 - `w · expression`
 - `x · continuity`
-- `z · orientation`
-- `y · renewal`
+- `y · orientation`
+- `z · renewal`
 
 Root `_cambium.yaml` is the closed host `4V/6E/4F/1T`. Raw recursive address symbols are canonically serialized/sorted as `w/x/y/z`; their fixed semantic DNA remains `w=CREATE · x=COPY · y=CONTROL · z=CULTIVATE`, and mutable semantic nouns live in INDEX.
 
-The inherited questions use y for Control and z for Cultivate. Existing host and Display placements predate that alignment. Keep their recorded topology, site addresses and public routes stable until separately re-witnessed. A question label alone cannot relocate an occupant.
+The inherited questions use y for Control and z for Cultivate. Host and Display placements were re-witnessed against that alignment on 2026-12-30: each whole kept its noun, constitution and role, and moved to the letter that asks its question. Site addresses and public routes are mount environment and stayed unchanged. A question label alone cannot relocate an occupant.
 
 ## lifecycle shell
 
@@ -86,14 +86,14 @@ Display has earned and actualized its own local split:
 
 - `display:w · Embodiment`
 - `display:x · Continuity`
-- `display:z · Orientation`
-- `display:y · Population`
+- `display:y · Orientation`
+- `display:z · Population`
 
 Its `INDEX.yaml` and `_cambium.yaml` are Display-local constitution, not host descendants such as fake `ww`.
 
-Display `y / Population` is itself a membrane into global page-organism site-space:
+Display `z / Population` is itself a membrane into global page-organism site-space:
 
-`display:y ⟦ site-space:ε ⟧`
+`display:z ⟦ site-space:ε ⟧`
 
 Autonomous site-holon bodies physically planted under this Population tree determine global encounter addresses. Current population: Philosophy at site-space overview, Crawlerbait at `y`, Schattenseiten and 256 Zimmer at `x`, F33lings at `xw`, Papers and TET together in `w`, Datenschutz at `z`, and Impressum at the quotient midpoint `xz`. The Population tree remains the authority; this list only orients re-entry. A mounted site's identity or situated purpose does not name its host's semantic cell. Current host-field expression is derived from the overview organism's own phenotype; do not preserve obsolete field nouns as global mount truth.
 
@@ -105,17 +105,17 @@ Host continuity/orientation/renewal remain host interfaces across the Display bo
 
 The two publication writers share one artifact-carriage operation. The only admitted output inside the repository is its disposable `_site`; an explicit external target must be disjoint from repository ancestry and must not resolve through a source alias. Acquire and stage the full candidate before replacing a previous artifact; restore the previous generation if ordinary installation fails. Site-owned public apertures refuse file, directory and broken symlinks before traversal. These are publication safeguards, not semantic ownership of the carried bodies; concurrent writers and crash-durable transactions are not implied by this witness.
 
-The base Display membrane remains generated from Population anatomy. Site-holons may additionally carry an optional identity-owned `public/` subtree when locally earned. The generic `y/site-public.py` wrapper combines those static bytes with the base membrane while refusing path escape, symlinks, reserved Display namespaces and cross-site collisions. The wrapper transports bytes only; it never interprets site-local route meaning.
+The base Display membrane remains generated from Population anatomy. Site-holons may additionally carry an optional identity-owned `public/` subtree when locally earned. The generic `z/site-public.py` wrapper combines those static bytes with the base membrane while refusing path escape, symlinks, reserved Display namespaces and cross-site collisions. The wrapper transports bytes only; it never interprets site-local route meaning.
 
 A site with a deferred feed may publish a source-owned opening beside its complete public feed. The generic publication builder places both under the same content-addressed asset generation. Sites may also publish immutable, separately addressed detail in their own asset namespace. Hash the bytes into the same generation and validate asset names and collisions at publication. The owner determines coverage, the address-to-detail relation and source equivalence. Display consumes the published references.
 
 Mechanical witness path for the complete current public artifact is:
 
 ```sh
-python3 y/site-public.py --artifact _site
-python3 y/check.py --artifact _site
-SITE_DIR=_site node y/test-address.cjs
-python3 y/site-public.py --artifact _site --check
+python3 z/site-public.py --artifact _site
+python3 z/check.py --artifact _site
+SITE_DIR=_site node z/test-address.cjs
+python3 z/site-public.py --artifact _site --check
 ```
 
 `.github/workflows/pages.yml` is substrate circulation only. The build derives the public Display registry from living Population anatomy and any optional site-owned static apertures from their local bodies. Only the canonical organization repository may deploy Pages.
@@ -174,7 +174,7 @@ Fork promotion remains a separate, owner-controlled repository permission bounda
 
 ## Bounded layout substrate witness — 2026-10-28
 
-The isolated `y/test-bounded-layout.py` integration witness serves only an already-built public artifact to a fresh Chromium test context. It measures actual DOM field bounds, declared camera rectangle, unchanged footer through selection/mode, and the complete compass through help. It retains screenshots and precise browser/backend limits. The bounded-layout staging lane installs its pinned test dependency and runs this witness without changing ordinary Tide publication cost or giving tests authority over site semantics. Native/lifecycle/source checks remain required; a screenshot is not source or device-performance authority. Actual layout ownership remains Display and the respective independently rooted child.
+The isolated `z/test-bounded-layout.py` integration witness serves only an already-built public artifact to a fresh Chromium test context. It measures actual DOM field bounds, declared camera rectangle, unchanged footer through selection/mode, and the complete compass through help. It retains screenshots and precise browser/backend limits. The bounded-layout staging lane installs its pinned test dependency and runs this witness without changing ordinary Tide publication cost or giving tests authority over site semantics. Native/lifecycle/source checks remain required; a screenshot is not source or device-performance authority. Actual layout ownership remains Display and the respective independently rooted child.
 
 The same staging lane also exercises the six-site addressed membrane witness, including actual map scale, control separation and the light/dark shadow contract. This is a browser witness over the built artifact; it does not replace owner-local semantic acceptance or establish physical-device performance.
 
