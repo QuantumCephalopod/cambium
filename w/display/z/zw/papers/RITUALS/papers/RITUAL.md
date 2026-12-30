@@ -85,8 +85,10 @@ The local root body remains the realized four-locus Sierpiński tetrahedral stru
 
 - `w · Genesis`
 - `x · Continuity`
-- `z · Governance`
-- `y · Evolution`
+- `y · Governance`
+- `z · Evolution`
+
+The Drive feed may still arrive with the pre-alignment letters `z · Governance / y · Evolution`. `materialize-shadow.py` recognizes that pair by its nouns and moves only the outward root loci to the current letters; an aligned feed passes unchanged. Letters inside a Source or Holon are its own anatomy.
 
 When root chambers are spatially shown, their visible names and current public Source/Holon counts should be derived from this live phenotype + current projected population and anchored to the actual projected chamber geometry. Labels are witnesses, not new semantic tissue.
 

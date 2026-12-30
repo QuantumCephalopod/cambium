@@ -8,7 +8,7 @@ const N=globalThis.SSSDisplayNavigation||null;
 const W=globalThis.SSSWorldView||null;
 const Fields=globalThis.SSSInterlocutorFields||null;
 const GENES=['w','x','z','y'];
-const DNA={w:'CREATE',x:'COPY',z:'CONTROL',y:'CULTIVATE'};
+const DNA={w:'CREATE',x:'COPY',y:'CONTROL',z:'CULTIVATE'};
 const PALETTE={w:[.34,.78,.64],x:[.42,.82,.88],z:[.78,.78,.60],y:[.52,.93,.48]};
 
 /*

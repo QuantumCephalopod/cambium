@@ -75,6 +75,16 @@ def parse_phenotype(text):
         raise ValueError("incomplete Papers phenotype")
     return out
 
+# The feed may still carry the root letters used before the shared
+# y=CONTROL / z=CULTIVATE alignment. Its nouns name the roles, so the outward
+# loci follow them; an aligned feed passes through unchanged. Letters inside a
+# Source or Holon belong to that organism and are never translated.
+LEGACY_ROLES = {"z": "Governance", "y": "Evolution"}
+
+def role_letters(phenotype):
+    legacy = all(phenotype[gene] == noun for gene, noun in LEGACY_ROLES.items())
+    return {"w": "w", "x": "x", "y": "z", "z": "y"} if legacy else {gene: gene for gene in GENES}
+
 def metabolite_compression(text):
     hits = re.findall(r"(?:^|\n)Compression:\s*(.+?)(?=\n\n|\Z)", str(text or ""), re.S)
     return " ".join(hits[-1].split()) if hits else ""
@@ -141,6 +151,8 @@ def materialize(state, previous):
     if not isinstance(root, dict):
         raise ValueError("root unit missing")
     phenotype = parse_phenotype(root.get("phenotype"))
+    letters = role_letters(phenotype)
+    phenotype = {letters[gene]: phenotype[gene] for gene in GENES}
     groups = {gene: [] for gene in GENES}
     holons = {gene: [] for gene in GENES}
     identities = {}
@@ -160,6 +172,7 @@ def materialize(state, previous):
         locus = str(value.get("locus") or "")
         if locus not in GENES:
             raise ValueError("invalid outward locus for " + organism_id)
+        locus = letters[locus]
         parents = list(value.get("parents") or []) if kind == "holon" else []
         if kind == "holon" and parents and len(parents) != 4:
             raise ValueError("Holon parent relation is not fourfold: " + organism_id)

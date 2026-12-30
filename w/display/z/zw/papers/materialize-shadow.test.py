@@ -40,7 +40,18 @@ out=m.materialize(state,{})
 body=out["snapshot"]["inquiry"]["bodies"]["S.test"]
 assert out["public_revision"]==state["public_revision"]
 assert out["snapshot"]["public_revision"]==state["public_revision"]
-assert out["snapshot"]["projection"]["groups"]["z"]==[{"id":"S.test","title":"Source"}]
+assert out["snapshot"]["projection"]["groups"]["y"]==[{"id":"S.test","title":"Source"}]
+aligned={"w":"Genesis","x":"Continuity","y":"Governance","z":"Evolution"}
+assert out["snapshot"]["projection"]["phenotype"]==aligned
+assert body["locus"]=="y"
+# The same organism reaches the same place once its feed carries the shared letters.
+moved={**units,"root":unit("sha256:"+"6"*64,{**units["root"]["value"],
+    "phenotype":"".join(f"{g}:\n  noun: {n}\n" for g,n in aligned.items())}),
+    "source:S.test":unit("sha256:"+"7"*64,{**units["source:S.test"]["value"],"locus":"y"})}
+again=m.materialize({**state,"units":moved,"public_revision":m.ledger_revision(moved)},{})["snapshot"]
+for part in ("phenotype","groups","holons"):
+    assert again["projection"][part]==out["snapshot"]["projection"][part]
+assert again["inquiry"]==out["snapshot"]["inquiry"]
 assert body["metabolites"][0]["compression"]=="Keep the boundary."
 assert body["metabolites"][0]["earning"]=="w"
 print("Papers static-shadow materializer regression witness: PASS")
@@ -84,4 +95,6 @@ assert m.public_membrane("https://example.org/docs.google.com/a") == "https://ex
 import json
 current = json.loads((HERE / "public/papers-shadow/current.json").read_text(encoding="utf-8"))
 assert m.public_membrane(current) == current, "Papers current shadow contains a private carrier link"
+shown = current["snapshot"]["projection"]
+assert m.role_letters(shown["phenotype"])["y"] == "y", "Papers current shadow keeps pre-alignment root letters"
 print("Papers public boundary (nested text, previous shadow, current artifact): PASS")
