@@ -17,7 +17,7 @@ _artifact_spec.loader.exec_module(artifact)
 DISPLAY = ROOT / 'w' / 'display'
 SITE_ROOT = DISPLAY / 'y'
 GENES = 'wxzy'
-APERTURES = MappingProxyType({'w':'CREATE', 'x':'COPY', 'z':'CONTROL', 'y':'CULTIVATE'})
+APERTURES = MappingProxyType({'w':'CREATE', 'x':'COPY', 'y':'CONTROL', 'z':'CULTIVATE'})
 SITE_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9:._-]{0,200}$')
 UI_GRID_SCHEMA = 'sss.display.ui-grid.v2'
 LIFECYCLE_ROLES = {'_stomach', '_feed', '_root', '_waste'}
