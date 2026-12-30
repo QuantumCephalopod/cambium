@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const address=process.argv[2]||'http://127.0.0.1:8769/';
 const chrome=process.argv[3]||undefined;
 const screenshot=process.env.TET_SCREENSHOT_DIR;
-const capture='T.Ruf@0.235:\n  T:\n    T:\n'
+const capture='T.Ruf@0.235:\n  T:\n    T:\n*.*.* ^1°0!\n'
   +[[0,'x'],[13,'y'],[41,'z'],[47,'z'],[67,'y'],[84,'x'],[128,'w'],[139,'w'],[155,'x'],[185,'w'],[211,'y']]
    .map(([t,g])=>g+' 1°0@'+t+'.'+t).join('\n')+'\n';
 (async()=>{
@@ -63,7 +63,7 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   await app.locator('#sideCMRL').selectOption({index:1});
   await app.locator('#ticksCMRL button').nth(8).click();
   await app.locator('#openCMRL').click();
-  const waitReplay=()=>page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Wiedergabe'));
+  const waitReplay=()=>page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.querySelector('.tet-app-panel').firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Wiedergabe'));
   await waitReplay();
   assert.equal(await field(),'10');
   assert.equal(await app.getAttribute('data-tick'),'8');
@@ -78,7 +78,7 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   await app.locator('#run').waitFor();
   assert.equal(await app.locator('#fname').textContent(),'Kairos.tet');
   await app.locator('#run').click();
-  await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Fertig'));
+  await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.querySelector('.tet-app-panel').firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Fertig'));
   console.log('PASS',width,'CMRL T4, site 4, path search, T2 n, T4 marker, Kairos');
 
   await source('klopfzeichen.tet',capture);
@@ -92,7 +92,7 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   await page.waitForTimeout(1000);
   const oldInk=await page.evaluate(()=>JSON.stringify(window.wit.ink));
   await seek(151);await page.waitForFunction(before=>JSON.stringify(window.wit.ink)!==before,oldInk);
-  assert.equal(await app.locator('#magnitude').textContent(),'1.216447');
+  assert.equal(await app.locator('#magnitude').textContent(),'0.216447');
   if(screenshot)await page.screenshot({path:screenshot+'/tet-compass-'+width+'.png'});
   const before=await page.evaluate(()=>({ink:JSON.stringify(window.wit.ink),quat:JSON.stringify(SSSWorldView.orientation)}));
   const rail=await page.locator('#axis-x').boundingBox();
@@ -103,14 +103,14 @@ const capture='T.Ruf@0.235:\n  T:\n    T:\n'
   await page.waitForFunction(({ink,quat})=>JSON.stringify(SSSWorldView.orientation)!==quat&&JSON.stringify(window.wit.ink)!==ink,before);
   await page.mouse.up();
   assert.equal(await app.getAttribute('data-tick'),'151');
-  assert.equal(await app.locator('#magnitude').textContent(),'1.216447');
+  assert.equal(await app.locator('#magnitude').textContent(),'0.216447');
   const saved=page.waitForEvent('download');await app.locator('#export').click();
   const file=await saved;
   // Playwright's temporary filename has no extension: open equivalent original bytes with their proper file type.
   const bytes=require('node:fs').readFileSync(await file.path());
   await app.locator('#files').setInputFiles({name:'T.Ruf.tetra',mimeType:'application/octet-stream',buffer:bytes});
-  await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Wiedergabe'));
-  await seek(151);assert.equal(await app.locator('#magnitude').textContent(),'1.216447');
+  await page.waitForFunction(()=>document.querySelector('.tet-runner-site')?.querySelector('.tet-app-panel').firstElementChild.shadowRoot.getElementById('state').textContent.startsWith('Wiedergabe'));
+  await seek(151);assert.equal(await app.locator('#magnitude').textContent(),'0.216447');
   await app.locator('#vortex').click();
   for(const mode of ['particles','band','orbits','feld']){
     const select=app.getByRole('combobox',{name:'Vortex-Modus'});await select.selectOption(mode);

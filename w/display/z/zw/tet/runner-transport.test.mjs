@@ -6,7 +6,7 @@ import {MAX_PROGRAM,planRun,programBytes} from '../../../w/wz/tet-web/runner-pla
 import {encodeGif, nativePpmPaths, observedRasterFrames, readPpm} from '../../../w/wz/tet-web/runner-media.mjs';
 
 const workerAssets=new URL('../../../w/wz/tet-web/',import.meta.url);
-const fixture='T.Ruf@0.235:\n  T:\n    T:\n'
+const fixture='T.Ruf@0.235:\n  T:\n    T:\n*.*.* ^1°0!\n'
   +[[0,'x'],[13,'y'],[41,'z'],[47,'z'],[67,'y'],[84,'x'],[128,'w'],[139,'w'],[155,'x'],[185,'w'],[211,'y']]
     .map(([tick,gene])=>gene+' 1°0@'+tick+'.'+tick).join('\n')+'\n';
 
@@ -36,7 +36,7 @@ test('WASI run delivers real Rank 3 tick 151 and native media',async t=>{
   const trace=TET.file(result.files['track01.tetra'].buffer);
   assert.deepEqual([trace.rank,trace.sites,trace.first,trace.last,trace.values.length],[3,34,0,235,236]);
   assert.equal(trace.values[151].tick,151);
-  assert(Math.abs(TET.polar(trace.values[151],0,0).mag-1.2164471333975881)<1e-12);
+  assert(Math.abs(TET.polar(trace.values[151],0,0).mag-0.21644713339758817)<1e-12);
   const movie=await runRequest({source:'T.A@0.2:\nw 1°0!\n/>F@0.2\n/>E@0.2\n',size:64});
   assert(movie.mediaVerified);assert(Object.keys(movie.files).some(p=>p.endsWith('.wav')));
   const paths=nativePpmPaths(movie.files);
@@ -178,4 +178,23 @@ test('Display Worker preserves @@ value pulses and advances seeded gate draws at
   }
   for(const [a,b] of [[1,4],[4,7],[1,7]])
     assert.ok(Math.hypot(...draws[a].map((v,i)=>v-draws[b][i]))>0.001);
+});
+
+test('Birth on zero and explicit opening execute in the Display worker', async t=>{
+  const wasm=await readFile(new URL('tet.wasm',workerAssets));
+  t.mock.method(globalThis,'fetch',async()=>new Response(wasm));
+  t.mock.method(console,'log',()=>{});
+  const {runRequest}=await import(new URL('worker.js',workerAssets));
+  for(const open of [false,true]){
+    const source='⊤>[probe]@0.0\nT.p@0.0:\n'+(open?'* ^1°0!\n':'')+'w 1°0\n';
+    const job=await runRequest({source,probe:false,observeMedia:false,size:16});
+    assert.equal(job.code,0,job.error);assert.deepEqual(job.errors,[]);
+    const b=job.files['out/tetra/probe.tetra'];
+    const f=TET.file(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)).values[0];
+    for(let i=0;i<4;i++){
+      assert.deepEqual(TET.pair(f,4,i),[Number(open),0]);
+      const re=(open?[.7575,.0808333333333333,.0808333333333333,.0808333333333333]:[.58,0,0,0])[i];
+      assert.ok(Math.abs(TET.pair(f,0,i)[0]-re)<1e-12);
+    }
+  }
 });
