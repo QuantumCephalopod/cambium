@@ -25,23 +25,13 @@
   },
   "home": {
     "changed_scope": [
-      "INDEX.yaml",
-      "_cambium.yaml",
-      "site.json",
-      "RITUALS/philosophy/RITUAL.md",
-      "y/content.json",
-      "z/content.json",
-      "y/projection.py",
-      "y/projection.test.py",
-      "y/projection.json",
-      "z/projection.json",
-      "z/projection.test.py",
-      "z/projection.py"
+      "w/render.js",
+      "RITUALS/philosophy/RITUAL.md"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Care is y CONTROL; Becoming is z CULTIVATE. Bilingual questions and prose follow the concepts. Care projection moves to y."
+    "outcome": "Overview title reads in w, x, y, z order. Custody follows Display Population to z."
   },
-  "observed_at_utc": "2026-12-30T17:41:59.163050Z",
+  "observed_at_utc": "2026-12-30T20:10:45.182510Z",
   "owner": "philosophy",
   "phenotype": {
     "w": {
@@ -57,11 +47,11 @@
       "noun": "Becoming"
     }
   },
-  "reflected_home_event": "philosophy-cccc-20261230",
+  "reflected_home_event": "philosophy-cccc-placement-20261230",
   "rituals": [
     {
       "path": "RITUALS/philosophy/RITUAL.md",
-      "sha256": "be5c2fae7ad638293867d3fe94d2bf10262aaca1efebcfb73b508539abd24983"
+      "sha256": "43c03032021cd5c72c3cdce0cd4f6232aba24eae55e41b7662a47ec48950dd00"
     }
   ],
   "shell": {
@@ -72,6 +62,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "5c5fa965915afc81a23c907a7e09a5e684323794"
+    "source_revision": "f14c0d971cfa4aa94356762d861f49b116ddfb64"
   }
 }

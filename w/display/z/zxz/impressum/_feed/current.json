@@ -3,34 +3,39 @@
   "constitution": {
     "1T": "An Impressum is the public operator interface that requires identity, physical address, direct contact and continuing accountability together.",
     "4F": {
-      "wxy": "Identity, address and accountability preserve attributable operation without yet supplying a direct electronic contact.",
-      "wxz": "Identity, address and contact form a reachable provider surface without yet stating how responsibility persists over time.",
+      "wxy": "Identity, address and contact form a reachable provider surface without yet stating how responsibility persists over time.",
+      "wxz": "Identity, address and accountability preserve attributable operation without yet supplying a direct electronic contact.",
       "wzy": "Identity, contact and accountability permit responsive responsibility without yet grounding a physical service address.",
       "xzy": "Address, contact and accountability preserve reachability over time without independently naming who the operator is."
     },
     "4V": {
       "w": "Identity",
       "x": "Address",
-      "y": "Accountability",
-      "z": "Contact"
+      "y": "Contact",
+      "z": "Accountability"
     },
     "6E": {
       "wx": "Public operator identity remains attributable through a stable service address.",
-      "wy": "Named operation can remain accountable as the site continues to change.",
-      "wz": "Operator identity becomes directly reachable rather than merely named.",
-      "xy": "Stable addressability lets accountability remain attached to the same operator through site evolution.",
-      "xz": "A physical service address and electronic contact jointly make the operator reachable.",
+      "wy": "Operator identity becomes directly reachable rather than merely named.",
+      "wz": "Named operation can remain accountable as the site continues to change.",
+      "xy": "A physical service address and electronic contact jointly make the operator reachable.",
+      "xz": "Stable addressability lets accountability remain attached to the same operator through site evolution.",
       "zy": "Direct communication lets accountability answer concrete external concerns."
     }
   },
   "home": {
     "changed_scope": [
+      "INDEX.yaml",
+      "_cambium.yaml",
+      "site.json",
+      "y/",
+      "z/",
       "RITUALS/impressum/RITUAL.md"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Verified unique named base for impressum with shared field route."
+    "outcome": "Contact is y CONTROL; Accountability is z CULTIVATE. Published notices unchanged."
   },
-  "observed_at_utc": "2026-12-28T17:09:10.681017Z",
+  "observed_at_utc": "2026-12-30T20:10:45.183242Z",
   "owner": "impressum",
   "phenotype": {
     "w": {
@@ -40,17 +45,17 @@
       "noun": "Address"
     },
     "y": {
-      "noun": "Accountability"
+      "noun": "Contact"
     },
     "z": {
-      "noun": "Contact"
+      "noun": "Accountability"
     }
   },
-  "reflected_home_event": "impressum-named-base-20261228",
+  "reflected_home_event": "impressum-cccc-placement-20261230",
   "rituals": [
     {
       "path": "RITUALS/impressum/RITUAL.md",
-      "sha256": "7fae5e642b6bc22ba3650b49f6ab135962db97aa91d1606fcd78abbf5bd28bce"
+      "sha256": "be4d70a6097d85d473838bd51af97b54a3cce2181dd888219a9fac9909ca9e0b"
     }
   ],
   "shell": {
@@ -61,6 +66,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "HEAD"
+    "source_revision": "f14c0d971cfa4aa94356762d861f49b116ddfb64"
   }
 }

@@ -3,34 +3,39 @@
   "constitution": {
     "1T": "A privacy notice is a public processing interface that requires transparency, provenance, rights and remedy together.",
     "4F": {
-      "wxy": "Transparency, provenance and remedy make processing answerable without yet enumerating the affected person's rights.",
-      "wxz": "Transparency, provenance and rights describe lawful processing without yet guaranteeing an operative route for response.",
+      "wxy": "Transparency, provenance and rights describe lawful processing without yet guaranteeing an operative route for response.",
+      "wxz": "Transparency, provenance and remedy make processing answerable without yet enumerating the affected person's rights.",
       "wzy": "Transparency, rights and remedy make the notice actionable without independently grounding claims in actual processing provenance.",
       "xzy": "Provenance, rights and remedy can resolve concrete cases without independently making the processing understandable in advance."
     },
     "4V": {
       "w": "Transparency",
       "x": "Provenance",
-      "y": "Remedy",
-      "z": "Rights"
+      "y": "Rights",
+      "z": "Remedy"
     },
     "6E": {
       "wx": "Processing becomes understandable only when disclosure stays tied to its actual source and purpose.",
-      "wy": "Disclosure remains useful when it leads to a concrete route for questions, objections and correction.",
-      "wz": "Transparency is actionable only when the affected person's rights are visible with it.",
-      "xy": "Source-grounded processing can be corrected or narrowed without losing what actually happened.",
-      "xz": "Provenance lets rights attach to the actual processing rather than an abstract privacy promise.",
+      "wy": "Transparency is actionable only when the affected person's rights are visible with it.",
+      "wz": "Disclosure remains useful when it leads to a concrete route for questions, objections and correction.",
+      "xy": "Provenance lets rights attach to the actual processing rather than an abstract privacy promise.",
+      "xz": "Source-grounded processing can be corrected or narrowed without losing what actually happened.",
       "zy": "Rights become effective when there is a reachable mechanism for exercising them."
     }
   },
   "home": {
     "changed_scope": [
+      "INDEX.yaml",
+      "_cambium.yaml",
+      "site.json",
+      "y/",
+      "z/",
       "RITUALS/datenschutz/RITUAL.md"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Verified unique named base for datenschutz with shared field route."
+    "outcome": "Rights is y CONTROL; Remedy is z CULTIVATE. Published notices unchanged."
   },
-  "observed_at_utc": "2026-12-28T17:09:10.684333Z",
+  "observed_at_utc": "2026-12-30T20:10:45.184928Z",
   "owner": "datenschutz",
   "phenotype": {
     "w": {
@@ -40,17 +45,17 @@
       "noun": "Provenance"
     },
     "y": {
-      "noun": "Remedy"
+      "noun": "Rights"
     },
     "z": {
-      "noun": "Rights"
+      "noun": "Remedy"
     }
   },
-  "reflected_home_event": "datenschutz-named-base-20261228",
+  "reflected_home_event": "datenschutz-cccc-placement-20261230",
   "rituals": [
     {
       "path": "RITUALS/datenschutz/RITUAL.md",
-      "sha256": "46263e2df64f1bfe275b3ff63c46422b3f96f507ea5c5d40ff1d142f1c39573d"
+      "sha256": "57fc407bcdda6e958a0b2ed9a8869bf69ee2f2fd65576710d8aafffbed708ece"
     }
   ],
   "shell": {
@@ -61,6 +66,6 @@
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "HEAD"
+    "source_revision": "f14c0d971cfa4aa94356762d861f49b116ddfb64"
   }
 }
