@@ -25,8 +25,8 @@ Physical custody is `w/display/y/philosophy/`; this path is a carrier relation, 
 Root `INDEX.yaml` is closed as:
 - `w · Inquiry`
 - `x · Continuity`
-- `z · Care`
-- `y · Becoming`
+- `y · Care`
+- `z · Becoming`
 
 Root `_cambium.yaml` contains the complete current `4V / 6E / 4F / 1T` closure. Each child is currently an unsplit living locus carrying its public philosophy tissue in local `content.json`.
 
@@ -41,8 +41,8 @@ The Philosophy root is the first full specimen of the Display page grammar:
 At root:
 - `w → CREATE → Inquiry → Was daran möchten wir erforschen?`
 - `x → COPY → Continuity → Was sind Self-Similar Systems?`
-- `z → CONTROL → Care → Warum möchten wir daran forschen?`
-- `y → CULTIVATE → Becoming → Was haben wir bereits erforscht?`
+- `y → CONTROL → Care → Warum möchten wir daran forschen?`
+- `z → CULTIVATE → Becoming → Was haben wir bereits erforscht?`
 
 Those four lateral descriptions identify the same four loci; they are not sixteen semantic nodes.
 
@@ -65,7 +65,7 @@ Root expression carries `title` and `position`. The position states the existing
 
 ## projection
 
-Philosophy presents only itself. `z/projection.json` is a derived surface of Philosophy's own body — `INDEX.yaml` nouns, `_cambium.yaml` closure and each locus's `content.json` concept/question — never a copy of another organism's phenotype. Because Philosophy is the overview interlocutor, this projection also names Display's global field; that is a consequence of placement, not authority over Display. Care owns this truth check through `z/projection.py`, declared by the local `site.json` build hook. It derives only from this body's own INDEX, constitution, encounter and locus content, and refuses disagreement, empty expression, invalid encounter and unsupported deeper source rank. Its independent positive/refusal evidence lives at `z/projection.test.py`; the common witness path invokes it without learning Philosophy's schema. Regenerate from the repository with `python3 y/build.py --derive-site-projection organism:philosophy`, even after a lawful whole-body remount. Normal builds validate read-only; only explicit regeneration writes the admitted projection after owner acceptance. Shared manifest/path/structural/publication checks remain inherited host obligations.
+Philosophy presents only itself. `y/projection.json` is a derived surface of Philosophy's own body — `INDEX.yaml` nouns, `_cambium.yaml` closure and each locus's `content.json` concept/question — never a copy of another organism's phenotype. Because Philosophy is the overview interlocutor, this projection also names Display's global field; that is a consequence of placement, not authority over Display. Care owns this truth check through `y/projection.py`, declared by the local `site.json` build hook. It derives only from this body's own INDEX, constitution, encounter and locus content, and refuses disagreement, empty expression, invalid encounter and unsupported deeper source rank. Its independent positive/refusal evidence lives at `y/projection.test.py`; the common witness path invokes it without learning Philosophy's schema. Regenerate from the repository with `python3 y/build.py --derive-site-projection organism:philosophy`, even after a lawful whole-body remount. Normal builds validate read-only; only explicit regeneration writes the admitted projection after owner acceptance. Shared manifest/path/structural/publication checks remain inherited host obligations.
 
 Philosophy’s prose travels inside its own derived projection. Its current bounded v2 carrier uses the supplied header, compass, viewport, description and timeline fields. `description` occupies the left quarter from one-quarter viewport height to the bottom; root and inspected-locus prose keep their original words/type and scroll inside that fixed rectangle. The common field applies the actual extent and uses the same declared viewport for world camera/pointer projection. The droplette target remains `organism:philosophy|Description` despite the local binding’s lowercase field name. Source semantic anatomy and navigation are unchanged.
 
@@ -154,7 +154,7 @@ Layout return2026-10-29: The supplied common ui-grid.json is the exact owner lay
 
 ## Realized carrier custody
 
-The existing Inquiry/Continuity/Care/Becoming split owns all active carriers; no additional rank is created. Inquiry carries the forms through which questioning becomes perceptible: `w/render.js`, `w/style.css`, `w/ui-grid.json` and its encounter witness. Continuity carries `x/encounter.json`, preserving the whole's authored bilingual position. Care carries the derived `z/projection.json`, its existing derivation and independent acceptance/refusal witness, constraining that public surface to this body's own truth. Becoming continues to carry its live `y/content.json`; the other children retain their content as well. These placements follow the existing 4V relation, including Inquiry–Continuity revision and Inquiry–Care bounded expression; they do not turn software file types into new semantic axes.
+The existing Inquiry/Continuity/Care/Becoming split owns all active carriers; no additional rank is created. Inquiry carries the forms through which questioning becomes perceptible: `w/render.js`, `w/style.css`, `w/ui-grid.json` and its encounter witness. Continuity carries `x/encounter.json`, preserving the whole's authored bilingual position. Care carries the derived `y/projection.json`, its existing derivation and independent acceptance/refusal witness, constraining that public surface to this body's own truth. Becoming continues to carry its live `z/content.json`; the other children retain their content as well. These placements follow the existing 4V relation, including Inquiry–Continuity revision and Inquiry–Care bounded expression; they do not turn software file types into new semantic axes.
 
 The root retains the canonical shell, receptors, constitution and the `site.json` membrane. The membrane names body-relative carriers; it does not become a fifth implementation locus. Owner evidence follows those declared paths and checks the shared UI measurement at the integration boundary. Public meaning, renderer/style/grid bytes and authored copy survive this redistribution; projection provenance follows the moved encounter source.
 

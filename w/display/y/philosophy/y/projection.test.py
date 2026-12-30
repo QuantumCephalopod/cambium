@@ -29,7 +29,11 @@ def witness(body, common, operations):
     assert data['expression']['']['de']['title'] == 'Philosophy'
     assert data['expression']['']['en']['title'] == 'Philosophy'
     assert all(set(expression) == {'title', 'position'} for expression in data['expression'][''].values())
-    assert {gene: node['noun'] for gene, node in data['root']['children'].items()} == {'w': 'Inquiry', 'x': 'Continuity', 'z': 'Care', 'y': 'Becoming'}
+    assert {gene: node['noun'] for gene, node in data['root']['children'].items()} == {'w': 'Inquiry', 'x': 'Continuity', 'y': 'Care', 'z': 'Becoming'}
+    assert {g: v['gene'] for g, v in data['root']['children'].items()} == {
+        'w': 'CREATE', 'x': 'COPY', 'y': 'CONTROL', 'z': 'CULTIVATE'}
+    for g in 'wxyz':
+        assert json.loads((body / g / 'content.json').read_text())['semantic_id'] == 'philosophy:' + g
     renderer = (body / manifest['renderer']).read_text(encoding='utf-8')
     assert 'philosophy-global-site' in renderer and 'requestGlobalTarget' in renderer
     assert all(Path(manifest[key]).parts[0] in common['genes'] for key in ('projection', 'renderer', 'style', 'ui_grid'))
@@ -47,6 +51,8 @@ def witness(body, common, operations):
     # Mutate owned source copies, never the admitted body. Validation must retain
     # its source obligations even if a projection is regenerated from bad input.
     cases = (
+        ('y/content.json', lambda d: d.update(gene='CULTIVATE')),
+        ('z/content.json', lambda d: d.update(gene='CONTROL')),
         ('w/content.json', lambda d: d.update(canonical_concept='Changed source noun')),
         ('x/content.json', lambda d: d.update(gene='INVALID')),
         ('z/content.json', lambda d: d['expressions']['en'].update(concept='')),
