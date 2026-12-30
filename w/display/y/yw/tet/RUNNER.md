@@ -2,7 +2,7 @@
 
 ## First visit
 
-Open `#main:w@organism%3Atet` with no editor draft to explore the CMRL T₄. A visit with an existing user draft restores the editor. The CMRL button returns to the atlas. Kairos remains an explicit example. Entering the atlas reads recordings only. Starting a program remains a user action.
+Open `#main:w@organism%3Atet` with no editor draft to explore the CMRL T₄. A visit with an existing user draft restores the editor. The CMRL button returns to the atlas. Kairos remains an explicit example. Entering the atlas reads historical recordings only. Starting a program remains a user action and uses the current zero-birth runtime. Archived recordings and source retain their original release identity and bytes; they are not silently migrated. Kairos opens the necessary relations explicitly.
 
 The four choices in each CMRL word resolve through the bundled 4-4 mesh. At 126 junctions the left and right halves represent the two separate recorded paths. Four corners carry one path each. Each half displays ten T₂ measurements. The table order for M, R and L is provisional. The site uses TET's C ordering. Select a path to inspect the original k/n recording and its source, or open its independent T₄ address probe. The control and difference views compare against separate no-act measurements. The 256 molecules have no coupled simulation on arrival.
 
@@ -30,7 +30,7 @@ TET_CANVAS_2D=1 node w/display/y/yw/tet/test-lens.cjs http://127.0.0.1:8769/
 
 ## Runtime and editor
 
-The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter uses shared TET runtime `afa01bd`; Browser Runner transport policy remains pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.
+The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhythm editor come from its verified mirror `9377077`. The WASM interpreter uses shared TET runtime `115dd87`; Browser Runner transport policy remains pinned to TET `986f6fd4`. This Display port does not replace the Drive Runner or its native implementation.
 
 - Only the existing Siteholon layer draws T kernels. It uses Display's current model, view, projection, and global Compass. The Runner supplies snapshot/plane/selected location, never a second viewpoint.
 - The Worker uses a fresh virtual filesystem per run and the default `.tetra` output pipeline. Native named `.tetras` transport and `--no-flush` are not exposed here.
@@ -42,3 +42,11 @@ The canonical Drive Runner shell, styling, TETRA codec, mesh catalogue and rhyth
 - Desktop-only cascade inspection, impulse injection and standalone HTML replay are not part of this port. Neither the live deployment nor Drive is modified by building this branch.
 
 `node --test w/display/y/yw/tet/*.test.mjs` exercises the browser WASI job, native T.Ruf trace, measurements, media encoder and compass-relative geometry. For interactive integration build Display with `python3 y/site-public.py --artifact /tmp/tet-site`; serve the artifact and run `node w/display/y/yw/tet/test-browser.cjs http://127.0.0.1:8769/` with Playwright available (optional Chromium executable as second argument).
+
+## Birth on zero and live Pong
+
+Fresh crystals start with both gate planes at zero. Explicitly open legacy bodies where intended, e.g. `* ^1°0!` at T1, `*.*.* ^1°0!` at T3; old stored `.tetra` gates are absolute and must not be silently remapped. User drafts are never modified automatically. The `WASM` label is derived from the bundled VERSION.json.
+
+Select Pong to run the shared canonical Svea guest in the same WASI runtime; each world stimulus carries only the flow value plane, with both gate planes zero. `Reverse controls` changes world feedback at the next live tick of the same instance, not a replay or new training run. JSPI support is required. Switching away stops the worker. The site still uses its shared Compass and current navigation geometry.
+
+`node w/display/y/yw/tet/test-birth-pong.cjs http://127.0.0.1:8769/` checks actual served WASM bytes, zero/open native values and live control reversal. Set `TET_CANVAS_2D=1` to exercise the supported Canvas2D fallback. The archived Tafel remains a historical recording, not an assertion of zero-birth replay identity.
