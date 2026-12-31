@@ -2,7 +2,7 @@
 name: zimmer
 role: base
 kind: organism-local-receptor
-version: "0.3"
+version: "0.4"
 ---
 
 [Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
@@ -34,3 +34,7 @@ The addresses are invariant. The names are what Mnemos felt into them. Change a 
 ## Display binding · 2026-12-31
 
 The embedded renderer borrows SSSDisplayNavigation.Tetra for face incidence, corner indices and instanced drawing. Keep V in the authored upright frame and derive the normals from its face corners. gl_InstanceID already encodes the cell and Meta copy, so there is no per-cell upload. Draw 4096 instances or 15 groups of 4096 during Meta expansion in one call. Release only site-owned objects and return the incoming VAO and array buffer even on the first frame. The independent public page remains self-contained.
+
+## Self-similar folding · 2026-12-31
+
+In the embedded binding, one indexed visible draw may be preceded by transform feedback. A Meta generation shares 4096 poses across fifteen copies. For Cultivate, four-digit prefixes lend four directions each to sixteen descendants per phase. Keep individual lengths, time, light, offsets and camera projection. Release the local capture resources on retirement. Preserve direct drawing as fallback and for single bodies without active Cultivate.

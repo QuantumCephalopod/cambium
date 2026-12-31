@@ -289,7 +289,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
           const bounds=[[Infinity,-Infinity],[Infinity,-Infinity],[Infinity,-Infinity]];
           for(let i=0;i<g.length;i+=floatsPerTet)for(let k=i;k<i+12;k+=3)for(let j=0;j<3;j++){bounds[j][0]=Math.min(bounds[j][0],g[k+j]);bounds[j][1]=Math.max(bounds[j][1],g[k+j])}
           const corners=Array.from({length:8},(_,i)=>bounds.map((b,j)=>Number.isFinite(b[(i>>j)&1])?b[(i>>j)&1]:0));
-          B={key,id:b.id,place,title:b.title||b.id,drift:driftPath(place,b.id),pos:[...place.center],corners,reveal:typeof material.draw==='function'||typeof b.shader.preview==='function',count:g.length/floatsPerTet,preview:b.shader.preview,draw:material.draw,release:material.release,projection:b.projection,state:material.state||{},colors:paletteSet(b.palette),mesh:gl?null:g,fallbackAlpha:Number(material.fallbackAlpha??.28),ready:true};
+          B={key,id:b.id,place,ownCells:!!ownCells,title:b.title||b.id,drift:driftPath(place,b.id),pos:[...place.center],corners,reveal:typeof material.draw==='function'||typeof b.shader.preview==='function',count:g.length/floatsPerTet,preview:b.shader.preview,draw:material.draw,release:material.release,projection:b.projection,state:material.state||{},colors:paletteSet(b.palette),mesh:gl?null:g,fallbackAlpha:Number(material.fallbackAlpha??.28),ready:true};
           if(gl){
             const bp=program(gl,material.fragment),bvao=gl.createVertexArray(),bbuf=gl.createBuffer();
             gl.bindVertexArray(bvao);gl.bindBuffer(gl.ARRAY_BUFFER,bbuf);gl.bufferData(gl.ARRAY_BUFFER,g,gl.STATIC_DRAW);
@@ -699,7 +699,8 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
   const GLASS_VERTEX=`#version 300 es
 void main(){vec2 p=gl_VertexID==0?vec2(-1.,-1.):(gl_VertexID==1?vec2(3.,-1.):vec2(-1.,3.));gl_Position=vec4(p,0.,1.);}`;
   const GLASS_FRAGMENT=`#version 300 es
-precision highp float;
+precision highp float;precision highp int;
+uniform highp vec4 uWet[4];
 uniform sampler2D uScene;uniform sampler2D uPreview;uniform sampler2D uForeground;uniform int uForegroundReady;uniform int uPreviewReady;uniform vec2 uRes;uniform vec4 uRect[8];uniform vec4 uReadRect[8];uniform float uMerge[8];uniform int uCount;
 uniform vec4 uA;uniform vec4 uB;uniform vec4 uC;uniform vec4 uT;uniform vec4 uH;
 uniform vec4 uHome;uniform vec4 uHomeRead;uniform vec4 uL0;uniform vec4 uL1;uniform vec4 uL2;uniform vec4 uN;
@@ -747,6 +748,9 @@ void surface(float d,vec2 n,float bevW,vec2 pc,vec2 p,float mag){
 }
 void main(){
   vec2 frag=gl_FragCoord.xy,h=vec2(.75,0.);float readD=1e9;
+  highp ivec2 tile=min(ivec2(frag*16./uRes),ivec2(15));
+  highp int row=int(uWet[tile.y/4][tile.y%4]);
+  if((row & (1<<tile.x))==0){outColor=vec4(texelFetch(uScene,ivec2(frag),0).rgb,1.);return;}
   for(int i=0;i<8;i++){
     if(i>=uCount)break;
     vec4 R=uRect[i];float d=sdPanel(frag,R);
@@ -840,21 +844,76 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
   }
   addEventListener('pagehide',()=>{labelInk?.dispose();labelInk=null;disposePreview();disposeForeground();disposeScene()});
   function disposePreview(){if(!PREVIEW)return;gl.deleteFramebuffer(PREVIEW.fb);gl.deleteRenderbuffer(PREVIEW.depth);gl.deleteTexture(PREVIEW.tex);PREVIEW=null}
+  // Conservative support in framebuffer pixels, shared by the fragment mask
+  // and preview selection. A soft minimum can lower distance by at most k/4
+  // per join. Participating centres can influence refraction another k away.
+  const glassRows=new Float32Array(16);
+  function glassBounds(pack,Gm,snap,r,w,h){
+    const q=Gm.PARAMS,k=pack.scale,L=snap?.lens,H=snap?.home,boxes=[];
+    const home=H?Gm.derive([{rect:H.rect,readRect:H.readRect,inset:H.inset}],r,{width:w,height:h}):null;
+    const mag=L&&(Number.isFinite(zoom)&&zoom>1&&!L.docked&&!L.lock
+      ?(1-(L.protect||0))*(1-1/zoom):L.mag||0);
+    const rim=(pack.inset??q.bevelMax)*k,soft=(L?.smooth||0)*k;
+    let joins=home?.count?1:0;
+    for(let i=0;i<pack.count;i++)if(L&&pack.mergeData?.[i]>.5)joins++;
+    const blend=joins*soft*.25,edge=Math.max(1,q.shadow*k)+4;
+    glassRows.fill(0);
+    function include(x,y,hx,hy,dx,dy,m){
+      boxes.push({x,y,hx,hy,m});
+      const lo=Math.max(0,Math.floor((x-dx)*16/w)),hi=Math.min(15,Math.floor((x+dx)*16/w));
+      if(lo>hi)return;
+      const bits=(2**(hi+1)-2**lo);
+      for(let j=Math.max(0,Math.floor((y-dy)*16/h));j<=Math.min(15,Math.floor((y+dy)*16/h));j++)glassRows[j]|=bits;
+    }
+    function panel(a,i,merged){
+      const x=a[i],y=a[i+1],hx=a[i+2],hy=a[i+3];
+      const wave=y+hy>=h-1&&hx*2>=w*.75-1?Math.abs(q.overfillWave||0)*k:0;
+      const d=merged?blend:0,s=d+(merged?soft:0)+2;
+      include(x,y,hx+s,hy+s+wave,hx+d+edge,hy+d+edge+wave,Math.abs(q.mag||0));
+    }
+    for(let i=0;i<pack.count;i++)panel(pack.data,i*4,L&&pack.mergeData?.[i]>.5);
+    if(home?.count)panel(home.data,0,true);
+    if(L){
+      const a=Math.max(1,L.hx*k),b=Math.max(1,L.hy*k),c=Math.abs(Math.cos(L.angle||0)),s=Math.abs(Math.sin(L.angle||0));
+      const d=blend+rim*(L.protect??(L.lock?1:0));
+      // For the ellipse formula sd >= (length(q/axes)-1)*min(axes).
+      const extent=(u,v,C,S,p)=>L.round===0?C*(u+p)+S*(v+p):Math.hypot(C*u,S*v)*(1+p/Math.min(a,b));
+      const reach=d+(joins?soft:0)+2;
+      include((L.x-r.left)*k,h-(L.y-r.top)*k,extent(a,b,c,s,reach),extent(a,b,s,c,reach),
+        extent(a,b,c,s,d+edge),extent(a,b,s,c,d+edge),Math.abs(mag));
+    }
+    if(L?.flight)glassRows.fill(65535);
+    // Each overlapping optical surface contributes at most one rim shift
+    // and its own centre-relative zoom. Include dispersion and focus taps.
+    const prism=1+Math.abs(q.aberr||0),bend=Math.min(Math.abs(q.refract||0)*k,.9*Math.max(2,rim));
+    for(const a of boxes){
+      let dx=2,dy=2;
+      for(const b of boxes){
+        if(Math.abs(a.x-b.x)>a.hx+b.hx||Math.abs(a.y-b.y)>a.hy+b.hy)continue;
+        dx+=prism*(bend+b.hx*b.m);
+        dy+=prism*(bend+b.hy*b.m);
+      }
+      const blur=L?2.2*(q.dot||0)*k:0;
+      a.rx=(a.hx+dx+blur)*r.width/w;a.ry=(a.hy+dy+blur)*r.height/h;
+    }
+    for(const a of boxes){a.x*=r.width/w;a.y=(h-a.y)*r.height/h}
+    return {boxes,home,mag};
+  }
   function drawPreview(g,fb,r,d,w,h,proj,view,t,base,ms){
     if(!g)return false;
-    const k=g.pack.scale,ln=g.snap?.lens,q=g.Gm.PARAMS,footprints=[];
-    for(let i=0;i<g.pack.count;i++){const a=g.pack.data.subarray(i*4,i*4+4);footprints.push([a[0]/k,r.height-a[1]/k,a[2]/k,a[3]/k])}
-    const home=g.snap?.home;
-    if(home){const hp=g.Gm.derive([{rect:home.rect,readRect:home.readRect,inset:home.inset}],r,{width:w,height:h});if(hp.count){const a=hp.data;footprints.push([a[0]/k,r.height-a[1]/k,a[2]/k,a[3]/k])}}
-    if(ln)footprints.push([ln.x-r.left,ln.y-r.top,Math.max(ln.hx,ln.hy),Math.max(ln.hx,ln.hy)]);
-    /* Bound the existing optical displacement, including independent overlapping
-     * surfaces, channel spread, top wave and capillary edge. No source scan. */
-    const pad=((q.refract||0)*(1+Math.abs(q.aberr||0))+(q.mag||0)*Math.max(r.width,r.height))*(g.pack.count+1)+(ln?.mag||0)*Math.max(r.width,r.height)+(ln?.smooth||0)+(q.overfillWave||0)+2;
+    const footprints=g.bounds.boxes;
+    // Unbounded procedural previews may draw outside the generic host mesh.
+    // Keep the original admission for them. Only site-supplied cell bounds
+    // authorize local rejection, with room for a 42 CSS px point sprite.
+    const q=g.Gm.PARAMS,ln=g.snap?.lens,extent=Math.max(r.width,r.height);
+    const legacyPad=((q.refract||0)*(1+Math.abs(q.aberr||0))+(q.mag||0)*extent)*(g.pack.count+1)+(ln?.mag||0)*extent+(ln?.smooth||0)+(q.overfillWave||0)+2;
     const candidates=fb.filter(B=>{
       if(placeholder?!B.reveal:typeof B.preview!=='function')return false;
       const center=project(B.pos,r),corners=B.corners.map(v=>project(v.map((x,j)=>B.pos[j]+x),r));
       const radius=Math.max(...corners.map(p=>Math.hypot(p.x-center.x,p.y-center.y)));
-      return footprints.some(([x,y,hx,hy])=>Math.abs(center.x-x)<=hx+radius+pad&&Math.abs(center.y-y)<=hy+radius+pad);
+      if(!B.ownCells)return footprints.some(({x,y,hx,hy})=>Math.abs(center.x-x)<=hx/g.pack.scale+radius+legacyPad&&Math.abs(center.y-y)<=hy/g.pack.scale+radius+legacyPad);
+      if(ln?.flight||corners.some(p=>!p.front))return true;
+      return footprints.some(({x,y,rx,ry})=>Math.abs(center.x-x)<=rx+radius+22&&Math.abs(center.y-y)<=ry+radius+22);
     });
     if(!candidates.length)return false;
     const target=gl.getParameter(gl.FRAMEBUFFER_BINDING),texture=gl.getParameter(gl.TEXTURE_BINDING_2D),rb=gl.getParameter(gl.RENDERBUFFER_BINDING);
@@ -942,7 +1001,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     if(a!==gl.FRAMEBUFFER_COMPLETE||b!==gl.FRAMEBUFFER_COMPLETE)throw new Error('glass scene target incomplete');
     if(!GLASS_PG){
       const p=program(gl,GLASS_FRAGMENT,GLASS_VERTEX);
-      GLASS_PG={p,vao:gl.createVertexArray(),U:{scene:gl.getUniformLocation(p,'uScene'),preview:gl.getUniformLocation(p,'uPreview'),previewReady:gl.getUniformLocation(p,'uPreviewReady'),foreground:gl.getUniformLocation(p,'uForeground'),foregroundReady:gl.getUniformLocation(p,'uForegroundReady'),res:gl.getUniformLocation(p,'uRes'),rect:gl.getUniformLocation(p,'uRect[0]'),readRect:gl.getUniformLocation(p,'uReadRect[0]'),merge:gl.getUniformLocation(p,'uMerge[0]'),count:gl.getUniformLocation(p,'uCount'),a:gl.getUniformLocation(p,'uA'),b:gl.getUniformLocation(p,'uB'),c:gl.getUniformLocation(p,'uC'),t:gl.getUniformLocation(p,'uT'),h:gl.getUniformLocation(p,'uH'),home:gl.getUniformLocation(p,'uHome'),homeRead:gl.getUniformLocation(p,'uHomeRead'),l0:gl.getUniformLocation(p,'uL0'),l1:gl.getUniformLocation(p,'uL1'),l2:gl.getUniformLocation(p,'uL2'),n:gl.getUniformLocation(p,'uN')}};
+      GLASS_PG={p,vao:gl.createVertexArray(),U:{wet:gl.getUniformLocation(p,'uWet[0]'),scene:gl.getUniformLocation(p,'uScene'),preview:gl.getUniformLocation(p,'uPreview'),previewReady:gl.getUniformLocation(p,'uPreviewReady'),foreground:gl.getUniformLocation(p,'uForeground'),foregroundReady:gl.getUniformLocation(p,'uForegroundReady'),res:gl.getUniformLocation(p,'uRes'),rect:gl.getUniformLocation(p,'uRect[0]'),readRect:gl.getUniformLocation(p,'uReadRect[0]'),merge:gl.getUniformLocation(p,'uMerge[0]'),count:gl.getUniformLocation(p,'uCount'),a:gl.getUniformLocation(p,'uA'),b:gl.getUniformLocation(p,'uB'),c:gl.getUniformLocation(p,'uC'),t:gl.getUniformLocation(p,'uT'),h:gl.getUniformLocation(p,'uH'),home:gl.getUniformLocation(p,'uHome'),homeRead:gl.getUniformLocation(p,'uHomeRead'),l0:gl.getUniformLocation(p,'uL0'),l1:gl.getUniformLocation(p,'uL1'),l2:gl.getUniformLocation(p,'uL2'),n:gl.getUniformLocation(p,'uN')}};
     }
     return S;
   }
@@ -958,7 +1017,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     gl.bindFramebuffer=function(target,fb){return native.call(gl,target,fb===null?SCENE.ms:fb)};
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     canvasState('glass',pack.count+(snap?1:0));
-    return {pack,Gm,snap,r};
+    return {pack,Gm,snap,r,bounds:glassBounds(pack,Gm,snap,r,w,h)};
   }
   function glassEnd(g,w,h,previewReady=false,foregroundReady=false){
     delete gl.bindFramebuffer;
@@ -968,16 +1027,15 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,S.tex);
-    gl.useProgram(P.p);gl.uniform1i(P.U.scene,0);gl.uniform2f(P.U.res,w,h);gl.uniform4fv(P.U.rect,g.pack.data);gl.uniform4fv(P.U.readRect,g.pack.readData||EMPTY_READ_RECTS);gl.uniform1fv(P.U.merge,g.pack.mergeData||EMPTY_MERGE);gl.uniform1i(P.U.count,g.pack.count);
+    gl.useProgram(P.p);gl.uniform4fv(P.U.wet,glassRows);gl.uniform1i(P.U.scene,0);gl.uniform2f(P.U.res,w,h);gl.uniform4fv(P.U.rect,g.pack.data);gl.uniform4fv(P.U.readRect,g.pack.readData||EMPTY_READ_RECTS);gl.uniform1fv(P.U.merge,g.pack.mergeData||EMPTY_MERGE);gl.uniform1i(P.U.count,g.pack.count);
     gl.activeTexture(gl.TEXTURE1);const tex1=gl.getParameter(gl.TEXTURE_BINDING_2D);gl.bindTexture(gl.TEXTURE_2D,previewReady?PREVIEW.tex:S.tex);gl.uniform1i(P.U.preview,1);gl.uniform1i(P.U.previewReady,previewReady?1:0);gl.activeTexture(gl.TEXTURE0);
     gl.activeTexture(gl.TEXTURE0+2);const tex2=gl.getParameter(gl.TEXTURE_BINDING_2D);gl.bindTexture(gl.TEXTURE_2D,foregroundReady?FOREGROUND.tex:S.tex);gl.uniform1i(P.U.foreground,2);gl.uniform1i(P.U.foregroundReady,foregroundReady?1:0);gl.activeTexture(gl.TEXTURE0);
     const rim=g.pack.inset??q.bevelMax;gl.uniform4f(P.U.a,q.radius*(rim/8)*k,q.bevel,rim*k,q.refract*k);gl.uniform4f(P.U.b,q.aberr,q.mag,q.spec,q.fres);gl.uniform4f(P.U.c,q.shadow*k,q.shadowK,q.theta,0);gl.uniform4f(P.U.t,...q.tint);gl.uniform4f(P.U.h,q.dot*k,q.halftone,(q.overfillWave||0)*k,rim*k);
     {const sn=g.snap,R=g.r;
       if(sn){const Ls=sn.lens,Hm=sn.home,X=x=>(x-R.left)*k,Y=y=>h-(y-R.top)*k;
-        const mag=Number.isFinite(zoom)&&zoom>1&&!Ls.docked&&!Ls.lock
-          ?(1-(Ls.protect||0))*(1-1/zoom):Ls.mag||0;
+        const mag=g.bounds.mag;
         gl.uniform4f(P.U.l0,X(Ls.x),Y(Ls.y),Ls.hx*k,Ls.hy*k);gl.uniform4f(P.U.l1,(Ls.rx||0)*k,-(Ls.ry||0)*k,(Ls.reachR||0)*k,mag);gl.uniform4f(P.U.l2,Ls.round===0?(Ls.corner||0)*k+1:0,-(Ls.angle||0),0,Ls.focus||0);
-        if(Hm){const hp=g.Gm.derive([{rect:Hm.rect,readRect:Hm.readRect,inset:Hm.inset}],R,{width:w,height:h});gl.uniform4fv(P.U.home,hp.data.subarray(0,4));gl.uniform4fv(P.U.homeRead,hp.readData.subarray(0,4));gl.uniform4f(P.U.n,hp.count?1:0,Ls.protect??(Ls.lock?1:0),Ls.neck*k,Ls.smooth*k)}
+        if(Hm){const hp=g.bounds.home;gl.uniform4fv(P.U.home,hp.data.subarray(0,4));gl.uniform4fv(P.U.homeRead,hp.readData.subarray(0,4));gl.uniform4f(P.U.n,hp.count?1:0,Ls.protect??(Ls.lock?1:0),Ls.neck*k,Ls.smooth*k)}
         else{gl.uniform4f(P.U.homeRead,0,0,0,0);gl.uniform4f(P.U.home,0,0,1,1);gl.uniform4f(P.U.n,0,Ls.protect??(Ls.lock?1:0),0,Ls.smooth*k)}}
       else gl.uniform4f(P.U.n,-1,0,0,0);}
     gl.bindVertexArray(P.vao);gl.drawArrays(gl.TRIANGLES,0,3);

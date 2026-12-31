@@ -42,6 +42,7 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   };
   for(const name of ['bufferSubData','drawArraysInstanced','vertexAttribDivisor','uniform3f','compileShader','linkProgram','enableVertexAttribArray','uniform1f','uniform1fv','uniform2f','uniform3fv','uniform4fv','uniform4f','scissor','viewport','clearColor','blendFunc','blendFuncSeparate','pixelStorei','bindTexture','texImage2D','texParameteri','texStorage2D','bindRenderbuffer','renderbufferStorage','renderbufferStorageMultisample','framebufferRenderbuffer','framebufferTexture2D','blitFramebuffer'])gl[name]=()=>{};
   gl.drawArrays=recordDraw;gl.drawArraysInstanced=recordDraw;
+  gl.uniform4fv=(loc,value)=>{if(loc?.name==='uWet[0]')calls.push({type:'wet',rows:Array.from(value)})};
   gl.uniform1i=(loc,value)=>{loc.program.uniforms||={};loc.program.uniforms[loc.name]=value};
   gl.uniform1fv=(loc,value)=>{loc.program.uniforms||={};loc.program.uniforms[loc.name]=Array.from(value)};
   gl.uniform4f=(loc,...value)=>{loc.program.uniforms||={};loc.program.uniforms[loc.name]=value};
@@ -730,4 +731,23 @@ console.log('PASS — artwork contacts preserve support geometry without exposin
   for(const {args} of coverage)assert.deepEqual(args,[f.gl.SRC_ALPHA,f.gl.ONE_MINUS_SRC_ALPHA,f.gl.ONE,f.gl.ONE_MINUS_SRC_ALPHA]);
   assert.ok(first.some(c=>c.type==='tile'&&c.coverage),'thin compass skins retain visible coverage');
   assert.ok(!f.frame(16).some(c=>c.type==='tile'),'stationary compass reuses the atlas');
+}
+
+// A local contact can omit a remote owned preview. The final flight still
+// admits every body and keeps the full optical pass available.
+{
+  const lens={x:22,y:22,hx:15,hy:20,angle:.5,mag:.35,round:1,smooth:16};
+  const f=fixture({preview:true,lens,width:1024,height:720});
+  f.bodies.b.shader.body.cells=()=>[{path:'w',tet:N.V0}];
+  const far=f.frame(0),mask=far.find(c=>c.type==='wet').rows;
+  assert.equal(mask.length,16);
+  assert(mask[15]&1);assert.equal(mask[0],0);
+  assert(!far.some(c=>c.type==='preview'));
+  const point=f.api.projectBody('body:b');
+  lens.x=point.x;lens.y=point.y;
+  assert(f.frame(50).some(c=>c.type==='preview'));
+  lens.flight=true;
+  const flight=f.frame(100);
+  assert(flight.find(c=>c.type==='wet').rows.every(x=>x===65535));
+  assert(flight.some(c=>c.type==='preview'));
 }
