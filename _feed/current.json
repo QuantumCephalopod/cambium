@@ -24,13 +24,16 @@
     }
   },
   "home": {
-    "outcome": "WXYZ population projection and its three legal workflow calls now agree on the moved Impressum. The earlier WXYZ host HOME retains browser coverage and README evidence.",
     "changed_scope": [
-      ".github/workflows/pages.yml"
+      ".github/workflows/pages.yml",
+      "README.md",
+      "RITUALS/cambium/RITUAL.md",
+      "z/readme.py"
     ],
-    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE"
+    "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+    "outcome": "Run address and site-fold tests inside z/check.py once per publication. Align host ritual and generated instructions."
   },
-  "observed_at_utc": "2026-12-31T00:05:52.213Z",
+  "observed_at_utc": "2026-12-31T19:30:04.086Z",
   "owner": "cambium",
   "phenotype": {
     "w": {
@@ -46,11 +49,11 @@
       "noun": "renewal"
     }
   },
-  "reflected_home_event": "cambium-wxyz-witness-20261231",
+  "reflected_home_event": "cambium-mmmm-compute-20261231",
   "rituals": [
     {
       "path": "RITUALS/cambium/RITUAL.md",
-      "sha256": "5d9b096d2772ac9a72841814c7d4039194591056118e055d7bf5455e589d0d09"
+      "sha256": "49967e7a47d19b1286a6a598ccd3b69db4d550c93685425d31b81b86999504c3"
     },
     {
       "path": "RITUALS/catabolism/RITUAL.md",
@@ -61,10 +64,10 @@
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 55
+    "waste_direct_count": 56
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "f60ba9721a2b659ebac454ff9cf6eb935a37f5d6"
+    "source_revision": "42ccfb72e52d5a465e1aa3abf7a4c5c810f636b0"
   }
 }
