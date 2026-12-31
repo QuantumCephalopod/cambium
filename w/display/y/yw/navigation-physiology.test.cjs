@@ -196,3 +196,26 @@ console.log(JSON.stringify({status:'pass',realized_only:true,semantic_place_is_l
   valid=false;T.bind(gl,{},[4,3]);assert.equal(uploads,3);
   T.draw(gl,1024);
 }
+
+{
+  const T=N.Tetra,uploads=[],calls=[];
+  let valid=true;
+  const gl={TRIANGLES:4,UNSIGNED_BYTE:5121,createBuffer:()=>({}),isBuffer:()=>valid,
+    bindBuffer(){},bufferData(_,data){uploads.push([...data])},
+    drawElementsInstanced(...args){calls.push(args)}};
+  T.bindIndexed(gl);T.bindIndexed(gl);
+  assert.equal(uploads.length,1);
+  const corners=uploads[0],last=new Set();
+  assert.equal(corners.length,12);
+  T.faces.forEach((face,i)=>{
+    const tri=corners.slice(3*i,3*i+3);
+    const start=face.indexOf(tri[0]);
+    assert.deepEqual(tri,face.map((_,j)=>face[(start+j)%3]));
+    last.add(tri[2]);
+    assert(!face.includes((tri[2]+1)%4));
+  });
+  assert.equal(last.size,4);
+  T.drawIndexed(gl,0);T.drawIndexed(gl,4096);T.drawIndexed(gl,61440);
+  assert.deepEqual(calls,[[4,12,5121,0,4096],[4,12,5121,0,61440]]);
+  valid=false;T.bindIndexed(gl);assert.equal(uploads.length,2);
+}

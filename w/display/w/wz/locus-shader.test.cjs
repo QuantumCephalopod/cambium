@@ -55,6 +55,15 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   gl.canvas=canvas;
   const hostElement=element(),labelHost=element(),world={orientation:[1,0,0,0],scopeId:'fixture',view:'',restoreHome(){},rotateBy(){},inspect(path){this.view=path},clearInspection(){this.view=''}};
   const context={console,performance:{now:()=>now},devicePixelRatio:1,requestAnimationFrame:fn=>queue.push(fn),addEventListener(){},dispatchEvent(e){events.push(e)},setTimeout(fn){timers.push(fn)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},document:{createElement:tag=>element(tag),createElementNS:()=>element()},SSSDisplayNavigation:navigation,SSSWorldView:world,SSSInterlocutorModules:new Map()};
+  if(fieldShader?.linkedOverview){
+    context.PhilosophyFocus={};
+    const create=context.document.createElement;
+    context.document.createElement=tag=>tag==='canvas'?{getContext:()=>({
+      clearRect(){},save(){},restore(){},drawImage(src){calls.push({type:'tile',coverage:src!==canvas})}
+    })}:create(tag);
+    gl.ONE=1;
+    gl.blendFuncSeparate=(...args)=>calls.push({type:'coverage',args});
+  }
   if(zoom)context.getComputedStyle=()=>({getPropertyValue:key=>key==='--display-droplet-magnification'?String(zoom):''});
   if(labelBox)context.ResizeObserver=class{constructor(fn){this.fn=fn}observe(target){this.fn([{target,borderBoxSize:[{inlineSize:labelBox.w,blockSize:labelBox.h}]}])}disconnect(){}};
   if(glass){const G=require('../../y/yy/display-glass.js');context.SSSDisplayGlass={...G,enabled:()=>true,rects:(_r,_b,_n,_skip,liquid)=>glassEntries?G.derive(glassEntries.filter(e=>!_skip?.includes(e.id)),{left:0,top:0,width,height},{width,height},liquid):{count:preview||lens?0:1,scale:1,data:new Float32Array(32),readData:new Float32Array(32),inset:8},PARAMS:glassReference?{...G.PARAMS,bevel:0,refract:0,mag:0,halftone:0,shadowK:0,tint:[0,0,0,0]}:{...G.PARAMS,...glassParams}}}
@@ -713,3 +722,12 @@ for(const webgl of [true,false]){
   contact('w',26);assert.equal(f.api.selectedPointId,'print');assert.equal(f.api.container,'');
 }
 console.log('PASS — artwork contacts preserve support geometry without exposing its cells as destinations');
+
+{
+  const f=fixture({glass:false,fieldShader:{id:'fixture:overview',linkedOverview:true,fragment:fragment('overview')}});
+  const first=f.frame(0),coverage=first.filter(c=>c.type==='coverage');
+  assert.equal(coverage.length,5);
+  for(const {args} of coverage)assert.deepEqual(args,[f.gl.SRC_ALPHA,f.gl.ONE_MINUS_SRC_ALPHA,f.gl.ONE,f.gl.ONE_MINUS_SRC_ALPHA]);
+  assert.ok(first.some(c=>c.type==='tile'&&c.coverage),'thin compass skins retain visible coverage');
+  assert.ok(!f.frame(16).some(c=>c.type==='tile'),'stationary compass reuses the atlas');
+}
