@@ -10,9 +10,9 @@ assert.ok(Math.abs(origin/below-Math.SQRT2)<1e-12,'Philosophy narrow ranks remai
 let frame,draws,labels
 const ink=new Proxy({drawImage(...args){assert(args.slice(1).every(Number.isFinite));draws++},measureText(t){return {width:t.length*10}}},{get:(obj,key)=>obj[key]||(()=>{})})
 function node(tag){return {tag,children:[],dataset:{},isConnected:true,clientWidth:320,clientHeight:512,
- classList:{add(){}},getContext:()=>ink,setAttribute(k,v){this[k]=v},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs}}}
+ classList:{add(){}},getContext:k=>k==='2d'?ink:null,setAttribute(k,v){this[k]=v},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs}}}
 const focus={key:'',sync(){}}
-const context={console,SSSInterlocutorModules:modules,SSSWorldView:{orientation:[1,0,0,0],globalTargets:[]},
+const context={console,SSSDisplayNavigation:{Tetra:{vertices:[[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1]]}},SSSInterlocutorModules:modules,SSSWorldView:{orientation:[1,0,0,0],globalTargets:[]},
  PhilosophyFocus:focus,document:{createElement:node,getElementById:()=>null},addEventListener(){},AbortController,performance,devicePixelRatio:1,
  ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:f=>{frame=f;return 1},cancelAnimationFrame(){},matchMedia:()=>({matches:false}),
  SSSDisplayType:{fontEpoch:()=>0,rankPx:()=>16,fillText:(c,t)=>labels.push(t)}}

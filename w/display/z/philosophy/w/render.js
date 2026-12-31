@@ -105,9 +105,93 @@ function withdrawLocks(){const Lens=globalThis.SSSDisplayLens;for(const x of loc
 function fitDescription(){if(!describe?.el?.isConnected)return;const c=describe.ui.carrier,b=describe.ui.field('description').bounds;describe.el.style.inlineSize=b.w*c.w+'px';describe.el.style.blockSize=b.h*c.h+'px';describe.ui.refresh()}
 addEventListener('resize',fitDescription);
 
+// The module owns a single reusable drawing surface across navigation.
+// Local pose, ink and size vary; the mesh is lent by Display.
+let surface=null
+function primitiveSurface(Tetra){
+ if(surface)return surface.lost?null:surface
+ const canvas=document.createElement('canvas')
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,failIfMajorPerformanceCaveat:true})
+ if(!gl?.drawArraysInstanced)return null
+ const vs=`#version 300 es
+ precision highp float;
+ layout(location=0) in vec4 corner;
+ layout(location=1) in vec4 pose;
+ layout(location=2) in vec3 ink;
+ uniform vec2 extent;
+ uniform vec4 orientation,spin[96];
+ uniform vec3 tet[4];
+ flat out vec4 paint;
+ vec3 rotate(vec3 v,vec4 s){
+   float x=v.x*s.x-v.y*s.y,y=v.x*s.y+v.y*s.x;
+   vec3 p=vec3(x,y*s.z-v.z*s.w,y*s.w+v.z*s.z);
+   vec3 q=orientation.yzw;
+   return p+2.*cross(q,cross(q,p)+orientation.x*p);
+ }
+ void main(){
+   vec4 turn=spin[int(ink.x)];
+   vec3 vertex=rotate(tet[int(corner.x)],turn);
+   int opposite=6-int(corner.y+corner.z+corner.w);
+   vec3 normal=-normalize(rotate(tet[opposite],turn));
+   if(normal.z<=0.){gl_Position=vec4(2.,2.,2.,1.);paint=vec4(0.);return;}
+   float light=dot(normal,normalize(vec3(-.45,-.75,.55)));
+   float brightness=.25+.68*smoothstep(-.5,.63,light);
+   vec3 color=mix(vec3(199.,208.,255.),vec3(149.,255.,214.),ink.y);
+   float alpha=ink.z;
+   paint=vec4(min(vec3(1.),(color*brightness+55.*smoothstep(.7,1.,light))/255.)*alpha,alpha);
+   vec2 xy=pose.xy+vertex.xy*vec2(1.,-1.)*pose.w;
+   gl_Position=vec4(xy/extent*vec2(2.,-2.)+vec2(-1.,1.),-.2*pose.z-.0005*vertex.z,1.);
+ }`
+ const fs=`#version 300 es
+ precision highp float;
+ flat in vec4 paint;
+ out vec4 color;
+ void main(){color=paint;}`
+ const program=gl.createProgram()
+ try{
+  for(const [kind,text] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+   const shader=gl.createShader(kind)
+   gl.shaderSource(shader,text);gl.compileShader(shader);gl.attachShader(program,shader);gl.deleteShader(shader)
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+ }catch(err){gl.deleteProgram(program);console.warn('Tetra canvas fallback',err);return null}
+ gl.useProgram(program)
+ const vao=gl.createVertexArray(),buffer=gl.createBuffer()
+ gl.bindVertexArray(vao);Tetra.bind(gl,buffer,[4,3])
+ gl.bufferData(gl.ARRAY_BUFFER,1024*7*4,gl.DYNAMIC_DRAW)
+ const loc=name=>gl.getUniformLocation(program,name),angles=[]
+ for(let i=0;i<96;i++){
+  const a=i*2.39996,e=Math.acos(1-2*(i+.5)/96)
+  angles.push(Math.cos(a),Math.sin(a),Math.cos(e),Math.sin(e))
+ }
+ gl.uniform4fv(loc('spin[0]'),angles)
+ gl.uniform3fv(loc('tet[0]'),Tetra.vertices.flat().map(Math.sign))
+ const extent=loc('extent'),orientation=loc('orientation')
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+ const pass={canvas,lost:false,draw(data,q,w,h,target){
+  if(canvas.width!==target.width||canvas.height!==target.height){
+   canvas.width=target.width;canvas.height=target.height;gl.viewport(0,0,canvas.width,canvas.height)
+  }
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniform2f(extent,w,h);gl.uniform4fv(orientation,q)
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,data)
+  Tetra.draw(gl,data.length/7)
+ }}
+ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();pass.lost=true})
+ canvas.addEventListener('webglcontextrestored',()=>{if(surface===pass)surface=null})
+ surface=pass
+ return pass
+}
+
 let disposeArt=()=>{},memory={path:null}
 function installArt(copy,path,projection,language,said){
- const cv=el('canvas','ph-tet'),c=cv.getContext('2d',{willReadFrequently:true})
+ const cv=el('canvas','ph-tet')
+ const Tetra=globalThis.SSSDisplayNavigation.Tetra
+ let gpu=primitiveSurface(Tetra)
+ const c=cv.getContext('2d',{willReadFrequently:!gpu})
+ cv.dataset.backend=gpu?'webgl2':'canvas2d'
  let saved=memory.path===path?memory:null
  const de=language==='de',names='wxyz'
  cv.tabIndex=0;cv.role='img';cv.setAttribute('aria-label',[said.position,...(said.body||[])].filter(Boolean).join(' '))
@@ -153,7 +237,7 @@ function installArt(copy,path,projection,language,said){
   return key?[key,source]:null
  }
  const green='#c6fbd3',ivory='#f1ede0'
-const P=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],E=[[0,1],[0,2],[0,3],[1,2],[2,3],[3,1]],F=P.map((_,i)=>P.filter((_,j)=>i!==j))
+const P=[0,3,2,1].map(i=>Tetra.vertices[i].map(Math.sign)),F=P.map((_,i)=>P.filter((_,j)=>i!==j))
 const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]),sub=(a,b)=>add(a,b,-1),mul=(a,k)=>a.map(v=>v*k),mix=(a,b,t)=>add(a,sub(b,a),t),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
 function hinge(a,b,q,end,t){
  let axis=unit(sub(b,a)),o=add(a,axis,dot(sub(q,a),axis)),d=sub(q,o),e=sub(end,o),n=cross(axis,d),theta=t*Math.atan2(dot(n,e),dot(d,e))
@@ -178,10 +262,14 @@ for(let f=0;f<4;f++)for(let j=0;j<perFace;j++){
  let dest=P.reduce((v,p,i)=>add(v,p,weights[i]),[0,0,0]),noise=axis.map(()=>random()-.5)
  let radius=(path?1:1.75)*(j>=perFace-3?.073:edge?.032:.046)*(.76+random()*.54)
  let k=ids.reduce((a,i)=>weights[i]>weights[a]?i:a)
- cells.push({f,j,weights,dest,noise,radius,k,spin:Math.floor(random()*96),edge,min:Math.min(...b)})
+ cells.push({f,j,l:b[1],n:b[2],dest,noise,radius,k,spin:Math.floor(random()*96),edge,min:Math.min(...b)})
 }
 // End of the construction becomes the next generation of its own seed.
-function geometry(m,phase){
+// One persistent stream. Canvas uses stable depth buckets instead of sorting
+// objects and WebGL consumes the stream directly with depth testing.
+const samples=new Float32Array(1024*7),heads=new Int16Array(512),next=new Int16Array(1024)
+let used=0
+function geometry(m,phase,ox,oy,linked,hot){
  let t=phase<.68?phase/.68:phase<.84?1:0
  const divide=ease((phase-.72)/.12),gather=ease((phase-.84)/.16)
 
@@ -211,37 +299,53 @@ function geometry(m,phase){
  }
  let cut=P.map((_,i)=>ease(t*4-i))
  if(m===3)heat=cut.map(v=>4*v*(1-v))
- let points=[]
- for(let a of cells){
-  let {f,j,weights,dest,noise,radius,k,spin,edge}=a,q
-  if(m===3){
-   // Lift each triangular face into three cube patches. The moving
-   // cutting plane clamps their common barycentric height.
-   let h=Math.min(a.min,(1-cut[f])/3)
-   q=add(dest,P[f],-2*h)
-  }else{
-   let [v,b,d]=tri[f],ids=F[f]
-   let l=weights[P.indexOf(ids[1])],n=weights[P.indexOf(ids[2])]
-   q=[0,1,2].map(i=>v[i]*(1-l-n)+b[i]*l+d[i]*n)
+ const [a,b,c,d]=orientation
+ const xx=1-2*(c*c+d*d),xy=2*(b*c-a*d),xz=2*(b*d+a*c)
+ const yx=2*(b*c+a*d),yy=1-2*(b*b+d*d),yz=2*(c*d-a*b)
+ const zx=2*(b*d-a*c),zy=2*(c*d+a*b),zz=1-2*(b*b+c*c)
+ const spread=m===0?ease(t*8):m===2?.4+.6*ease(t/.32):1
+ for(const cell of cells){
+  const {f,j,l,n,dest,noise,radius,spin,edge}=cell
+  const factor=m===2&&f===0?1:spread
+  const [v,e,g]=tri[f]
+  const h=m===3?Math.min(cell.min,(1-cut[f])/3):0,amp=edge?.019:.063
+  let size=scale*(.78+.22*factor)
+  const seed=P[(j+f)%4]
+  for(let k=0;k<3;k++){
+   const q=m===3?dest[k]-2*h*P[f][k]:v[k]*(1-l-n)+e[k]*l+g[k]*n
+   let value=(q+noise[k]*amp*factor)*scale
+   if(phase>.72){
+    const parent=dest[k]+noise[k]*amp,nested=seed[k]*.59+parent*.41
+    value=phase<.84?parent+(nested-parent)*divide:nested+(value-nested)*gather
+   }
+   world[k]=value
   }
-  let spread=1
-  if(m===0)spread=ease(t*8)
-  if(m===2&&f>0)spread=.4+.6*ease(t/.32)
-  let world=mul(add(q,noise,(edge?.019:.063)*spread),scale)
-  let size=scale*(.78+.22*spread)
-  if(phase>.72&&phase<1){
-   // Each child is a contracted image of the same parent at its corresponding vertex.
-   const parent=add(dest,noise,edge?.019:.063)
-   const nested=mix(P[(j+f)%4],parent,.41)
-   world=phase<.84?mix(parent,nested,divide):mix(nested,world,gather)
-   size=phase<.84?1-.36*divide:.64+(size-.64)*gather
+  if(phase>.72)size=phase<.84?1-.36*divide:.64+(size-.64)*gather
+  const x=world[0],y=world[1],z=world[2],depth=zx*x+zy*y+zz*z
+  const index=used++,i=index*7
+  samples[i]=ox+s*(xx*x+xy*y+xz*z)
+  samples[i+1]=oy-s*(yx*x+yy*y+yz*z)
+  samples[i+2]=depth
+  samples[i+3]=radius*s*size*(linked?2.16:1.846)*13/24
+  samples[i+4]=spin
+  samples[i+5]=Number(hot?linked:heat[f]>.12&&j%3!==0)
+  samples[i+6]=linked?1:Math.min(1,.8+.135*depth)*(hot&&!path?.63:1)
+  if(!gpu){
+   const bin=Math.max(0,Math.min(511,Math.floor(depth*96+256)))
+   next[index]=heads[bin];heads[bin]=index
   }
-  let pos=project(world,s)
-  points.push({x:pos[0],y:pos[1],depth:pos[2],rad:radius*s*size,spin,hot:heat[f]>.12&&j%3!==0})
  }
- return points.sort((a,b)=>a.depth-b.depth)
 }
-let atlas,cache=''
+const world=new Float64Array(3)
+let atlas,cache='',turns
+const points=P.map(()=>[0,0,0])
+function spinCorners(_,i){
+ const ang=i*2.39996,el=Math.acos(1-2*(i+.5)/96)
+ return P.map(([x,y,z])=>{
+  const a=x*Math.cos(ang)-y*Math.sin(ang),b=x*Math.sin(ang)+y*Math.cos(ang)
+  return [a,b*Math.cos(el)-z*Math.sin(el),b*Math.sin(el)+z*Math.cos(el)]
+ })
+}
 function sprites(){
  let key=orientation.join(',')
  if(key===cache)return
@@ -250,14 +354,12 @@ function sprites(){
  let g=atlas.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,atlas.width,atlas.height)
  let light=unit([-.45,-.75,.55])
  for(let i=0;i<96;i++){
- let ang=i*2.39996,el=Math.acos(1-2*(i+.5)/96)
- let pts=P.map(([x,y,z])=>{
- let a=x*Math.cos(ang)-y*Math.sin(ang),b=x*Math.sin(ang)+y*Math.cos(ang)
- let [X,Y,Z]=project([a,b*Math.cos(el)-z*Math.sin(el),b*Math.sin(el)+z*Math.cos(el)],1)
- return [X-w/2,Y-h/2,Z]})
+ turns??=Array.from({length:96},spinCorners)
+ const pts=points
+ for(let j=0;j<4;j++)project(turns[i][j],pts[j])
  for(let j=0;j<4;j++){
- let n=mul(unit(pts[j]),-1);if(n[2]<=0)continue
- let d=dot(n,light),brightness=.25+.68*ease((d+.5)/1.13)
+ const p=pts[j];if(p[2]>=0)continue
+ const d=-dot(p,light)/Math.sqrt(3),brightness=.25+.68*ease((d+.5)/1.13)
  for(let hot=0;hot<2;hot++){
  let index=i+96*hot,ox=index%16*48+24,oy=Math.floor(index/16)*48+24
  let color=(hot?[149,255,214]:[199,208,255]).map(x=>Math.min(255,Math.round(x*brightness+55*ease((d-.7)/.3))))
@@ -268,12 +370,14 @@ function sprites(){
  }
  }
 }
-function render(points,local=false){
- for(let p of points){
- if(local&&Math.hypot(p.x-L[0],p.y-L[1])>r/2.5+2*p.rad)continue
- let i=p.spin+(p.hot?96:0),a=p.rad*(p.linked?2.16:1.846)
- c.globalAlpha=p.linked?1:Math.min(1,.8+.135*p.depth)*(focus.key&&!path?.63:1)
- c.drawImage(atlas,i%16*48,Math.floor(i/16)*48,48,48,p.x-a,p.y-a,2*a,2*a)
+function paint(local=false){
+ if(gpu){c.drawImage(gpu.canvas,0,0,w,h);return}
+ for(let bin=0;bin<heads.length;bin++)for(let index=heads[bin];index!==-1;index=next[index]){
+  const i=index*7,x=samples[i],y=samples[i+1],a=samples[i+3]*24/13
+  if(local&&Math.hypot(x-L[0],y-L[1])>r/2.5+2*a)continue
+  const sprite=samples[i+4]+96*samples[i+5]
+  c.globalAlpha=samples[i+6]
+  c.drawImage(atlas,sprite%16*48,Math.floor(sprite/16)*48,48,48,x-a,y-a,2*a,2*a)
  }
  c.globalAlpha=1
 }
@@ -282,9 +386,9 @@ function resize(){w=cv.clientWidth;h=cv.clientHeight;let d=Math.min(3,devicePixe
 const ro=new ResizeObserver(resize);ro.observe(cv);resize()
 let raf=0,stopped=false
 function schedule(){if(!stopped)raf=requestAnimationFrame(tick)}
-function project([x,y,z],k){
+function project([x,y,z],out){
  const [a,b,d,e]=orientation,tx=2*(d*z-e*y),ty=2*(e*x-b*z),tz=2*(b*y-d*x)
- return [w/2+k*(x+a*tx+d*tz-e*ty),h/2-k*(y+a*ty+e*tx-b*tz),z+a*tz+b*ty-d*tx]
+ out[0]=x+a*tx+d*tz-e*ty;out[1]=-(y+a*ty+e*tx-b*tz);out[2]=z+a*tz+b*ty-d*tx
 }
 function circle([x,y],r,col){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill()}
 let lastKey;function tick(now){
@@ -301,22 +405,25 @@ let lastKey;function tick(now){
  if(play){
   t=(t+Math.min(elapsed,200)/10800)%1
  }
- orientation=W.orientation;const hot=focus.key;let key=[SSSDisplayType.fontEpoch(),m,t,w,h,...orientation,hot,glass,glass?L.map(Math.round):0,glass?Math.round(r):0].join('|');if(key===lastKey){schedule();return}lastKey=key;sprites();const cols=path?1:w>2.65*h?4:h>2.65*w?1:2,rows=path?1:4/cols
+ orientation=W.orientation;const hot=focus.key;let key=[SSSDisplayType.fontEpoch(),m,t,w,h,...orientation,hot,glass,glass?L.map(Math.round):0,glass?Math.round(r):0].join('|');if(key===lastKey){schedule();return}lastKey=key
+ if(gpu?.lost){gpu=null;cv.dataset.backend='canvas2d'}
+ if(!gpu){sprites();heads.fill(-1)}
+ const cols=path?1:w>2.65*h?4:h>2.65*w?1:2,rows=path?1:4/cols
  const dx=w/cols,dy=h/rows
  const fontsize=Math.max(8,Math.min(SSSDisplayType.rankPx(0),dy*.14,dx*.118)),band=fontsize*1.85
  s=Math.min(dx,Math.max(1,dy-band))/3.65
- const g=[];tiles=[]
+ used=0;tiles=[]
  for(let i=0;i<rows*cols;i++){
-  const block=geometry(path?m:i,t)
   const ox=(i%cols+.5)*dx-w/2,oy=(Math.floor(i/cols)+.5)*dy-h/2
   const gene=path||names[i]
   tiles.push({key:gene,x:w/2+ox,y:h/2+oy,dx,dy})
-  for(const p of block){p.x+=ox;p.y+=oy-band*.5;p.linked=hot===gene;if(hot)p.hot=p.linked;g.push(p)}
+  geometry(path?m:i,t,w/2+ox,h/2+oy-band*.5,hot===gene,hot)
  }
  c.clearRect(0,0,w,h)
  const tile=tiles.find(a=>a.key===hot)
  if(tile){const rad=Math.min(tile.dx,tile.dy)*.5,grad=c.createRadialGradient(tile.x,tile.y,0,tile.x,tile.y,rad);grad.addColorStop(0,'#73ffbc28');grad.addColorStop(1,'#73ffbc00');c.fillStyle=grad;c.fillRect(0,0,w,h)}
- render(g)
+ if(gpu)gpu.draw(samples,orientation,w,h,cv)
+ paint()
  c.save()
  c.textAlign='center';c.textBaseline='middle'
  c.font=fontsize+'px "SpriteSheet Mono", monospace'
@@ -330,7 +437,7 @@ let lastKey;function tick(now){
   SSSDisplayType.fillText(c,title(a.key),a.x,a.y+Math.min(dy/2-band*.6,dx*.52),dx*.94)
  }
  c.restore()
- if(glass){c.save();circle(L,r,'#18172c');c.clip();c.translate(...L);c.scale(2.5,2.5);c.translate(-L[0],-L[1]);render(g,true);c.restore();c.beginPath();c.arc(...L,r,0,7);c.strokeStyle='#bedad0';c.lineWidth=1;c.stroke()}
+ if(glass){c.save();circle(L,r,'#18172c');c.clip();c.translate(...L);c.scale(2.5,2.5);c.translate(-L[0],-L[1]);paint(true);c.restore();c.beginPath();c.arc(...L,r,0,7);c.strokeStyle='#bedad0';c.lineWidth=1;c.stroke()}
  schedule()
 }
 function choose(i){m=i;t=0;play=true}

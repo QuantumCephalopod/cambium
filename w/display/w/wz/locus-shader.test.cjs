@@ -35,12 +35,13 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
     if(effectiveDepth)depths.set(drawTarget,0);
     calls.push({type:'clear',bits,target:drawTarget,before,effectiveDepth,effectiveColor,depthMask:values.depth,colorMask:[...values.color],scissor:enabled.has(gl.SCISSOR_TEST),clearDepth:values.clearDepth});
   };
-  gl.drawArrays=(mode,first,count)=>{
+  const recordDraw=(mode,first,count,instances=1)=>{
     const name=currentProgram.shaders.find(s=>s.source.includes('outColor')||s.source.includes('out vec4 o;'))?.source||'';
-    calls.push({type:'draw',mode,first,count,name,scissor:enabled.has(gl.SCISSOR_TEST),vao:currentVAO,depthWrite:values.depth,target:drawTarget,model:currentProgram.uniforms?.uModel,proj:currentProgram.uniforms?.uProj,view:currentProgram.uniforms?.uView,previewReady:currentProgram.uniforms?.uPreviewReady,foregroundReady:currentProgram.uniforms?.uForegroundReady,lensOptics:currentProgram.uniforms?.uL1,lensControl:currentProgram.uniforms?.uN,lensShape:currentProgram.uniforms?.uL2,mergeFlags:currentProgram.uniforms?.['uMerge[0]']});
+    calls.push({type:'draw',mode,first,count:count*instances,instances,vertices:count,name,scissor:enabled.has(gl.SCISSOR_TEST),vao:currentVAO,depthWrite:values.depth,target:drawTarget,model:currentProgram.uniforms?.uModel,proj:currentProgram.uniforms?.uProj,view:currentProgram.uniforms?.uView,previewReady:currentProgram.uniforms?.uPreviewReady,foregroundReady:currentProgram.uniforms?.uForegroundReady,lensOptics:currentProgram.uniforms?.uL1,lensControl:currentProgram.uniforms?.uN,lensShape:currentProgram.uniforms?.uL2,mergeFlags:currentProgram.uniforms?.['uMerge[0]']});
     if(values.depth&&enabled.has(gl.DEPTH_TEST))depths.set(drawTarget,(depths.get(drawTarget)||0)+count);
   };
   for(const name of ['bufferSubData','drawArraysInstanced','vertexAttribDivisor','uniform3f','compileShader','linkProgram','enableVertexAttribArray','uniform1f','uniform1fv','uniform2f','uniform3fv','uniform4fv','uniform4f','scissor','viewport','clearColor','blendFunc','blendFuncSeparate','pixelStorei','bindTexture','texImage2D','texParameteri','texStorage2D','bindRenderbuffer','renderbufferStorage','renderbufferStorageMultisample','framebufferRenderbuffer','framebufferTexture2D','blitFramebuffer'])gl[name]=()=>{};
+  gl.drawArrays=recordDraw;gl.drawArraysInstanced=recordDraw;
   gl.uniform1i=(loc,value)=>{loc.program.uniforms||={};loc.program.uniforms[loc.name]=value};
   gl.uniform1fv=(loc,value)=>{loc.program.uniforms||={};loc.program.uniforms[loc.name]=Array.from(value)};
   gl.uniform4f=(loc,...value)=>{loc.program.uniforms||={};loc.program.uniforms[loc.name]=value};
@@ -144,7 +145,7 @@ function assertClears(f){
     for(const c of frame.filter(c=>c.type==='clear'&&c.bits&f.gl.DEPTH_BUFFER_BIT))assert(c.effectiveDepth,'pass depth clear is masked');
     const bodies=frame.filter(c=>c.type==='draw'&&/\/\/ (custom-|ordinary-)/.test(c.name));
     assert.equal(bodies.length,5);assert.equal(new Set(bodies.map(c=>c.vao)).size,5,'body identity shares a VAO');
-    for(const draw of bodies)assert.equal(draw.count,48,'full rank-1 body geometry changed');
+    for(const draw of bodies){assert.equal(draw.count,48,'full rank-1 body geometry changed');assert.equal(draw.instances,4);assert.equal(draw.vertices,12);assert.equal(draw.vao.buffer.data.length,4*13);}
   }
 }
 

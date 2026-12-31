@@ -3,7 +3,7 @@
 const typeInk=(ctx,...args)=>{if(globalThis.SSSDisplayType?.fillText)return globalThis.SSSDisplayType.fillText(ctx,...args);ctx.fillText(...args)};
 const N=globalThis.SSSDisplayNavigation;
 if(!N) throw new Error('navigation physiology missing');
-const edgeIx=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+const edgeIx=N.Tetra.edges;
 const qNorm=q=>{const m=Math.hypot(...q)||1;return q.map(v=>v/m)};
 const qMul=(a,b)=>{const[w,x,y,z]=a,[v,i,j,k]=b;return [w*v-x*i-y*j-z*k,w*i+x*v+y*k-z*j,w*j-x*k+y*v+z*i,w*k+x*j-y*i+z*v]};
 const qAxis=(a,t)=>{const m=Math.hypot(...a)||1,s=Math.sin(t/2)/m;return [Math.cos(t/2),a[0]*s,a[1]*s,a[2]*s]};
@@ -97,7 +97,7 @@ function drawTwin(ms=performance.now()){
     if(icon){
       const size=Math.max(24*U,radius*2.7)
       tc.save()
-      tc.drawImage(icon,b.point.x-size/2,b.point.y-size/2,size,size)
+      tc.drawImage(icon.atlas,icon.x,icon.y,icon.side,icon.side,b.point.x-size/2,b.point.y-size/2,size,size)
       tc.restore()
     }else{
     tc.fillStyle=active?'rgba(232,247,241,.23)':'rgba(197,222,229,.10)';

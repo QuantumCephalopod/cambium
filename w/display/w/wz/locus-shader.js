@@ -2,7 +2,7 @@
 'use strict';
 const N=globalThis.SSSDisplayNavigation,W=globalThis.SSSWorldView;
 if(!N||!W) throw new Error('interlocutor field dependencies missing');
-const faceIx=[[0,2,1],[0,1,3],[0,3,2],[1,2,3]],geneIndex={w:0,x:1,z:2,y:3};
+const {Tetra}=N,faceIx=Tetra.faces,geneIndex={w:0,x:1,z:2,y:3};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -49,7 +49,23 @@ function perspective(fovy,aspect,near,far){const f=1/Math.tan(fovy/2),nf=1/(near
 function lookAt(eye,center,up){const z=nrm(sub(eye,center)),x=nrm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1])}
 function model(q,scale,center){const[w,x,y,z]=q,c=qRot(q,center),o=[-c[0]*scale,-c[1]*scale,-c[2]*scale];return new Float32Array([(1-2*y*y-2*z*z)*scale,(2*x*y+2*w*z)*scale,(2*x*z-2*w*y)*scale,0,(2*x*y-2*w*z)*scale,(1-2*x*x-2*z*z)*scale,(2*y*z+2*w*x)*scale,0,(2*x*z+2*w*y)*scale,(2*y*z-2*w*x)*scale,(1-2*x*x-2*y*y)*scale,0,o[0],o[1],o[2],1])}
 const VERTEX=`#version 300 es
-precision highp float;in vec3 aPos;in vec3 aNormal;in float aRegion;uniform mat4 uProj,uView,uModel;out vec3 vN;out vec3 vW;out float vRegion;void main(){vec4 w=uModel*vec4(aPos,1.);vW=w.xyz;vN=mat3(uModel)*aNormal;vRegion=aRegion;gl_Position=uProj*uView*w;}`;
+precision highp float;
+layout(location=0) in vec4 corner;
+layout(location=1) in vec3 p0;
+layout(location=2) in vec3 p1;
+layout(location=3) in vec3 p2;
+layout(location=4) in vec3 p3;
+layout(location=5) in float aRegion;
+uniform mat4 uProj,uView,uModel;
+out vec3 vN;out vec3 vW;out float vRegion;
+void main(){
+  vec3 p[4]=vec3[4](p0,p1,p2,p3);
+  ivec4 i=ivec4(corner);
+  vec3 n=cross(p[i.z]-p[i.y],p[i.w]-p[i.y]);
+  vec4 w=uModel*vec4(p[i.x],1.);
+  vW=w.xyz;vN=mat3(uModel)*(n/max(length(n),1e-20));vRegion=aRegion;
+  gl_Position=uProj*uView*w;
+}`;
 const POINT_VERTEX=`#version 300 es
 precision highp float;
 in vec3 aPos;in float aRegion;in float aKind;in float aHot;
@@ -106,17 +122,21 @@ function program(gl,fragment,vertex=VERTEX){
   }catch(error){gl.deleteProgram(p);throw error}
   finally{for(const stage of stages)gl.deleteShader(stage)}
 }
-function geometry(cells,point){const data=[];function tri(a,b,c,region){const no=nrm(cross(sub(b,a),sub(c,a)));for(const v of [a,b,c])data.push(...v,...no,region)}for(const cell of cells){const r=geneIndex[cell.path[0]]??0,tet=point?cell.tet.map(point):cell.tet;for(const f of faceIx)tri(tet[f[0]],tet[f[1]],tet[f[2]],r)}return new Float32Array(data)}
-/* Geometry is always drawn at full realized resolution: a Sierpinski body is cheap.
- * LOD governs content only (pools), never the shape of a body. */
+// Four local corners + material region, including site-owned non-regular cells.
+const layoutTet=[3,3,3,3,1], floatsPerTet=13;
+function geometry(cells,point,scale=1){
+  const data=new Float32Array(cells.length*floatsPerTet);
+  let k=0;
+  for(const cell of cells){
+    const vertices=point?cell.tet.map(point):cell.tet;
+    for(const v of vertices)for(let j=0;j<3;j++)data[k++]=v[j]*scale;
+    data[k++]=geneIndex[cell.path[0]]??0;
+  }
+  return data;
+}
 const CAMERA_MS=330;
 const smooth01=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const placement=N.bodyPlacement,driftPath=N.bodyDrift,driftAt=N.bodyPosition;
-function bodyGeometry(structure,place){
-  const raw=geometry(structure.leaves),k=place.k;
-  for(let i=0;i<raw.length;i+=7){for(let j=0;j<3;j++)raw[i+j]*=k}
-  return raw;
-}
 function shaderContract(shader){
   if(!shader||typeof shader!=='object'||typeof shader.id!=='string'||!shader.id) throw new Error('identity-owned shader required');
   if(typeof shader.fragment!=='string'||!shader.fragment.includes('void main')) throw new Error('shader fragment body missing: '+shader.id);
@@ -173,7 +193,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     if(selectedPointId&&!pointById.has(selectedPointId))selectedPointId='';if(hoverPointId&&!pointById.has(hoverPointId))setHover('');
   }
   if(typeof shader.decorate==='function')shader.decorate({id,element,canvas,labelHost,projection,localScope});
-  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,premultipliedAlpha:false});
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:!!shader.linkedOverview,premultipliedAlpha:false});
   let GL=null,PG=null;
   const placeholder=shader.bodyPlaceholder;
   let PLAIN=null;
@@ -205,8 +225,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const p=program(gl,shader.fragment),vao=gl.createVertexArray(),buf=gl.createBuffer();
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.DYNAMIC_DRAW);
-    const stride=7*4;
-    for(const [name,size,off] of [['aPos',3,0],['aNormal',3,12],['aRegion',1,24]]){const loc=gl.getAttribLocation(p,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,stride,off)}
+    Tetra.bind(gl,buf,layoutTet);
     GL={p,vao,buf,count:0,U:{proj:gl.getUniformLocation(p,'uProj'),view:gl.getUniformLocation(p,'uView'),model:gl.getUniformLocation(p,'uModel'),time:gl.getUniformLocation(p,'uTime'),focus:gl.getUniformLocation(p,'uFocus'),resolution:gl.getUniformLocation(p,'uResolution')},pal:gl.getUniformLocation(p,'uPalette[0]')};
     if(drawPointInk&&(pointRecords.length||typeof shader.snapshot==='function')){
       const pp=program(gl,POINT_FRAGMENT,POINT_VERTEX),pvao=gl.createVertexArray(),pbuf=gl.createBuffer();
@@ -266,17 +285,17 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
           const material=b.shader.body||b.shader;
           const ownCells=typeof material.cells==='function'?material.cells({projection:b.projection,root:b.root}):null;
           if(ownCells&&(!Array.isArray(ownCells)||ownCells.some(c=>!Array.isArray(c.tet)||c.tet.length!==4||c.tet.some(v=>!Array.isArray(v)||v.length!==3||v.some(x=>!Number.isFinite(x)||Math.abs(x)>2)))))throw new Error('invalid site-owned coarse cells');
-          const g=bodyGeometry(ownCells?{leaves:ownCells}:N.collectStructure(b.root),place);
+          const g=geometry(ownCells||N.collectStructure(b.root).leaves,null,place.k);
           const bounds=[[Infinity,-Infinity],[Infinity,-Infinity],[Infinity,-Infinity]];
-          for(let i=0;i<g.length;i+=7)for(let j=0;j<3;j++){bounds[j][0]=Math.min(bounds[j][0],g[i+j]);bounds[j][1]=Math.max(bounds[j][1],g[i+j])}
+          for(let i=0;i<g.length;i+=floatsPerTet)for(let k=i;k<i+12;k+=3)for(let j=0;j<3;j++){bounds[j][0]=Math.min(bounds[j][0],g[k+j]);bounds[j][1]=Math.max(bounds[j][1],g[k+j])}
           const corners=Array.from({length:8},(_,i)=>bounds.map((b,j)=>Number.isFinite(b[(i>>j)&1])?b[(i>>j)&1]:0));
-          B={key,id:b.id,place,title:b.title||b.id,drift:driftPath(place,b.id),pos:[...place.center],corners,reveal:typeof material.draw==='function'||typeof b.shader.preview==='function',count:g.length/7,preview:b.shader.preview,draw:material.draw,release:material.release,projection:b.projection,state:material.state||{},colors:paletteSet(b.palette),mesh:gl?null:g,fallbackAlpha:Number(material.fallbackAlpha??.28),ready:true};
+          B={key,id:b.id,place,title:b.title||b.id,drift:driftPath(place,b.id),pos:[...place.center],corners,reveal:typeof material.draw==='function'||typeof b.shader.preview==='function',count:g.length/floatsPerTet,preview:b.shader.preview,draw:material.draw,release:material.release,projection:b.projection,state:material.state||{},colors:paletteSet(b.palette),mesh:gl?null:g,fallbackAlpha:Number(material.fallbackAlpha??.28),ready:true};
           if(gl){
             const bp=program(gl,material.fragment),bvao=gl.createVertexArray(),bbuf=gl.createBuffer();
             gl.bindVertexArray(bvao);gl.bindBuffer(gl.ARRAY_BUFFER,bbuf);gl.bufferData(gl.ARRAY_BUFFER,g,gl.STATIC_DRAW);
-            for(const [name,size,off] of [['aPos',3,0],['aNormal',3,12],['aRegion',1,24]]){const loc=gl.getAttribLocation(bp,name);if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,off)}
+            Tetra.bind(gl,bbuf,layoutTet);
             Object.assign(B,{p:bp,vao:bvao,buf:bbuf,U:{proj:gl.getUniformLocation(bp,'uProj'),view:gl.getUniformLocation(bp,'uView'),model:gl.getUniformLocation(bp,'uModel'),time:gl.getUniformLocation(bp,'uTime'),focus:gl.getUniformLocation(bp,'uFocus'),resolution:gl.getUniformLocation(bp,'uResolution'),pal:gl.getUniformLocation(bp,'uPalette[0]')}});
-            if(PLAIN){B.plainVAO=gl.createVertexArray();gl.bindVertexArray(B.plainVAO);for(const [name,size,off] of [['aPos',3,0],['aNormal',3,12],['aRegion',1,24]]){const loc=gl.getAttribLocation(PLAIN.p,name);if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,off)}}
+            // Explicit attribute locations let both materials borrow the same VAO.
           }
         }catch(err){if(recovery)throw err;console.warn('floating body unavailable: '+b.id,err);B={key,id:b.id,p:null}}
         BODIES.set(b.id,B);
@@ -385,7 +404,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const c=container(),moved=shownFor!==c;if(!moved&&!shapeDirty)return;shownFor=c;shapeDirty=false;
     cells=structure.leaves;
     if(moved)cam={from:currentFrame(),to:frameFor(c),start:performance.now()};
-    if(gl&&GL){const data=geometry(cells,shader.deformPoint?fieldPosition:null);gl.bindBuffer(gl.ARRAY_BUFFER,GL.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);GL.count=data.length/7}
+    if(gl&&GL){const data=geometry(cells,shader.deformPoint?fieldPosition:null);gl.bindBuffer(gl.ARRAY_BUFFER,GL.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);GL.count=data.length/floatsPerTet}
     const hint=c.length+2,pools=new Map();visible=[];
     for(const rec of pointRecords){
       if(rec.spec.context===true){visible.push(rec);continue}
@@ -506,7 +525,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const tangent=Math.tan(Math.PI/6.6)*rect.height/Math.max(1,span),aspect=rect.width/rect.height;
     return ORTHO?orthographic(3.2*tangent,aspect,.1,20):perspective(2*Math.atan(tangent),aspect,.1,20);
   }
-  function project(point,rect,t=target()){const b=viewBox(rect),q=qRot(W.orientation,sub(fieldPosition(point),t.center)),scale=(b.width<560?1.42:1.75)*t.scale,camZ=3.2,z=ORTHO?camZ:camZ-q[2]*scale,f=((b.bounded?Math.min(b.width,b.height):b.height)/2)/Math.tan(Math.PI/6.6);return {x:b.x+b.width/2+q[0]*scale*f/z,y:b.y+b.height/2-q[1]*scale*f/z,z:q[2],front:z>0,clipW:z};}
+  function project(point,rect,t=target(),b=viewBox(rect)){const q=qRot(W.orientation,sub(fieldPosition(point),t.center)),scale=(b.width<560?1.42:1.75)*t.scale,camZ=3.2,z=ORTHO?camZ:camZ-q[2]*scale,f=((b.bounded?Math.min(b.width,b.height):b.height)/2)/Math.tan(Math.PI/6.6);return {x:b.x+b.width/2+q[0]*scale*f/z,y:b.y+b.height/2-q[1]*scale*f/z,z:q[2],front:z>0,clipW:z};}
   function pointInTriangle(x,y,a,b,c){
     const area=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
     const p={x,y},s1=area(a,b,p),s2=area(b,c,p),s3=area(c,a,p);
@@ -995,11 +1014,64 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
   }
   /* Canvas2D carries the same realized body mesh and placement. Its palette paint
    * is a reduced representation; it does not execute identity-owned GLSL/optics. */
+  // The compass and the main pass bind the same resident VAOs. Retain one
+  // transparent atlas and source rectangles, never a JS copy of the pixels.
+  function drawCompass(fb,r,d,w,h,ms,view){
+    const link=globalThis.PhilosophyFocus;
+    if(!link)return;
+    const stamp=W.orientation.join(),ids=fb.map(B=>B.key).join('|');
+    if(link.angle===stamp&&link.population===ids&&(!gl||ms-link.updated<140))return;
+    link.angle=stamp;link.population=ids;link.updated=ms;
+    const cols=Math.ceil(Math.sqrt(fb.length)),side=Math.min(80,Math.floor(Math.min(w,h)/cols));
+    if(side<2)return;
+    const atlas=link.atlas??=document.createElement('canvas'),size=cols*side;
+    if(atlas.width!==size||atlas.height!==size)atlas.width=atlas.height=size;
+    const ink=atlas.getContext('2d');
+    ink.clearRect(0,0,size,size);
+    const icons=link.icons??=new Map();
+    if(icons.size!==fb.length||fb.some(B=>!icons.has(B.id)))icons.clear();
+    if(gl){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.SCISSOR_TEST);prepareClear();
+      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    }
+    const square=orthographic(1.06,1,.01,12);
+    fb.forEach((B,i)=>{
+      const x=i%cols*side,y=Math.floor(i/cols)*side;
+      const tile=icons.get(B.id)||{};
+      Object.assign(tile,{atlas,x,y,side});icons.set(B.id,tile);
+      if(gl){
+        gl.viewport(x,h-y-side,side,side);
+        drawBodyGL(B,square,view,{scale:1/B.place.k,center:B.pos},1,ms,r,d,w,h);
+      }else{
+        // Canvas2D borrows the same four corners and local palette, with
+        // painter ordering. It never needs a second WebGL context.
+        const faces=[],scale=side/(2.12*B.place.k);
+        for(let k=0;k<B.mesh.length;k+=floatsPerTet){
+          const pts=Tetra.vertices.map((_,j)=>qRot(W.orientation,B.mesh.subarray(k+3*j,k+3*j+3)));
+          for(const [a,b,c] of faceIx)faces.push({p:pts[a],q:pts[b],r:pts[c],z:pts[a][2]+pts[b][2]+pts[c][2],color:B.colors[B.mesh[k+12]]});
+        }
+        ink.save();ink.translate(x+side/2,y+side/2);ink.scale(scale,-scale);
+        for(const f of faces.sort((a,b)=>a.z-b.z)){
+          ink.fillStyle='rgb('+f.color.map(v=>Math.round(v*215)).join(',')+')';
+          ink.beginPath();ink.moveTo(f.p[0],f.p[1]);ink.lineTo(f.q[0],f.q[1]);ink.lineTo(f.r[0],f.r[1]);ink.fill();
+        }
+        ink.restore();
+      }
+    });
+    if(gl){
+      ink.save();ink.filter='brightness(165%)';
+      ink.drawImage(canvas,0,0,size,size,0,0,size,size);
+      ink.restore();
+    }
+  }
   function drawBodies2D(fb,r){
-    const faces=[];
-    for(const B of fb)for(let i=0;i<B.mesh.length;i+=21){
-      const pts=[0,7,14].map(k=>project([0,1,2].map(j=>B.pos[j]+B.mesh[i+k+j]),r));
-      faces.push({pts,z:pts.reduce((sum,p)=>sum+p.z,0)/3,color:B.colors[B.mesh[i+6]],alpha:B.fallbackAlpha});
+    const faces=[],camera=target(),box=viewBox(r);
+    for(const B of fb)for(let i=0;i<B.mesh.length;i+=floatsPerTet){
+      const points=Tetra.vertices.map((_,k)=>project(B.pos.map((v,j)=>v+B.mesh[i+3*k+j]),r,camera,box));
+      for(const face of faceIx){
+        const pts=face.map(k=>points[k]);
+        faces.push({pts,z:(pts[0].z+pts[1].z+pts[2].z)/3,color:B.colors[B.mesh[i+12]],alpha:B.fallbackAlpha});
+      }
     }
     faces.sort((a,b)=>a.z-b.z);
     for(const {pts,color,alpha} of faces){
@@ -1023,7 +1095,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     }
     const P=plain?PLAIN:B;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.proj,false,proj);gl.uniformMatrix4fv(P.U.view,false,view);gl.uniformMatrix4fv(P.U.model,false,bm);
     if(P.U.time)gl.uniform1f(P.U.time,ms*.001);if(P.U.focus)gl.uniform1f(P.U.focus,-1);if(P.U.resolution)gl.uniform2f(P.U.resolution,w,h);if(P.U.pal)gl.uniform3fv(P.U.pal,new Float32Array(B.colors.flat()));
-    gl.bindVertexArray(plain?B.plainVAO:B.vao);gl.drawArrays(gl.TRIANGLES,0,B.count);
+    gl.bindVertexArray(B.vao);Tetra.draw(gl,B.count);
   }
   function paintFrame(ms){
     viewCache=null;
@@ -1043,46 +1115,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     if(gl&&GL){
       const hv=hostView(),hostClear=hv?.e.shader.clear;
       const clear=Array.isArray(hostClear)&&hostClear.length===4?hostClear:(Array.isArray(shader.clear)&&shader.clear.length===4?shader.clear:[.014,.019,.027,1]);
-      // Render the actual scene bodies in individual square viewports before the scene pass.
-      if(shader.linkedOverview&&fb.length){
-        const link=globalThis.PhilosophyFocus
-        if(!link.icons)link.icons=new Map()
-        const stamp=W.orientation.join()
-        if(stamp!==link.angle||ms-(link.updated||0)>140||!link.icons.size){
-          link.angle=stamp;link.updated=ms
-          const cols=Math.ceil(Math.sqrt(fb.length)),side=Math.min(80,Math.floor(Math.min(w,h)/cols))
-          if(side>1){
-            gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.SCISSOR_TEST);prepareClear()
-            gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-            const square=orthographic(1.06,1,.01,12)
-            fb.forEach((B,i)=>{
-              gl.viewport(i%cols*side,Math.floor(i/cols)*side,side,side)
-              drawBodyGL(B,square,view,{scale:1/B.place.k,center:B.pos},1,ms,r,d,w,h)
-            })
-            const atlas=link.atlas??=document.createElement('canvas')
-            if(atlas.width!==cols*side)atlas.width=atlas.height=cols*side
-            atlas.getContext('2d',{willReadFrequently:true}).drawImage(canvas,0,h-atlas.height,atlas.width,atlas.height,0,0,atlas.width,atlas.height)
-            const ink=atlas.getContext('2d',{willReadFrequently:true})
-            const image=ink.getImageData(0,0,atlas.width,atlas.height),px=image.data
-            for(let j=0;j<px.length;j+=4){
-              const value=Math.max(px[j],px[j+1],px[j+2])
-              if(!value){px[j+3]=0;continue}
-              const boost=Math.min(5,Math.sqrt(295/value))
-              px[j]*=boost;px[j+1]*=boost;px[j+2]*=boost
-              px[j+3]=Math.min(255,value*32)
-            }
-            ink.putImageData(image,0,0)
-            fb.forEach((B,i)=>{
-              let icon=link.icons.get(B.id)
-              if(!icon){icon=document.createElement('canvas');link.icons.set(B.id,icon)}
-              if(icon.width!==side)icon.width=icon.height=side
-              const tile=icon.getContext('2d')
-              tile.clearRect(0,0,side,side)
-              tile.drawImage(atlas,i%cols*side,(cols-1-Math.floor(i/cols))*side,side,side,0,0,side,side)
-            })
-          }
-        }
-      }
+      if(shader.linkedOverview&&fb.length)drawCompass(fb,r,d,w,h,ms,view);
       const glass=glassBegin(r,w,h,ms);
       gl.viewport(0,0,w,h);prepareClear();gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(hv){
@@ -1096,7 +1129,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       gl.uniformMatrix4fv(GL.U.proj,false,proj);gl.uniformMatrix4fv(GL.U.view,false,view);gl.uniformMatrix4fv(GL.U.model,false,mdl);
       gl.uniform1f(GL.U.time,ms*.001);gl.uniform1f(GL.U.focus,focus);if(GL.U.resolution)gl.uniform2f(GL.U.resolution,w,h);gl.uniform3fv(GL.pal,new Float32Array(colors.flat()));
       if(typeof shader.beforeDraw==='function')shader.beforeDraw({gl,program:GL.p,ms,focus,width:w,height:h,orientation:W.orientation});
-      if(shader.cellInk!==false){gl.bindVertexArray(GL.vao);gl.drawArrays(gl.TRIANGLES,0,GL.count)}
+      if(shader.cellInk!==false){gl.bindVertexArray(GL.vao);Tetra.draw(gl,GL.count)}
       // Natural bodies remain themselves unless their owner offers a finer draw.
       for(const B of fb)if(!placeholder||!B.reveal)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h);
       // Snapshot the world before plain rich-body covers. Transparent interiors
@@ -1121,6 +1154,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       ctx.save();
       if(shader.cellInk!==false&&alpha>0)for(const cell of cells){const pts=cell.tet.map(p=>project(p,r)),c=colors[geneIndex[cell.path[0]]??0];for(const f of faceIx){ctx.beginPath();ctx.moveTo(pts[f[0]].x,pts[f[0]].y);ctx.lineTo(pts[f[1]].x,pts[f[1]].y);ctx.lineTo(pts[f[2]].x,pts[f[2]].y);ctx.closePath();ctx.fillStyle=`rgba(${c.map(v=>Math.round(v*255)).join(',')},${alpha})`;ctx.fill();ctx.strokeStyle='rgba(241,239,233,.08)';ctx.stroke()}}
       drawBodies2D(fb,r);
+      if(shader.linkedOverview&&fb.length)drawCompass(fb,r,d,w,h,ms,view);
       if(typeof shader.afterDraw==='function'){try{shader.afterDraw({gl:null,context2D:ctx,canvas,proj,view,model:mdl,ms,width:w,height:h,dpr:d,frame:{center:[...t.center],scale:t.scale},following:Boolean(follow),container:cur,orientation:W.orientation,rect:r,viewRect:viewBox(r)})}catch(err){canvas.dataset.layerError=String(err?.message||err)}}
       drawPoints2D(r);ctx.restore();
     }
