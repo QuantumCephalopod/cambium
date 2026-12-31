@@ -1235,10 +1235,22 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     }
     return true;
   }
+  // A hidden field gets one final cleanup frame. Observe the settled host
+  // attribute, so a synchronous covered handoff/rollback never retires it.
+  let frameQueued=false;
+  function scheduleDraw(){
+    if(frameQueued)return;
+    frameQueued=true;requestAnimationFrame(draw);
+  }
+  const visibility=typeof MutationObserver==='function'
+    ?new MutationObserver(scheduleDraw):null;
+  visibility?.observe(element,{attributes:true,attributeFilter:['hidden']});
   function draw(ms){
-    if(!recovery||element.hidden)paintFrame(ms);
+    frameQueued=false;
+    const retiring=element.hidden;
+    if(!recovery||retiring)paintFrame(ms);
     else if(recovery==='pending')prepareFrame(ms);
-    requestAnimationFrame(draw);
+    if(!retiring||!visibility)scheduleDraw();
   }
   function exposeNativeInk(){
     canvasState('glass','0');canvasState('composite','0');resetLabelInk();
@@ -1361,7 +1373,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       dispatchEvent(new CustomEvent('sss:outside-doubleclick',{detail:{id}}));e.preventDefault();
     });
   }
-  requestAnimationFrame(draw);
+  scheduleDraw();
   api=Object.freeze({prepareFrame,presentationRect:()=>fieldFrame(canvas.getBoundingClientRect()).layout,
     id,shaderId:shader.id,element,canvas,get projection(){return projection},palette,inspectable,draggable,interactive:inspectable,localScope,
     selectPoint,projectAddressCenter,projectBody,bodyLabelElement:bodyId=>bodyLabels.get(bodyId),get container(){return container()},approachBody(bodyId,duration){const B=BODIES.get(bodyId);if(!B?.active)return false;cam={duration,from:currentFrame(),to:{center:duration?B.pos:[...B.pos],scale:1/B.place.k},start:performance.now()};return true},arriveFrom(place,bodyId){const B=place&&bodyId&&BODIES.get(bodyId),c=B?.pos||place?.center;cam={from:place?{center:[...c],scale:1/place.k}:currentFrame(),to:frameFor(container()),start:performance.now()}},get walk(){return [...walk]},descendTo,ascend,

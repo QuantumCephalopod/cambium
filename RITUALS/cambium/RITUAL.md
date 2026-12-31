@@ -1,7 +1,7 @@
 ---
 name: cambium
 description: "Local ritual receptor for the cambium website organism: preserve its host phenotype, differentiated Display child organ, lifecycle shell, publication membrane, and substrate-invariant HOME/_feed dance."
-version: "1.24"
+version: "1.25"
 role: base
 kind: organism-local-receptor
 ---
@@ -109,12 +109,11 @@ The base Display membrane remains generated from Population anatomy. Site-holons
 
 A site with a deferred feed may publish a source-owned opening beside its complete public feed. The generic publication builder places both under the same content-addressed asset generation. Sites may also publish immutable, separately addressed detail in their own asset namespace. Hash the bytes into the same generation and validate asset names and collisions at publication. The owner determines coverage, the address-to-detail relation and source equivalence. Display consumes the published references.
 
-Mechanical witness path for the complete current public artifact is:
+The mechanical witness path for the complete current public artifact runs the address and site-fold checks once inside `z/check.py`.
 
 ```sh
 python3 z/site-public.py --artifact _site
 python3 z/check.py --artifact _site
-SITE_DIR=_site node z/test-address.cjs
 python3 z/site-public.py --artifact _site --check
 ```
 

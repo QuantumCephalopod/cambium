@@ -1,0 +1,26 @@
+{
+  "event_id": "cambium-mmmm-compute-20261231",
+  "kind": "HOME",
+  "home_at_utc": "2026-12-31T19:29:24.111843Z",
+  "organism": "cambium",
+  "entrypoint": "RITUALS/cambium/RITUAL.md",
+  "changed_scope": [
+    ".github/workflows/pages.yml",
+    "README.md",
+    "RITUALS/cambium/RITUAL.md",
+    "z/readme.py"
+  ],
+  "outcome": "Run address and site-fold tests inside z/check.py once per publication. Align host ritual and generated instructions.",
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
+  "context": {
+    "encounters": [
+      "05ff60c0eea7caf67803cdafbecb0c7e896546f5:_stomach/NUTRIENT__mmmm-11__20261231.md"
+    ],
+    "act": "30473eff365ad50c3dcde145555be94047891d9d",
+    "base": "7b78ca052e99be90e6a2cee662cf2114c125ade8",
+    "witness": [
+      "Staged file IDs matched local bytes.",
+      "Workflow and check.py inspected for single execution of both tests. Manifest-only README reconstruction matched prior bytes before regeneration. Full artifact verification requires CI, including F33lings assets."
+    ]
+  }
+}

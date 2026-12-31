@@ -262,7 +262,9 @@ for(let f=0;f<4;f++)for(let j=0;j<perFace;j++){
  let dest=P.reduce((v,p,i)=>add(v,p,weights[i]),[0,0,0]),noise=axis.map(()=>random()-.5)
  let radius=(path?1:1.75)*(j>=perFace-3?.073:edge?.032:.046)*(.76+random()*.54)
  let k=ids.reduce((a,i)=>weights[i]>weights[a]?i:a)
- cells.push({f,j,l:b[1],n:b[2],dest,noise,radius,k,spin:Math.floor(random()*96),edge,min:Math.min(...b)})
+ const parent=dest.map((v,i)=>v+noise[i]*(edge?.019:.063))
+ const nested=parent.map((v,i)=>P[(j+f)%4][i]*.59+v*.41)
+ cells.push({parent,nested,f,j,l:b[1],n:b[2],dest,noise,radius,k,spin:Math.floor(random()*96),edge,min:Math.min(...b)})
 }
 // End of the construction becomes the next generation of its own seed.
 // One persistent stream. Canvas uses stable depth buckets instead of sorting
@@ -273,6 +275,30 @@ function geometry(m,phase,ox,oy,linked,hot){
  let t=phase<.68?phase/.68:phase<.84?1:0
  const divide=ease((phase-.72)/.12),gather=ease((phase-.84)/.16)
 
+ const [a,b,c,d]=orientation
+ const xx=1-2*(c*c+d*d),xy=2*(b*c-a*d),xz=2*(b*d+a*c)
+ const yx=2*(b*c+a*d),yy=1-2*(b*b+d*d),yz=2*(c*d-a*b)
+ const zx=2*(b*d-a*c),zy=2*(c*d+a*b),zz=1-2*(b*b+c*c)
+ // Only the split shares all positions. The first tile writes relative
+ // double-precision coordinates and the remaining tiles read them this frame.
+ if(phase>.72&&phase<.84){
+  const first=used===0
+  let offset=0
+  for(const cell of cells){
+   if(first){
+    const {parent,nested}=cell
+    const x=parent[0]+(nested[0]-parent[0])*divide
+    const y=parent[1]+(nested[1]-parent[1])*divide
+    const z=parent[2]+(nested[2]-parent[2])*divide
+    split[offset]=s*(xx*x+xy*y+xz*z)
+    split[offset+1]=s*(yx*x+yy*y+yz*z)
+    split[offset+2]=zx*x+zy*y+zz*z
+   }
+   emit(cell,ox,oy,split[offset],split[offset+1],split[offset+2],1-.36*divide,linked,hot,false)
+   offset+=3
+  }
+  return
+ }
  let scale=1,tri=F.map(f=>f.slice()),heat=[0,0,0,0],u=ease((t-.32)/.68)
  if(m===0){
  // Three rays first, then each pair of tips closes a side.
@@ -299,10 +325,6 @@ function geometry(m,phase,ox,oy,linked,hot){
  }
  let cut=P.map((_,i)=>ease(t*4-i))
  if(m===3)heat=cut.map(v=>4*v*(1-v))
- const [a,b,c,d]=orientation
- const xx=1-2*(c*c+d*d),xy=2*(b*c-a*d),xz=2*(b*d+a*c)
- const yx=2*(b*c+a*d),yy=1-2*(b*b+d*d),yz=2*(c*d-a*b)
- const zx=2*(b*d-a*c),zy=2*(c*d+a*b),zz=1-2*(b*b+c*c)
  const spread=m===0?ease(t*8):m===2?.4+.6*ease(t/.32):1
  for(const cell of cells){
   const {f,j,l,n,dest,noise,radius,spin,edge}=cell
@@ -310,33 +332,31 @@ function geometry(m,phase,ox,oy,linked,hot){
   const [v,e,g]=tri[f]
   const h=m===3?Math.min(cell.min,(1-cut[f])/3):0,amp=edge?.019:.063
   let size=scale*(.78+.22*factor)
-  const seed=P[(j+f)%4]
   for(let k=0;k<3;k++){
    const q=m===3?dest[k]-2*h*P[f][k]:v[k]*(1-l-n)+e[k]*l+g[k]*n
-   let value=(q+noise[k]*amp*factor)*scale
-   if(phase>.72){
-    const parent=dest[k]+noise[k]*amp,nested=seed[k]*.59+parent*.41
-    value=phase<.84?parent+(nested-parent)*divide:nested+(value-nested)*gather
-   }
-   world[k]=value
+   const value=(q+noise[k]*amp*factor)*scale
+   world[k]=phase>=.84?cell.nested[k]+(value-cell.nested[k])*gather:value
   }
-  if(phase>.72)size=phase<.84?1-.36*divide:.64+(size-.64)*gather
+  if(phase>=.84)size=.64+(size-.64)*gather
   const x=world[0],y=world[1],z=world[2],depth=zx*x+zy*y+zz*z
+  emit(cell,ox,oy,s*(xx*x+xy*y+xz*z),s*(yx*x+yy*y+yz*z),depth,size,linked,hot,heat[f]>.12)
+ }
+}
+function emit({radius,spin,j},ox,oy,dx,dy,depth,size,linked,hot,heated){
   const index=used++,i=index*7
-  samples[i]=ox+s*(xx*x+xy*y+xz*z)
-  samples[i+1]=oy-s*(yx*x+yy*y+yz*z)
+  samples[i]=ox+dx
+  samples[i+1]=oy-dy
   samples[i+2]=depth
   samples[i+3]=radius*s*size*(linked?2.16:1.846)*13/24
   samples[i+4]=spin
-  samples[i+5]=Number(hot?linked:heat[f]>.12&&j%3!==0)
+  samples[i+5]=Number(hot?linked:heated&&j%3!==0)
   samples[i+6]=linked?1:Math.min(1,.8+.135*depth)*(hot&&!path?.63:1)
   if(!gpu){
    const bin=Math.max(0,Math.min(511,Math.floor(depth*96+256)))
    next[index]=heads[bin];heads[bin]=index
   }
- }
 }
-const world=new Float64Array(3)
+const world=new Float64Array(3),split=new Float64Array(cells.length*3)
 let atlas,cache='',turns
 const points=P.map(()=>[0,0,0])
 function spinCorners(_,i){

@@ -19,6 +19,7 @@ function focus(){
   const camera=[0,-delta[0]*2*3.2/(r.width*proj[0]*base*scale),delta[1]*2*3.2/(r.height*proj[5]*base*scale),0];
   return {center:mul(mul([w,-x,-y,-z],camera),q).slice(1),scale,stiffness:18};
 }
+const runnerLocations=new WeakMap();
 const shader={id:'shader:organism:tet',clear:[.015,.022,.03,1],fragment:`#version 300 es
 precision highp float;
 in vec3 vN;in vec3 vW;out vec4 outColor;
@@ -32,7 +33,8 @@ void main(){
 focus,
 get fallbackAlpha(){return current?.field?.mesh.arity===4?0:.12},
 beforeDraw({gl,program}){
-  gl.uniform1i(gl.getUniformLocation(program,'runnerOwnsBody'),current?.field?.mesh.arity===4?1:0);
+  if(!runnerLocations.has(program))runnerLocations.set(program,gl.getUniformLocation(program,'runnerOwnsBody'));
+  gl.uniform1i(runnerLocations.get(program),current?.field?.mesh.arity===4?1:0);
 },
 afterDraw(args){
   const s=current;if(!s)return;
