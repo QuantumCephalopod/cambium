@@ -3,7 +3,7 @@ name: site-holon
 description: "Rank-invariant Display primitive for autonomous page-organism bodies physically addressed inside Population while identity remains independent of placement."
 organism: display
 geometry: tetrahedral
-version: "3.46"
+version: "3.47"
 ---
 
 # SITE-HOLON RITUAL — display local
@@ -39,7 +39,9 @@ Current first bodies:
 - `w/display/z/zw/papers/` -> `organism:papers @ w`;
 - `w/display/z/zw/tet/` -> `organism:tet @ w`;
 - `w/display/z/zz/datenschutz/` -> `organism:datenschutz @ z`;
-- `w/display/z/zxz/impressum/` -> `organism:impressum @ xz`.
+- `w/display/z/zx/f33lings/` -> `organism:f33lings @ x`;
+- `w/display/z/zx/zimmer/` -> `organism:zimmer @ x`;
+- `w/display/z/zz/impressum/` -> `organism:impressum @ z`.
 
 The outer first `z` belongs to Display Population and is stripped at the membrane.
 
@@ -264,3 +266,7 @@ Usability correction2026-10-28: a measured outer rectangle does not prove an ope
 
 
 Layout return2026-10-29: The current common role set is header/description/compass/viewport. The role viewport supplies camera framing, never implicit world clipping. Canonical address spans already admit the supplied25-cell rectangle and shared cells between fields; preserve intentional overlaps. Body identity is independent of cosmetic meta.name.
+
+## 2026-12-31 · Linked overview
+
+The present overview population mounts only at the four first-rank letters. Preserve complete independently owned trees on relocation. Shared rooms retain distinct identities. This placement does not limit future recursive mounts.

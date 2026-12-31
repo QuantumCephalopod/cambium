@@ -104,6 +104,8 @@ try:
 
         # A visible body label and its underlying body name the same live target.
         label=page.locator('[data-interlocutor="organism:philosophy"] .field-body-label').filter(has_text='Papers').first
+        label.focus()
+        page.wait_for_function('() => getComputedStyle(document.activeElement).opacity === "1"')
         box=label.bounding_box(); assert box
         page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
         page.wait_for_function('''()=>{const s=document.querySelector('[data-interlocutor="organism:philosophy"] .field-contact-trace');return s?.dataset.target==='organism:papers'&&s.dataset.kind==='tetra'&&getComputedStyle(s).display!=='none'}''')

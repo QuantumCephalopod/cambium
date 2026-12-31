@@ -306,7 +306,34 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
    * reading/contact rectangles. The nearest available position is chosen
    * from the actual edges of the already placed labels, not from rows or
    * semantic addresses. A fine tether returns displaced ink to its anchor. */
+  let lastSite=''
   function placeBodyLabels(records,r){
+    if(shader.linkedOverview){
+      const L=globalThis.SSSDisplayLens?.snapshot?.()?.lens
+      const locked=L?.lock?.id?.startsWith(id+'|')?L.lock.id.slice(id.length+1):''
+      const x=hoverPosition?.x-r.left,y=hoverPosition?.y-r.top
+      let current=locked||hoverLabelId||(!down&&hoverPosition&&hitBody(x,y,r))||''
+      if(!current&&!down&&hoverPosition&&lastSite){
+        const p=projectBody(lastSite)
+        if(p&&Math.hypot(x-p.x,y-p.y)<p.r+6)current=lastSite
+      }
+      lastSite=current
+      for(const {n,B} of records){
+        n.hidden=false
+        const show=!L?.flight&&B.id===current
+        n.style.opacity=show?'1':'0'
+        n.style.pointerEvents=show?'auto':'none'
+        if(!show)continue
+        const p=projectBody(B.id)
+        const cx=locked?L.x-r.left:p.x,cy=locked?L.y-r.top+L.boundY:p.y+p.r
+        const size=Math.max(16,Math.min(locked?24:19,r.width/15))
+        n.style.fontSize=size+'px'
+        const pad=Math.min(r.width/2,n.offsetWidth/2+6)
+        n.style.left=Math.max(pad,Math.min(r.width-pad,cx))+'px'
+        n.style.top=Math.min(r.height-size,cy+size+7)+'px'
+      }
+      return
+    }
     const placed=[],gap=2,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
     // A resting liquid drop is real occupied optical geometry. Keep quiet
     // body ink out of it while preserving the body's projected anchor. A
@@ -394,7 +421,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     return true;
   }
   const geneLabels=[];
-  if(labelHost){
+  if(labelHost&&!shader.linkedOverview){
     labelHost.replaceChildren();
     for(const gene of N.GENES){
       const label=document.createElement('div'),prefix=document.createElement('span'),name=document.createElement('b');
@@ -430,7 +457,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
   function frameFor(c){return c?{center:N.cellForPath(c).center,scale:1.02*Math.pow(2,c.length)}:{center:[0,0,0],scale:1}}
   function currentFrame(){
     if(!cam)return frameFor(container());
-    const t=smooth01((performance.now()-cam.start)/CAMERA_MS),ls=Math.log(cam.from.scale)+(Math.log(cam.to.scale)-Math.log(cam.from.scale))*t;
+    const t=smooth01((performance.now()-cam.start)/(cam.duration||CAMERA_MS)),ls=Math.log(cam.from.scale)+(Math.log(cam.to.scale)-Math.log(cam.from.scale))*t;
     return {center:cam.from.center.map((v,i)=>v+(cam.to.center[i]-v)*t),scale:Math.exp(ls)};
   }
   /* FOCUS — an identity-owned shader may offer a continuous focus {center, scale}; the camera follows it with a
@@ -582,6 +609,11 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
   }
   function traceContact(r){
     if(!trace)return;
+    const shared=shader.linkedOverview&&globalThis.PhilosophyFocus?.key
+    if(shared){
+      const a=N.addressRecord(structure,shared)
+      if(a){trace.tetra(a.tet.map(p=>project(p,r)),r.width,r.height,shared);return}
+    }
     const label=hoverLabelId&&BODIES.get(hoverLabelId)?.active?{kind:'body',id:hoverLabelId}:null;
     const contact=label||(!down&&hoverPosition?contactAt(hoverPosition.x-r.left,hoverPosition.y-r.top,r):null);
     if(!contact){trace.clear();return}
@@ -783,7 +815,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
   }
   function resetLabelInk(){labelInk?.reset();canvasState('refractedLabels','0')}
   function drawLabelInk(r,w,h,additionalTarget=null,foreground=null){
-    const Ink=globalThis.SSSDisplayLabelInk;if(!Ink||!labelHost)return;
+    const Ink=globalThis.SSSDisplayLabelInk;if(shader.linkedOverview||!Ink||!labelHost)return;
     if(!labelInk)labelInk=Ink.create(gl,labelHost);
     canvasState('refractedLabels',labelInk.draw(r,w,h,additionalTarget,foreground)?'1':'0');
   }
@@ -858,7 +890,15 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       // Straight-alpha owner draws need coverage alpha in a transparent target.
       gl.blendFunc=function(src,dst){if(src===gl.SRC_ALPHA&&dst===gl.ONE_MINUS_SRC_ALPHA)gl.blendFuncSeparate(src,dst,gl.ONE,dst);else blend.call(gl,src,dst)};
       gl.disable(gl.SCISSOR_TEST);const result=globalThis.SSSDisplayLens?.foreground?.(g.snap.lens.lock.id,{fieldId:id,gl,proj,view,model:model(W.orientation,base*t.scale,t.center),ms,width:w,height:h,dpr:d,rect:r,drawBody:bodyId=>{
-        const B=fb.find(b=>b.id===bodyId);if(!B)return false;g.targetBody=bodyId;drawBodyGL(B,proj,view,t,base,ms,r,d,w,h);return true;
+        const B=fb.find(b=>b.id===bodyId);if(!B)return false;g.targetBody=bodyId;
+        let detail=t
+        if(shader.linkedOverview){
+          const L=g.snap.lens,p=projectBody(bodyId)
+          const zoom=1+L.protect*Math.max(0,Math.min(3.5,.78*Math.min(L.hx,L.hy)/Math.max(1,p.r))-1)
+          detail={...t,scale:t.scale*zoom,center:t.center.map((v,j)=>B.pos[j]+(v-B.pos[j])/zoom)}
+          canvas.dataset.detailZoom=zoom.toFixed(2)
+        }
+        drawBodyGL(B,proj,view,detail,base,ms,r,d,w,h);return true;
       }});
       if(Array.isArray(result)){gl.disable(gl.SCISSOR_TEST);drawComposite(result.filter(c=>c?.width>0&&c?.height>0),w,h);ready=true}else ready=result===true;
     }catch(error){disposeForeground();canvas.dataset.foregroundError=String(error?.message||error)}
@@ -891,7 +931,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     const Gm=globalThis.SSSDisplayGlass;
     if(GLASS_OFF||!Gm||!Gm.enabled()){canvasState('glass','0');return null}
     const Ln=globalThis.SSSDisplayLens,snap=Ln?Ln.snapshot(ms):null;
-    const pack=Gm.rects(r,{width:w,height:h},ms,snap?.home?.ids||null,snap?.lens);
+    const pack=Gm.rects(r,{width:w,height:h},ms,snap?.home?.ids||null,snap?.lens);if(snap?.lens.flight)pack.count=0;
     if(!pack.count&&!snap){canvasState('glass','0');return null}
     try{if(!SCENE||SCENE.w!==w||SCENE.h!==h)buildScene(w,h)}
     catch(err){console.warn('display glass unavailable for '+id,err);GLASS_OFF=true;disposeScene();gl.bindFramebuffer(gl.FRAMEBUFFER,null);canvasState('glass','0');return null}
@@ -1003,6 +1043,46 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     if(gl&&GL){
       const hv=hostView(),hostClear=hv?.e.shader.clear;
       const clear=Array.isArray(hostClear)&&hostClear.length===4?hostClear:(Array.isArray(shader.clear)&&shader.clear.length===4?shader.clear:[.014,.019,.027,1]);
+      // Render the actual scene bodies in individual square viewports before the scene pass.
+      if(shader.linkedOverview&&fb.length){
+        const link=globalThis.PhilosophyFocus
+        if(!link.icons)link.icons=new Map()
+        const stamp=W.orientation.join()
+        if(stamp!==link.angle||ms-(link.updated||0)>140||!link.icons.size){
+          link.angle=stamp;link.updated=ms
+          const cols=Math.ceil(Math.sqrt(fb.length)),side=Math.min(80,Math.floor(Math.min(w,h)/cols))
+          if(side>1){
+            gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.SCISSOR_TEST);prepareClear()
+            gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+            const square=orthographic(1.06,1,.01,12)
+            fb.forEach((B,i)=>{
+              gl.viewport(i%cols*side,Math.floor(i/cols)*side,side,side)
+              drawBodyGL(B,square,view,{scale:1/B.place.k,center:B.pos},1,ms,r,d,w,h)
+            })
+            const atlas=link.atlas??=document.createElement('canvas')
+            if(atlas.width!==cols*side)atlas.width=atlas.height=cols*side
+            atlas.getContext('2d',{willReadFrequently:true}).drawImage(canvas,0,h-atlas.height,atlas.width,atlas.height,0,0,atlas.width,atlas.height)
+            const ink=atlas.getContext('2d',{willReadFrequently:true})
+            const image=ink.getImageData(0,0,atlas.width,atlas.height),px=image.data
+            for(let j=0;j<px.length;j+=4){
+              const value=Math.max(px[j],px[j+1],px[j+2])
+              if(!value){px[j+3]=0;continue}
+              const boost=Math.min(5,Math.sqrt(295/value))
+              px[j]*=boost;px[j+1]*=boost;px[j+2]*=boost
+              px[j+3]=Math.min(255,value*32)
+            }
+            ink.putImageData(image,0,0)
+            fb.forEach((B,i)=>{
+              let icon=link.icons.get(B.id)
+              if(!icon){icon=document.createElement('canvas');link.icons.set(B.id,icon)}
+              if(icon.width!==side)icon.width=icon.height=side
+              const tile=icon.getContext('2d')
+              tile.clearRect(0,0,side,side)
+              tile.drawImage(atlas,i%cols*side,(cols-1-Math.floor(i/cols))*side,side,side,0,0,side,side)
+            })
+          }
+        }
+      }
       const glass=glassBegin(r,w,h,ms);
       gl.viewport(0,0,w,h);prepareClear();gl.clearColor(...clear);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(hv){
@@ -1143,6 +1223,11 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     canvas.addEventListener('pointerleave',()=>{if(!down){hoverPosition=null;setHover('');trace?.clear();if(tooltip)tooltip.hidden=true;canvas.style.cursor=draggable?'grab':'default'}});
     const end=e=>{
       if(!down||down.id!==e.pointerId)return;const wasMoved=down.moved;down=null;try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)}catch(_){}
+      const shared=shader.linkedOverview&&globalThis.PhilosophyFocus
+      const choice=shared&&shared.pressed?.()
+      if(!wasMoved&&e.type!=='pointercancel'&&choice&&choice!==W.view){
+        clickContacts=[];touchReturn.reset();shared.select(choice);e.preventDefault();return
+      }
       if(!wasMoved&&e.type!=='pointercancel'){
         const r=canvas.getBoundingClientRect(),hit=contactAt(e.clientX-r.left,e.clientY-r.top,r);
         clickContacts.push(!hit);clickContacts=clickContacts.slice(-2);
@@ -1170,7 +1255,9 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
   requestAnimationFrame(draw);
   api=Object.freeze({prepareFrame,presentationRect:()=>fieldFrame(canvas.getBoundingClientRect()).layout,
     id,shaderId:shader.id,element,canvas,get projection(){return projection},palette,inspectable,draggable,interactive:inspectable,localScope,
-    selectPoint,projectAddressCenter,projectBody,bodyLabelElement:bodyId=>bodyLabels.get(bodyId),get container(){return container()},approachBody(bodyId){const B=BODIES.get(bodyId);if(!B?.active)return false;cam={from:currentFrame(),to:{center:[...B.pos],scale:1/B.place.k},start:performance.now()};return true},arriveFrom(place,bodyId){const B=place&&bodyId&&BODIES.get(bodyId),c=B?.pos||place?.center;cam={from:place?{center:[...c],scale:1/place.k}:currentFrame(),to:frameFor(container()),start:performance.now()}},get walk(){return [...walk]},descendTo,ascend,
+    selectPoint,projectAddressCenter,projectBody,bodyLabelElement:bodyId=>bodyLabels.get(bodyId),get container(){return container()},approachBody(bodyId,duration){const B=BODIES.get(bodyId);if(!B?.active)return false;cam={duration,from:currentFrame(),to:{center:duration?B.pos:[...B.pos],scale:1/B.place.k},start:performance.now()};return true},arriveFrom(place,bodyId){const B=place&&bodyId&&BODIES.get(bodyId),c=B?.pos||place?.center;cam={from:place?{center:[...c],scale:1/place.k}:currentFrame(),to:frameFor(container()),start:performance.now()}},get walk(){return [...walk]},descendTo,ascend,
+    siteHit(x,y){return hitBody(x,y,canvas.getBoundingClientRect())},
+    firstRank(){const r=canvas.getBoundingClientRect();return structure.addresses.filter(a=>a.path.length===1).map(a=>[a.path,a.tet.map(p=>project(p,r))])},
     hitAddressFace(clientX,clientY){const r=canvas.getBoundingClientRect();return hitFace(clientX-r.left,clientY-r.top,r)},
     get selectedPointId(){return selectedPointId},
     get points(){return pointRecords.map(p=>p.spec)},

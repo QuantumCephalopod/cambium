@@ -38,12 +38,12 @@ This README is a derived GitHub-facing projection of the living repository anato
 | `ε` | Philosophy | `organism:philosophy` |
 | `w` | Papers | `organism:papers` |
 | `w` | TET | `organism:tet` |
+| `x` | F33lings | `organism:f33lings` |
 | `x` | Schattenseiten | `organism:schattenseiten` |
 | `x` | 256 Zimmer | `organism:zimmer` |
 | `y` | Crawlerbait | `organism:crawlerbait` |
 | `z` | Privacy policy | `organism:datenschutz` |
-| `xw` | F33lings | `organism:f33lings` |
-| `xz` | Legal notice | `organism:impressum` |
+| `z` | Legal notice | `organism:impressum` |
 
 The physical `w/display/z/` population anatomy is mount truth. Each site-holon remains independently rooted behind the Display membrane.
 

@@ -415,6 +415,13 @@ function navigateGlobal(path,push=true,origin=null,parents=[],contact=null,id=nu
   if(path===activeAddress&&sameIds(ids,activeIds)){if(inspectCapable())setLocalView('','global-current');if(push==='replace')writeHistory('replace');return true}
   const context={origin,from:activeAddress,to:path,onClosing:duration=>{
     if(token!==handoffIntent)return;
+    const owner=contact?.from||activeIds[0],site=contact?.id||ids[0]
+    const fld=fieldById.get(owner)
+    if(fld&&surfaces.get(owner)?.module?.shader?.linkedOverview&&globalThis.SSSDisplayLens?.enterLens(owner+'|'+site,Math.min(duration,1100))){
+      context.riding=true
+      fld.approachBody(site,Math.min(duration,1100))
+      return
+    }
     if(contact)fieldById.get(contact.from)?.approachBody(contact.id);
     globalThis.SSSDisplayLens?.departFrom?.(origin,duration);
   }};
@@ -423,7 +430,7 @@ function navigateGlobal(path,push=true,origin=null,parents=[],contact=null,id=nu
   // fill. Failure/cancellation reverse it over the still-live prior encounter.
   const ready=acquired?Promise.race([acquired.then(()=>{if(token===handoffIntent&&pendingEncounter){pendingEncounter.phase='opening';handoffStatus()}return {ok:true}},error=>({ok:false,error})),new Promise(resolve=>{cancelHandoff=()=>resolve({cancelled:true})})]):null;
   context.readiness=ready;context.progress=()=>ids.reduce((sum,id)=>sum+(feedProgress.get(id)||0),0)/Math.max(1,ids.length);
-  const commit=()=>{if(token!==handoffIntent)return false;pendingEncounter=null;handoffStatus();return enter(r,path,push,parents)};
+  const commit=()=>{if(token!==handoffIntent)return false;pendingEncounter=null;handoffStatus();const ok=enter(r,path,push,parents);if(context.riding)globalThis.SSSDisplayLens.finishLens(ok!==false);return ok};
   const swap=()=>fold.swap(()=>ready?ready.then(result=>{if(result.cancelled)return false;if(!result.ok)throw result.error;return commit()}):commit(),context);
   const launch=()=>{try{const result=swap();if(result&&typeof result.catch==='function')result.catch(error=>{if(token===handoffIntent)feedWound(error)})}catch(error){if(token===handoffIntent)feedWound(error)}};
   if(acquired){pendingEncounter={ids,phase:'loading'};handoffStatus()}

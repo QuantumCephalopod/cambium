@@ -37,33 +37,28 @@ try:
                     page.goto(base+f'?lang={language}#main:overview',wait_until='domcontentloaded')
                     page.wait_for_function('window.SSSDisplayRuntime?.state.activeIds.includes("organism:philosophy") && document.getElementById("tetra-fold").dataset.fold==="open"',timeout=180000)
                     page.evaluate('document.fonts.ready')
-                    page.wait_for_function('''()=>{const d=SSSDisplayLens.snapshot()?.lens,c=document.querySelector('[data-interlocutor="organism:philosophy"] .interlocutor-background');return d?.docked&&d.attached&&!d.lock&&c?.dataset.fieldRenderer==='webgl2'&&Number(c.dataset.glass)>0&&document.querySelectorAll('[data-interlocutor="organism:philosophy"] .field-body-label:not([hidden])').length===5}''',timeout=180000)
+                    page.wait_for_function('''()=>{const d=SSSDisplayLens.snapshot()?.lens,c=document.querySelector('[data-interlocutor="organism:philosophy"] .interlocutor-background');return d?.docked&&d.attached&&!d.lock&&c?.dataset.fieldRenderer==='webgl2'&&Number(c.dataset.glass)>0&&document.querySelectorAll('[data-interlocutor="organism:philosophy"] .field-body-label:not([hidden])').length===8}''',timeout=180000)
                     # Allow resize-observed labels to be placed with the
                     # same actual lens geometry used by the optical pass.
                     page.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
-                    snapshot=page.evaluate('''()=>{
-                      const d=SSSDisplayLens.snapshot().lens;
-                      const drop={left:d.x-d.boundX,right:d.x+d.boundX,top:d.y-d.boundY,bottom:d.y+d.boundY};
-                      const labels=[...document.querySelectorAll('[data-interlocutor="organism:philosophy"] .field-body-label:not([hidden])')].map(e=>{
-                        const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-                        return {text:e.textContent,left:r.left,right:r.right,top:r.top,bottom:r.bottom,reachable:!!at&&(at===e||e.contains(at))};
-                      });return {drop,labels};
-                    }''')
-                    def apart(a,b):
-                        return min(a['right'],b['right'])-max(a['left'],b['left'])<=1 or min(a['bottom'],b['bottom'])-max(a['top'],b['top'])<=1
-                    assert len(snapshot['labels'])==5,(stem,snapshot)
-                    for i,a in enumerate(snapshot['labels']):
-                        assert a['reachable'] and a['bottom']-a['top']>=43,(stem,a)
-                        assert apart(a,snapshot['drop']),(stem,a,snapshot['drop'],'docked glass covers body ink')
-                        for b in snapshot['labels'][i+1:]:assert apart(a,b),(stem,a,b,'body labels overlap')
-                    page.screenshot(path=str(args.out/(stem+'.png')))
-                    paper=next(a for a in snapshot['labels'] if a['text']=='Papers')
-                    page.touchscreen.tap((paper['left']+paper['right'])/2,(paper['top']+paper['bottom'])/2)
+                    labels=page.locator('[data-interlocutor="organism:philosophy"] .field-body-label:not([hidden])')
+                    assert labels.count()==8
+                    assert labels.evaluate_all("els=>els.every(e=>getComputedStyle(e).pointerEvents==='none')")
+                    paper=labels.filter(has_text='Papers').first
+                    paper.focus()
+                    page.wait_for_function("getComputedStyle(document.activeElement).opacity==='1'")
+                    box=paper.bounding_box()
+                    assert box and box['height']>=43
+                    assert labels.evaluate_all("els=>els.filter(e=>getComputedStyle(e).pointerEvents==='auto').length===1")
+                    drop=page.evaluate('SSSDisplayLens.snapshot()?.lens')
+                    if drop and drop['docked']:
+                        assert abs(box['x']+box['width']/2-drop['x'])>drop['boundX'] or abs(box['y']+box['height']/2-drop['y'])>drop['boundY']
+                    paper.tap()
                     page.wait_for_function('SSSDisplayRuntime.state.activeAddress==="w" && document.getElementById("tetra-fold").dataset.fold==="open"',timeout=180000)
                     slot=page.locator('#display-ascent').bounding_box();page.touchscreen.tap(slot['x']+slot['width']/2,slot['y']+slot['height']/2)
                     page.wait_for_function('SSSDisplayRuntime.state.activeAddress==="" && document.getElementById("tetra-fold").dataset.fold==="open"',timeout=180000)
                     assert not errors,(stem,errors)
-                    cases.append({'viewport':[width,height],'language':language,'backend':'webgl2','drop':snapshot['drop']})
+                    cases.append({'viewport':[width,height],'language':language,'backend':'webgl2','drop':drop})
                     print('PASS',stem,flush=True)
                 except Exception:
                     page.screenshot(path=str(args.out/(stem+'-FAILED.png')))

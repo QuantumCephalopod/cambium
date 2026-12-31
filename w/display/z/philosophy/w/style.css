@@ -28,3 +28,12 @@
 
 .philosophy-project{font:inherit;color:#b4f5dc;background:rgba(5,14,16,.8);border:1px solid currentColor;padding:.6em;margin-top:.7em;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
 .philosophy-project:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+[data-interlocutor="organism:philosophy"] .philosophy-content>section.ph-art{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0;gap:6px;overflow:hidden!important;pointer-events:none;container-type:size}
+.ph-art>*{pointer-events:auto}
+.ph-art .ph-tet{display:block;position:relative;inset:auto;width:100%;height:min(98cqw,100cqh);min-height:0;flex:none;touch-action:none;cursor:grab}
+[data-interlocutor="organism:philosophy"] .field-body-label{opacity:0;transition:opacity .14s ease;white-space:nowrap;line-height:1.3;background:transparent;text-shadow:0 1px 5px #000,0 0 10px #000;color:#ebfff6}
+.ph-art .ph-tet:active{cursor:grabbing}
+.ph-art.root .ph-tet{height:100cqh}
+
+html[data-lens-flight] :is(#display-header,#display-membrane-status,#display-ascent-slot,#mini,#legal-links,[data-display-occupancy],.ph-art,.field-contact,.field-body-label,#mini-pocket,.field-contact-edge,.field-contact-pulse){opacity:0!important;transition:opacity .28s}

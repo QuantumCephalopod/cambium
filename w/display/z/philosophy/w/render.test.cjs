@@ -7,18 +7,27 @@ const origin=Number((style.match(/--philosophy-type-r0:([\d.]+)rem/)||[])[1]);
 const below=Number((style.match(/--philosophy-type-rn1:([\d.]+)rem/)||[])[1]);
 assert.ok(Math.abs(origin-.875)<1e-12,'Philosophy narrow origin preserves its compactness');
 assert.ok(Math.abs(origin/below-Math.SQRT2)<1e-12,'Philosophy narrow ranks remain on the shared half-octave lattice');
-function node(tag){return{tag,children:[],append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},addEventListener(k,f){this[k]=f},remove(){}}}
-const W={globalTargets:[{path:'y',interlocutorIds:['organism:papers']}]},context={console,SSSInterlocutorModules:modules,SSSWorldView:W,document:{createElement:node},addEventListener(){},dispatchEvent:e=>events.push(e),CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail}}};
-vm.runInNewContext(fs.readFileSync(path.join(body,manifest.renderer),'utf8'),context);const site=modules.get('organism:philosophy'),host=node('host'),content=node('content');
-assert(site.shader.bodyPlaceholder?.fragment.includes('void main'),'Philosophy owns the plain material used before liquid revelation');
-for(const language of ['de','en']){
- site.render({host,content,projection,language});const introduction=content.children[0];
- assert.deepEqual(introduction.children.map(n=>n.tag),['h1','p'],'root encounter contains its concepts and authored question without slogan or implementation prose');
- assert.equal(introduction.children[1].textContent,projection.expression[''][language].position);
- site.render({host,content,projection,path:'w',language});const button=content.children[0].children.find(n=>n.tag==='button');assert(button);button.click({preventDefault(){},stopPropagation(){},clientX:60,clientY:80});
- assert.equal(events.at(-1).type,'sss:enter-body');assert.equal(events.at(-1).detail.id,'organism:papers');assert.equal(events.at(-1).detail.from,'organism:philosophy');assert.equal(W.globalTargets[0].path,'y');
+let frame,draws,labels
+const ink=new Proxy({drawImage(...args){assert(args.slice(1).every(Number.isFinite));draws++},measureText(t){return {width:t.length*10}}},{get:(obj,key)=>obj[key]||(()=>{})})
+function node(tag){return {tag,children:[],dataset:{},isConnected:true,clientWidth:320,clientHeight:512,
+ classList:{add(){}},getContext:()=>ink,setAttribute(k,v){this[k]=v},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs}}}
+const focus={key:'',sync(){}}
+const context={console,SSSInterlocutorModules:modules,SSSWorldView:{orientation:[1,0,0,0],globalTargets:[]},
+ PhilosophyFocus:focus,document:{createElement:node,getElementById:()=>null},addEventListener(){},AbortController,performance,devicePixelRatio:1,
+ ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:f=>{frame=f;return 1},cancelAnimationFrame(){},matchMedia:()=>({matches:false}),
+ SSSDisplayType:{fontEpoch:()=>0,rankPx:()=>16,fillText:(c,t)=>labels.push(t)}}
+vm.runInNewContext(fs.readFileSync(path.join(body,manifest.renderer),'utf8'),context)
+const site=modules.get('organism:philosophy'),host=node('host'),content=node('content')
+assert(site.shader.bodyPlaceholder?.fragment.includes('void main'))
+for(const language of ['de','en'])for(const path of ['','w','x','y','z']){
+ site.render({host,content,projection,language,path})
+ const section=content.children[0],cv=section.children[0]
+ assert.deepEqual(section.children.map(n=>n.tag),['canvas'])
+ assert.equal(cv.dataset.paths,path||'wxyz')
+ const said=projection.expression[path][language];assert.equal(cv["aria-label"],[said.position,...(said.body||[])].filter(Boolean).join(" "))
+ draws=0;labels=[];frame(performance.now()+100)
+ assert.equal(draws,1024)
+ assert.deepEqual(labels,[...(path||'wxyz')].map(k=>projection.root.children[k][language]))
 }
-W.globalTargets[0].path='xy';site.render({host,content,projection,path:'w'});assert(content.children[0].children.some(n=>n.tag==='button'),'relocation retains the source-owned encounter identity');
-W.globalTargets=[];site.render({host,content,projection,path:'w'});assert(!content.children[0].children.some(n=>n.tag==='button'),'an absent project is never fabricated by explanatory prose');
-site.render({host,content,projection,path:'z'});assert(!content.children[0].children.some(n=>n.tag==='button'),'the authored Inquiry placement is not silently repeated at other loci');
-console.log('Philosophy source-owned Inquiry encounter: actual mount identity, relocation, absence and language PASS');
+site.unmount({host,content})
+assert.equal(focus.read,null)
