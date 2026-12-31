@@ -153,10 +153,9 @@ function activateField(id){
   const field=Fields.create({id,element:surface.host,canvas:surface.canvas,labelHost:surface.labelHost,projection:surface.fieldProjection,palette:spec.shader?.palette,inspectable:Boolean(spec.manifestation?.background_inspect),draggable:spec.manifestation?.background_drag!==false,localScope:spec.local_scope,environment:()=>hostEnvironment(id),bodies:()=>floatingBodies(id),presentation:()=>surface.ui.bounded&&surface.ui.state.fields.viewport?surface.ui.rect('viewport'):null});
   fieldById.set(id,field);return field;
 }
-// Unprepared small/inlined bodies keep their established eager behavior.
-// An owner with preparation waits for its identity dependencies before field allocation.
-// Feed-opted children remain real mounted identities without GPU initialization.
-for(const [id,s] of surfaces)if(s.projection&&typeof s.module.prepareFieldProjection!=='function')activateField(id);
+// A preview belongs to the host. Only the initial residents need fields
+// at boot; installEncounter activates each later field under the cover.
+for(const id of ROOT_IDS)activateField(id);
 const detailHandoff=RH.create({limit:2}),preparationHandoff=RH.create({limit:2}),feedProgress=new Map();
 const yieldPreparation=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function readFeed(id,entry,options){

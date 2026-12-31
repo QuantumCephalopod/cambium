@@ -146,7 +146,8 @@ assert.equal(f.options.get('organism:origin').bodies().find(b=>b.id==='organism:
  assert.equal(moved.runtime.state.activeIds[0],ids[1]);assert.equal(moved.runtime.state.activeAddress,'z','restored visits follow stable identity to its current mount');
  assert.equal(moved.history.at(-1).kind,'replace');assert.equal(moved.history.at(-1).url,'#main:z','restored hash names the actual current address');
 }
-for(const id of ids.slice(0,3))assert.strictEqual(f.options.get(id).projection,f.projected.get(id));
+assert.deepEqual([...f.options.keys()],[ids[0]],'only the overview allocates a field on boot');
+assert.strictEqual(f.options.get(ids[0]).projection,f.projected.get(ids[0]));
 const slotBounds=runtime.ui.get(ids[0]).field('slot').bounds;assert.equal(slotBounds.x,0);assert.equal(slotBounds.y,0);assert.equal(slotBounds.w,.5);assert.equal(slotBounds.h,.5);
 assert.equal(runtime.ui.get(ids[0]).field('slot').z,2);
 /* Occupied HUDs do not shift a site's address-derived containing field. */
@@ -165,12 +166,12 @@ orient.context.innerWidth=800;orient.context.innerHeight=1000;ui.refresh();
 assert.equal(node.dataset.uiGlobalRight,'true','the turned top field meets the global right edge');
 orient.hosts.get(ids[0]).getBoundingClientRect=()=>({left:0,top:0,width:400,height:1000,right:400,bottom:1000});ui.refresh();
 assert.equal(node.dataset.uiGlobalRight,'false','an internal carrier does not borrow the viewport edge inset');
-const plain=f.options.get('organism:plain').projection;assert.equal(plain.sourceMarker,'organism:plain');
+const plain=f.options.get(ids[0]).bodies().find(b=>b.id===ids[3]).projection;assert.equal(plain.sourceMarker,'organism:plain');
 for(let frame=0;frame<30;frame++){
   const bodies=f.options.get('organism:origin').bodies();
   assert.equal(bodies.length,3);
-  for(const body of bodies){assert.strictEqual(body.root,f.options.get(body.id).projection.root,'floating body uses its field anatomy');assert.strictEqual(body.projection,f.options.get(body.id).projection,'own host draw receives the bounded source preview rather than a central specimen reconstruction')}
-  assert.equal(f.options.get('organism:branch').environment(),null,'inactive site has no host environment');
+  for(const body of bodies){const projection=f.projected.get(body.id)||plain;assert.strictEqual(body.root,projection.root,'floating body uses its field anatomy');assert.strictEqual(body.projection,projection,'own host draw receives the bounded source preview rather than a central specimen reconstruction')}
+  assert.equal(f.options.has('organism:branch'),false,'preview does not allocate the child field');
 }
 once();
 assert.equal(runtime.navigateGlobal('w'),true);assert.equal(runtime.state.activeAddress,'w');
@@ -181,7 +182,10 @@ for(let frame=0;frame<30;frame++){
   assert.deepEqual(Array.from(environment.place.center),N.cellForPath('w').center);
 }
 assert.strictEqual(f.collected[0],f.projected.get('organism:origin').root);
+assert.strictEqual(f.options.get(ids[1]).projection,f.projected.get(ids[1]));
 assert.equal(runtime.navigateGlobal('wx'),true);
+assert.strictEqual(f.options.get(ids[2]).projection,f.projected.get(ids[2]));
+assert.equal(f.options.get(ids[1]).environment(),null,'inactive field has no host environment');
 for(let frame=0;frame<30;frame++){
   const environment=f.options.get('organism:nested').environment();
   assert.equal(environment.hostId,'organism:origin');assert.equal(environment.path,'wx');

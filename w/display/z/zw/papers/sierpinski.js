@@ -419,14 +419,21 @@ function buildRecords(projection,fieldRoot){
       records.push({...entity,locus:cell.path,tet:cell.tet,world,motionA,motionB,motionC,motionD});
     }
   }
-  return {records,structure};
+  return {records,structure,identities};
 }
 
 function applyProjection(next,shadowHome=''){
   if(!state||!next?.groups||!next?.phenotype)return false;
+  // A mounted source is immutable for a given HOME event. Shadow repair
+  // is a separate generation even if the embedded pointer is reused.
+  if(!shadowHome&&state.projection===next&&state.projectionEvent===next.event_id){
+    if(state.current)setLabel(state.current.id);
+    return true;
+  }
   const fp=fieldProjection(next),built=buildRecords(next,fp.root);
+  state.projectionEvent=next.event_id;
   state.projection=next;
-  state.identities=identityIndex(next);
+  state.identities=built.identities;
   state.parents=parentIndex(next);
   state.structure=built.structure;
   state.records=built.records;
@@ -1746,8 +1753,8 @@ function escape(){
 
 function initialize(host,projection,backgroundDrag=true,dependency=null){
   const stage=makeStage(host),fp=fieldProjection(projection),built=buildRecords(projection,fp.root),renderer=null;
-  const identities=identityIndex(projection),parents=parentIndex(projection),recordById=new Map(built.records.map(x=>[x.id,x]));
-  state={host,projection,dependency,structure:built.structure,canvas:stage.canvas,textCanvas:stage.textCanvas,tissueCanvas:stage.tissueCanvas,physiology:stage.physiology,physiologyField:stage.physiologyField,tutorialButton:stage.tutorialButton,originButton:stage.originButton,sourceInfo:stage.sourceInfo,sourceInfoField:stage.sourceInfoField,chamberLabels:stage.chamberLabels,chamberLabelNodes:stage.chamberLabelNodes,hud:stage.hud,hudField:stage.hudField,label:stage.label,labelField:stage.labelField,trace:globalThis.SSSInterlocutorFields?.createTrace?.(host)||null,traceLabel:'',clickContacts:[],renderer,identities,parents,records:built.records,recordById,current:null,stack:[],localQ:[1,0,0,0],transition:0,transitionStart:0,closing:false,backgroundPassage:0,backgroundPassageFrom:null,backgroundPassageTo:null,backgroundPassageStart:0,chamberPath:'',chamberFocus:{center:[0,0,0],scale:1},pointer:null,mounted:true,backgroundDrag:backgroundDrag!==false,pretextStatus:pretextModule?'ready':'loading',wisdomPrepared:new Map(),inquiryBodies:{},shadowApplied:false,shadowHome:''};
+  const identities=built.identities,parents=parentIndex(projection),recordById=new Map(built.records.map(x=>[x.id,x]));
+  state={host,projection,projectionEvent:projection.event_id,dependency,structure:built.structure,canvas:stage.canvas,textCanvas:stage.textCanvas,tissueCanvas:stage.tissueCanvas,physiology:stage.physiology,physiologyField:stage.physiologyField,tutorialButton:stage.tutorialButton,originButton:stage.originButton,sourceInfo:stage.sourceInfo,sourceInfoField:stage.sourceInfoField,chamberLabels:stage.chamberLabels,chamberLabelNodes:stage.chamberLabelNodes,hud:stage.hud,hudField:stage.hudField,label:stage.label,labelField:stage.labelField,trace:globalThis.SSSInterlocutorFields?.createTrace?.(host)||null,traceLabel:'',clickContacts:[],renderer,identities,parents,records:built.records,recordById,current:null,stack:[],localQ:[1,0,0,0],transition:0,transitionStart:0,closing:false,backgroundPassage:0,backgroundPassageFrom:null,backgroundPassageTo:null,backgroundPassageStart:0,chamberPath:'',chamberFocus:{center:[0,0,0],scale:1},pointer:null,mounted:true,backgroundDrag:backgroundDrag!==false,pretextStatus:pretextModule?'ready':'loading',wisdomPrepared:new Map(),inquiryBodies:{},shadowApplied:false,shadowHome:''};
   state.canvas.dataset.backgroundDrag=state.backgroundDrag?'true':'false';state.canvas.dataset.sQuantumScale=String(S_QUANTUM_SCALE);state.canvas.dataset.overviewWander=String(OVERVIEW_WANDER);state.canvas.dataset.overviewFlowPeriod=String(OVERVIEW_FLOW_PERIOD_MS);state.canvas.dataset.chamberPath='overview';state.canvas.dataset.shadowState='loading';state.textCanvas.dataset.pretextIdentity=PRETEXT_ID;state.textCanvas.dataset.pretextVersion=PRETEXT_VERSION;state.textCanvas.dataset.pretextStatus=state.pretextStatus;state.textCanvas.dataset.shadowState='loading';
   ensurePretext();hydrateShadow(host);attachInput();return state;
 }

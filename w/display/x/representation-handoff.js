@@ -62,5 +62,18 @@
     return Object.freeze({request,get:key=>records.get(key)||null,best,retire,clear,setActive,pending,
       get active(){return open},get running(){return running}});
   }
-  return Object.freeze({create});
+  // One owner-local preparation. Only inert material belongs in the slot.
+  // Active listeners, live playback and simulation always belong to a visit.
+  function returnSlot(){
+    let last=null;
+    function obtain(owner,revision,prepare){
+      if(last&&last.owner===owner&&last.revision===revision)return last.value;
+      const value=prepare();
+      last={owner,revision,value};
+      return value;
+    }
+    function clear(){last=null}
+    return Object.freeze({obtain,clear});
+  }
+  return Object.freeze({create,returnSlot});
 });

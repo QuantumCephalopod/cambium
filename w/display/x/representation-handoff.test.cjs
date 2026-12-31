@@ -4,6 +4,18 @@ const H=require('./representation-handoff.js');
 const wait=async()=>{for(let i=0;i<18;i++)await Promise.resolve()};
 const later=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}};
 async function witness(){
+  const slot=H.returnSlot(),host={},generation={};
+  let builds=0;
+  const prepare=()=>++builds;
+  assert.equal(slot.obtain(host,generation,prepare),1);
+  assert.equal(slot.obtain(host,generation,prepare),1);
+  assert.equal(slot.obtain({},generation,prepare),2);
+  assert.equal(slot.obtain(host,generation,prepare),3);
+  assert.equal(slot.obtain(host,'new',prepare),4);
+  slot.clear();
+  assert.equal(slot.obtain(host,'new',prepare),5);
+  assert.throws(()=>slot.obtain(host,'bad',()=>{throw Error('refused')}),/refused/);
+  assert.equal(slot.obtain(host,'new',prepare),5);
   const low=H.create(),high=H.create({limit:1,active:false});
   const base=low.request('body@revision/r0',()=>({kind:'coarse'}));
   await base.promise;

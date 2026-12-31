@@ -13,6 +13,35 @@ require('./render.js');
 
 const moduleRef=globalThis.SSSInterlocutorModules.get('organism:crawlerbait');
 assert(moduleRef,'crawlerbait module did not register');
+// The same source windows also run without an external traffic projection.
+{
+ const source=fs.readFileSync(path.join(__dirname,'render.js'),'utf8');
+ const code=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
+ let now=0,writes=0;
+ const text=()=>{let value='';return {get textContent(){return value},set textContent(v){writes++;value=v}}};
+ const row=text(),scrub={value:'0'},origin=Date.UTC(2026,1,1);
+ const HUD={legend:{children:[{dataset:{kind:'w'},querySelector:()=>row}]},clock:text(),alive:text(),paceLabel:text(),scrub};
+ const SIM={life:{t0:origin,seconds:3600,totals:{w:32}},counts:{w:3},simT:0,alive:{size:3},paceCur:0};
+ const ctx={HUD,SIM,performance:{now:()=>now+=200},CAM:{on:false},DAY:86400,selectedAddress:'',document:{},word:(_,e)=>e};
+ require('node:vm').runInNewContext(code('function upperIndex(', 'function indexedField(')+code('function paceText(', 'function lifeParts('),ctx);
+ ctx.tickHud();const initial=writes,first=HUD.clock.textContent;
+ SIM.simT=59.99;ctx.tickHud();assert.equal(writes,initial);
+ SIM.simT=60;SIM.counts.w=5;ctx.tickHud();assert.equal(writes,initial+2);
+ assert.equal(row.textContent,'5 / 32');assert.notEqual(HUD.clock.textContent,first);
+ const prior=scrub.value;ctx.document.activeElement=scrub;SIM.simT=0;ctx.tickHud();
+ assert.equal(scrub.value,prior);assert.equal(HUD.clock.textContent,first);
+ ctx.document.activeElement=null;HUD.clock=text();ctx.tickHud();assert.equal(scrub.value,'0');assert.equal(HUD.clock.textContent,first);
+ const routes=Array.from({length:64},(_,i)=>({path:'/r'+i,address:((i*37)%64).toString(4).padStart(3,'0').replace(/./g,d=>'wxyz'[+d]),first_seen:new Date(origin+Math.floor(i/3)*1000).toISOString(),legacy_404_observations:i<2?1:0}));
+ const branches={},places=routes.map(({path,address,first_seen,legacy_404_observations})=>{
+   for(let j=0;j<address.length;j++){const p=address.slice(0,j);branches[p]=(branches[p]||'')+address[j]}
+   return [path,address,first_seen,legacy_404_observations];
+ });
+ const indexed=ctx.indexedGrowth({places,branches},{branches:0}),expected=moduleRef._law.buildGrowth(routes);
+ for(const t of [-Infinity,Infinity,...Array.from({length:135},(_,i)=>origin+(i*29%74-4)*333.5),origin,origin-1,origin+1000,origin+999])for(const {path} of routes){
+   assert.strictEqual(indexed.address(path,t),expected.address(path,t),'rewind must preserve each exact collision interval');
+ }
+ console.log('PASS · unchanged HUD, remount, scrub ownership, exact birth intervals and reverse seeks');
+}
 const projection=JSON.parse(fs.readFileSync(path.join(__dirname,'projection.json'),'utf8'));
 const field=moduleRef.fieldProjection(projection);
 
