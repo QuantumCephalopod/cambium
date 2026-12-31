@@ -1,0 +1,226 @@
+{
+  "event_id": "zimmer-indexed-rooms-compass-20261231",
+  "home_at_utc": "2026-12-31T14:18:06.907Z",
+  "kind": "HOME",
+  "organism": "zimmer",
+  "entrypoint": "RITUALS/zimmer/RITUAL.md",
+  "changed_scope": [
+    "render.js",
+    "RITUALS/zimmer/RITUAL.md"
+  ],
+  "outcome": "Embedded 256 Rooms borrows Display indexed topology with the original upright frame, instance address rules and local illumination. Standalone page and external atelier unchanged.",
+  "context": {
+    "encounter": "cdb5d4e452dc31ceb83dd1ef19d9dcb507a16114:w/display/_stomach/NUTRIENT__zimmer-shared-tetra-compass__20261231.md",
+    "act": "97d81c09ff5d99f05b91c1bb8ca23bf8bc8f6ae7",
+    "base": "4ebaa02d2978afa093ba110fecca2c27def52ba9",
+    "witness": [
+      "Matched ACT readback. 960x640 and 360x700 Chromium fixture opened Rooms, clicked each row, rotated the model, checked first-frame bindings and left cleanly.",
+      "Chromium SwiftShader WebGL2 480x320 no MSAA, isolated actual afterDraw, alternating old/new, 12 timed draws per variant and state, model Y rotation and time 2 + 0.05*i, synchronized by one pixel readback. First reference frames differed in 9,0,0,0 RGBA bytes respectively. No hardware FPS inference. One call both versions.",
+      {
+        "room": "[1, 1, 1, 0]",
+        "median_ms": [
+          173.6,
+          172.5
+        ],
+        "runs": [
+          [
+            [
+              153.3,
+              165.1,
+              171.7,
+              156
+            ],
+            [
+              165.8,
+              171.5,
+              181.6,
+              176.5
+            ]
+          ],
+          [
+            [
+              193.8,
+              171.3,
+              158.5,
+              181
+            ],
+            [
+              156,
+              169.9,
+              208.7,
+              180.3
+            ]
+          ],
+          [
+            [
+              177.2,
+              197.1,
+              175.5,
+              238.1
+            ],
+            [
+              173.5,
+              162.3,
+              169.6,
+              179.1
+            ]
+          ]
+        ]
+      },
+      {
+        "room": "[0, 2, 2, 1]",
+        "median_ms": [
+          246.65,
+          213.6
+        ],
+        "runs": [
+          [
+            [
+              237.5,
+              259.6,
+              272.2,
+              165.3
+            ],
+            [
+              262.1,
+              266.8,
+              268.4,
+              179.5
+            ]
+          ],
+          [
+            [
+              173.2,
+              169.4,
+              244.4,
+              260.4
+            ],
+            [
+              146.6,
+              164.4,
+              180.6,
+              246.6
+            ]
+          ],
+          [
+            [
+              248.9,
+              313.2,
+              257.1,
+              158.2
+            ],
+            [
+              265.3,
+              264,
+              111.2,
+              168.3
+            ]
+          ]
+        ]
+      },
+      {
+        "room": "[2, 3, 3, 2]",
+        "median_ms": [
+          63.75,
+          64
+        ],
+        "runs": [
+          [
+            [
+              59.9,
+              62.7,
+              57,
+              67.5
+            ],
+            [
+              65.2,
+              71,
+              58.3,
+              71.3
+            ]
+          ],
+          [
+            [
+              63.3,
+              66,
+              72.7,
+              64.2
+            ],
+            [
+              62.8,
+              67.2,
+              62.2,
+              61.2
+            ]
+          ],
+          [
+            [
+              68,
+              61.8,
+              66,
+              59.2
+            ],
+            [
+              104.3,
+              59.7,
+              66.6,
+              62
+            ]
+          ]
+        ]
+      },
+      {
+        "room": "[3, 0, 0, 3]",
+        "median_ms": [
+          2486.6,
+          2292.55
+        ],
+        "runs": [
+          [
+            [
+              2443.9,
+              2967.1,
+              2470.4,
+              2364
+            ],
+            [
+              2172.8,
+              2238.4,
+              2215.9,
+              2224.5
+            ]
+          ],
+          [
+            [
+              2462.7,
+              2246.9,
+              2519.6,
+              2631.8
+            ],
+            [
+              2346.7,
+              3014.5,
+              3211.5,
+              3733.3
+            ]
+          ],
+          [
+            [
+              4049.2,
+              2399.1,
+              3166,
+              2502.8
+            ],
+            [
+              2024.8,
+              2215,
+              2670.6,
+              2828.3
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE"
+}
