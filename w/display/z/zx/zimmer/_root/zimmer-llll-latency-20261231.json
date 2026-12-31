@@ -1,0 +1,24 @@
+{
+  "event_id": "zimmer-llll-latency-20261231",
+  "kind": "HOME",
+  "home_at_utc": "2026-12-31T21:23:42.628Z",
+  "organism": "zimmer",
+  "entrypoint": "RITUALS/zimmer/RITUAL.md",
+  "changed_scope": [
+    "render.js"
+  ],
+  "outcome": "Draw the room board on reveal and reuse unchanged gain and filter targets without stopping phase or fades.",
+  "context": {
+    "base": "b40debb0c24746b4ac95b817996a5d5ea9fbbbf2",
+    "act": "48bf2fa70d6965783803e150e30d0159f2c7e857",
+    "encounters": [
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/z/zx/zimmer/_stomach/NUTRIENT__llll-03__20261231.md",
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/z/zx/zimmer/_stomach/NUTRIENT__llll-09__20261231.md"
+    ],
+    "witness": [
+      "Staged Git blob hashes match the tested sources.",
+      "Four intro poses avoided 1024 fills. First visible 256 tiles and colors matched. Mock targets matched through 800 rapid-toggle frames (1600 to 804 calls), no audio output tested."
+    ]
+  },
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE"
+}

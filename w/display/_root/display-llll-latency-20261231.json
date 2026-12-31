@@ -1,0 +1,35 @@
+{
+  "event_id": "display-llll-latency-20261231",
+  "kind": "HOME",
+  "home_at_utc": "2026-12-31T21:23:42.628Z",
+  "organism": "organism:display",
+  "entrypoint": "RITUALS/display/RITUAL.md",
+  "changed_scope": [
+    "w/wz/locus-shader.js",
+    "w/wz/locus-shader.test.cjs",
+    "y/yx/world-view.js",
+    "y/yy/display-lens.js",
+    "y/yy/display-lens.test.cjs",
+    "y/yz/site-fold-particles.js",
+    "z/zx/schattenseiten/render.js",
+    "z/zx/schattenseiten/render.test.cjs"
+  ],
+  "outcome": "Defer cell uploads until ink is used, pause populated closed compass atlases, clear depth before full preview resolves, skip unpopulated Schattenseiten draws and zero-radius particle math, resolve held lens geometry by identity.",
+  "context": {
+    "base": "b40debb0c24746b4ac95b817996a5d5ea9fbbbf2",
+    "act": "48bf2fa70d6965783803e150e30d0159f2c7e857",
+    "encounters": [
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/_stomach/NUTRIENT__llll-01__20261231.md",
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/_stomach/NUTRIENT__llll-04__20261231.md",
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/_stomach/NUTRIENT__llll-05__20261231.md",
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/_stomach/NUTRIENT__llll-07__20261231.md",
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/_stomach/NUTRIENT__llll-10__20261231.md",
+      "5a52b18c2d8d68d8f36b3d1b93e79f97eb09b3d4:w/display/_stomach/NUTRIENT__llll-11__20261231.md"
+    ],
+    "witness": [
+      "Staged Git blob hashes match the tested sources.",
+      "Node locus-shader, world-view, display-lens, site-fold and Schattenseiten checks passed. Offline shell with updated modules entered Zimmer and returned to Philosophy on Canvas2D and SwiftShader. Six fold images pixel-identical in Chromium. All eleven isolated pairs passed checksum checks. Empty tier mock and particle timings mixed. No ThinkPad or CI claim."
+    ]
+  },
+  "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE"
+}
