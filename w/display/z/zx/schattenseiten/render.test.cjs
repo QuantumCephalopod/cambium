@@ -37,7 +37,7 @@ function fixture({missing=false,highFail=false,holdHigh=false,lowFail=false,hold
   assert.equal(positions.length,256);
   f.module.shader.releaseContext({gl:cacheGL});
   f.module.shader.preview(args(cacheGL));
-  assert.equal(lookups,20);assert.equal(cacheGL.uploads.length,110);assert(reads>0);
+  assert.equal(lookups,20);assert.equal(cacheGL.uploads.length,110);assert.equal(reads,0,'restored GL uploads from admitted records without resolving media paths again');
   f.projection.media_variants=variants;
   f.module.shader.releaseContext({gl:cacheGL});
   const host=node('host'),content=node('content');f.module.render({host,content,projection:f.projection});f.module.shader.afterDraw(args(entryGL));assert.equal(entryGL.uploads.length,55,'entry immediately uploads completed decoded low cache');assert.deepEqual(entryGL.alloc.map(x=>x.slice(1)),[[1,'RGBA8',64,64,55],[10,'RGBA8',512,512,55]]);

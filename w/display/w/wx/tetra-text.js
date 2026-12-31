@@ -46,16 +46,25 @@ function prepare(dependency){
 function program(gl){const p=gl.createProgram();try{for(const [kind,source]of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);gl.deleteShader(s)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}catch(e){gl.deleteProgram(p);throw e}}
 function create({blocks,pretext,vertices=root.SSSDisplayNavigation.V0,type=root.SSSDisplayType,canvas=root.document.createElement('canvas')}={}){
  const extent=Math.max(...vertices.map(v=>Math.abs(v[0]))),gpu=new Map();let lines=[],sections=[],length=0,offset=0,version=0,key='',paintKey='',size=1,region={x:0,y:0,w:1,h:1},density=1,font='',px=16,lineHeight=24;
+ // One prepared run per source block, scoped to this reader and font.
+ let preparedFont='',preparedBlocks=[],lineKey=''
  function layout(options){
   const previous=maxScroll()>0?offset/maxScroll():0;size=options.size;region=options.region;density=options.dpr||1;px=type.rankPx(0);lineHeight=px*1.5;
   const family=root.getComputedStyle?.(root.document.documentElement).getPropertyValue('--mono').trim()||'"SpriteSheet Mono", monospace';font=px+'px '+family;
-  const next=[region.w,region.h,font,type.fontEpoch(),size,density].join('|');if(key===next)return false;key=next;lines=[];sections=[];let y=0;
+  const epoch=type.fontEpoch(),face=font+'|'+epoch,wrap=region.w+'|'+face
+  const next=[region.w,region.h,font,epoch,size,density].join('|');if(key===next)return false
+  if(wrap===lineKey){key=next;offset=previous*maxScroll();paintKey='';return true}
+  if(face!==preparedFont){
+   preparedBlocks=blocks.map(block=>pretext.prepareWithSegments(type.fold(block.text),font))
+   preparedFont=face
+  }
+  lines=[];sections=[];let y=0;
   blocks.forEach((block,index)=>{
    if(block.tag==='h2'||block.tag==='h1'){y+=index?lineHeight:0;sections.push({index,text:block.text,y})}
-   const prepared=pretext.prepareWithSegments(type.fold(block.text),font);let cursor={segmentIndex:0,graphemeIndex:0};
+   const prepared=preparedBlocks[index];let cursor={segmentIndex:0,graphemeIndex:0};
    for(;;){const range=pretext.layoutNextLineRange(prepared,cursor,Math.max(1,region.w));if(range===null)break;if(range.end.segmentIndex===cursor.segmentIndex&&range.end.graphemeIndex===cursor.graphemeIndex)throw new Error('Authored text layout made no progress');const line=pretext.materializeLineRange(prepared,range);lines.push({text:line.text,y,block:index,heading:/^h/.test(block.tag)});y+=lineHeight;cursor=range.end}
    y+=lineHeight/2;
-  });length=y;offset=Math.max(0,Math.min(maxScroll(),previous*maxScroll()));paintKey='';return true;
+  });lineKey=wrap;key=next;length=y;offset=Math.max(0,Math.min(maxScroll(),previous*maxScroll()));paintKey='';return true;
  }
  function maxScroll(){return Math.max(0,length-region.h,sections.at(-1)?.y||0)}
  function scroll(value){offset=Math.max(0,Math.min(maxScroll(),Number(value)||0));return offset}

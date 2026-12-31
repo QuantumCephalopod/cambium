@@ -21,6 +21,7 @@ const shader=Object.freeze({
  }`
 });
 let active,saved,api;
+const chromeSlot=globalThis.SSSRepresentationHandoff?.returnSlot?.();
 async function prepareFieldProjection(){
  api=await import('/f33lings/crystal.js?v=fed0e19f8bb82e42');
  await api.prepare();
@@ -38,15 +39,23 @@ function render({host,content,language,ui}){
  unmount();
  const events=new AbortController(),u=active={host,content,language,events};
  host.hidden=false;content.className='interlocutor-content f33-content';
- const root=document.createElement('div'),slot=document.createElement('div');
- root.className='f33-host';root.dataset.typeFold='off';slot.className='f33-shell';
- root.append(slot);content.replaceChildren(root);ui.bind(root,'crystal');
+ // The instrument empties its shadow on disposal. Keep only the outer
+ // frame; recreate the reading control and all live bindings every visit.
+ const prepare=()=>{
+  const root=document.createElement('div'),slot=document.createElement('div');
+  root.className='f33-host';root.dataset.typeFold='off';slot.className='f33-shell';
+  root.append(slot);
+  return {root,shadow:slot.attachShadow({mode:'open'})};
+ };
+ const {root,shadow}=chromeSlot?chromeSlot.obtain(host,api,prepare):prepare();
+ content.replaceChildren(root);ui.bind(root,'crystal');
+ root.style.removeProperty('--f33-rail');
  const rail=()=>{const t=globalThis.SSSDisplayMembraneGrid?.snapshot?.()?.top;if(innerHeight>innerWidth&&t?.width)root.style.setProperty('--f33-rail',t.width+'px')};
  rail();addEventListener('sss:safe-area',rail,{signal:events.signal});
  const reading=document.createElement('button');
  reading.className='f33-reading';reading.type='button';reading.dataset.typeFold='off';
  content.append(reading);ui.bind(reading,'reading');
- const shadow=slot.attachShadow({mode:'open'});
+
  if(!api)return false;
  u.instrument=api.mount(shadow,{reading,language,world:globalThis.SSSWorldView,geometry:globalThis.SSSDisplayNavigation,saved,field:host,layer,foreground});
  return true;

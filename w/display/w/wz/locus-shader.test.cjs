@@ -18,7 +18,8 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   for(const kind of ['Program','Shader','VertexArray','Buffer','Texture','Framebuffer','Renderbuffer']){
     gl['create'+kind]=()=>{const object={kind,id:++serial};resources.created.push(object);return object};gl['delete'+kind]=object=>{if(object)resources.deleted.push(object)};
   }
-  gl.createProgram=()=>({kind:'Program',id:++serial,shaders:[]});
+  gl.programCount=0;
+  gl.createProgram=()=>{gl.programCount++;return {kind:'Program',id:++serial,shaders:[]}};
   gl.shaderSource=(shader,body)=>{shader.source=body};gl.attachShader=(program,shader)=>program.shaders.push(shader);
   gl.getShaderParameter=gl.getProgramParameter=()=>true;gl.getUniformLocation=(program,name)=>({program,name});
   gl.getAttribLocation=(p,name)=>{p.attribs||={};if(!(name in p.attribs))p.attribs[name]=Object.keys(p.attribs).length;return p.attribs[name]};
@@ -771,3 +772,16 @@ for(const webgl of [true,false]){
   f.frame(48);assert.equal(f.pendingFrames(),1);
 }
 console.log('PASS — hidden fields sleep after cleanup and wake once in both backends');
+
+// A declared but unused fallback or point stream must not require a shader.
+{
+ let revision=0,points=[];
+ const f=fixture({glass:false,order:[],bodyPlaceholder:true,snapshot:()=>({root,points,revision})});
+ assert.equal(f.gl.programCount,1,'only the primary field is linked');
+ f.frame(0);assert.equal(f.gl.programCount,1);
+ points=[{id:'birth',path:'x'}];revision++;
+ f.frame(16);assert.equal(f.gl.programCount,2,'first visible point links its shader');
+ points=[];revision++;f.frame(32);
+ points=[{id:'return',path:'w'}];revision++;f.frame(48);
+ assert.equal(f.gl.programCount,2,'second birth reuses point shader');
+}

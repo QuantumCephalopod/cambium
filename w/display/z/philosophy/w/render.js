@@ -185,6 +185,36 @@ function primitiveSurface(Tetra){
  return pass
 }
 
+// The two seeded populations belong to the primitive, never to a canvas.
+// Positions, samples, focus and phase remain local to each installation.
+const populations=new WeakMap()
+function population(Tetra,path,P,add,mix){
+ let pair=populations.get(Tetra)
+ if(!pair)populations.set(Tetra,pair=[])
+ const slot=path?1:0
+ if(pair[slot])return pair[slot]
+const perFace=path?256:64, interior=path?190:37, chain=path?21:8
+let state=913
+function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+const cells=[],axis=[[1,0,0],[0,1,0],[0,0,1]]
+for(let f=0;f<4;f++)for(let j=0;j<perFace;j++){
+ let b=[1/3,1/3,1/3],edge=j>=interior
+ if(!edge){
+  let code=(j*31)%243
+  for(let k=0;k<(path?5:4);k++){b=mix(b,axis[code%3],.5);code=Math.floor(code/3)}
+  if(j%6===0){let a=Math.sqrt(random()),v=random();b=[1-a,a*(1-v),a*v]}
+ }else if(j<perFace-3){let n=j-interior,k=Math.floor(n/chain);b=mix(axis[k],axis[(k+1)%3],(n%chain+.5)/chain)}
+ else b=axis[j%3]
+ let ids=[0,1,2,3].filter(i=>i!==f),weights=P.map((_,i)=>i===f?0:b[ids.indexOf(i)])
+ let dest=P.reduce((v,p,i)=>add(v,p,weights[i]),[0,0,0]),noise=axis.map(()=>random()-.5)
+ let radius=(path?1:1.75)*(j>=perFace-3?.073:edge?.032:.046)*(.76+random()*.54)
+ let k=ids.reduce((a,i)=>weights[i]>weights[a]?i:a)
+ const parent=dest.map((v,i)=>v+noise[i]*(edge?.019:.063))
+ const nested=parent.map((v,i)=>P[(j+f)%4][i]*.59+v*.41)
+ cells.push({parent,nested,f,j,weight:1-b[1]-b[2],jitter:noise.map(x=>x*(edge?.019:.063)),l:b[1],n:b[2],dest,noise,radius,k,spin:Math.floor(random()*96),edge,min:Math.min(...b)})
+}
+ return pair[slot]=cells
+}
 let disposeArt=()=>{},memory={path:null}
 function installArt(copy,path,projection,language,said){
  const cv=el('canvas','ph-tet')
@@ -246,26 +276,7 @@ function hinge(a,b,q,end,t){
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let m=0,t=0,play=true,w,h,s,r,L,glass=false,drag,prev=performance.now()
 // Exactly 1024 micro-tetrahedra across the visible constructions.
-const perFace=path?256:64, interior=path?190:37, chain=path?21:8
-let state=913
-function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
-const cells=[],axis=[[1,0,0],[0,1,0],[0,0,1]]
-for(let f=0;f<4;f++)for(let j=0;j<perFace;j++){
- let b=[1/3,1/3,1/3],edge=j>=interior
- if(!edge){
-  let code=(j*31)%243
-  for(let k=0;k<(path?5:4);k++){b=mix(b,axis[code%3],.5);code=Math.floor(code/3)}
-  if(j%6===0){let a=Math.sqrt(random()),v=random();b=[1-a,a*(1-v),a*v]}
- }else if(j<perFace-3){let n=j-interior,k=Math.floor(n/chain);b=mix(axis[k],axis[(k+1)%3],(n%chain+.5)/chain)}
- else b=axis[j%3]
- let ids=[0,1,2,3].filter(i=>i!==f),weights=P.map((_,i)=>i===f?0:b[ids.indexOf(i)])
- let dest=P.reduce((v,p,i)=>add(v,p,weights[i]),[0,0,0]),noise=axis.map(()=>random()-.5)
- let radius=(path?1:1.75)*(j>=perFace-3?.073:edge?.032:.046)*(.76+random()*.54)
- let k=ids.reduce((a,i)=>weights[i]>weights[a]?i:a)
- const parent=dest.map((v,i)=>v+noise[i]*(edge?.019:.063))
- const nested=parent.map((v,i)=>P[(j+f)%4][i]*.59+v*.41)
- cells.push({parent,nested,f,j,l:b[1],n:b[2],dest,noise,radius,k,spin:Math.floor(random()*96),edge,min:Math.min(...b)})
-}
+const cells=population(Tetra,path,P,add,mix)
 // End of the construction becomes the next generation of its own seed.
 // One persistent stream. Canvas uses stable depth buckets instead of sorting
 // objects and WebGL consumes the stream directly with depth testing.
@@ -326,19 +337,31 @@ function geometry(m,phase,ox,oy,linked,hot){
  let cut=P.map((_,i)=>ease(t*4-i))
  if(m===3)heat=cut.map(v=>4*v*(1-v))
  const spread=m===0?ease(t*8):m===2?.4+.6*ease(t/.32):1
- for(const cell of cells){
-  const {f,j,l,n,dest,noise,radius,spin,edge}=cell
+ // The ordinary path keeps coordinates in scalars. Only the
+ // final gather needs a second position for interpolation.
+ const gathering=phase>=.84
+ for(let index=0;index<cells.length;index++){
+  const cell=cells[index],{f,l,n,dest,jitter,weight}=cell
   const factor=m===2&&f===0?1:spread
-  const [v,e,g]=tri[f]
-  const h=m===3?Math.min(cell.min,(1-cut[f])/3):0,amp=edge?.019:.063
   let size=scale*(.78+.22*factor)
-  for(let k=0;k<3;k++){
-   const q=m===3?dest[k]-2*h*P[f][k]:v[k]*(1-l-n)+e[k]*l+g[k]*n
-   const value=(q+noise[k]*amp*factor)*scale
-   world[k]=phase>=.84?cell.nested[k]+(value-cell.nested[k])*gather:value
+  let x,y,z
+  if(m===3){
+   const h=2*Math.min(cell.min,(1-cut[f])/3),tip=P[f]
+   x=dest[0]-h*tip[0]+jitter[0]
+   y=dest[1]-h*tip[1]+jitter[1]
+   z=dest[2]-h*tip[2]+jitter[2]
+  }else{
+   const face=tri[f],v=face[0],e=face[1],g=face[2]
+   x=(v[0]*weight+e[0]*l+g[0]*n+jitter[0]*factor)*scale
+   y=(v[1]*weight+e[1]*l+g[1]*n+jitter[1]*factor)*scale
+   z=(v[2]*weight+e[2]*l+g[2]*n+jitter[2]*factor)*scale
   }
-  if(phase>=.84)size=.64+(size-.64)*gather
-  const x=world[0],y=world[1],z=world[2],depth=zx*x+zy*y+zz*z
+  if(gathering){
+   const p=cell.nested
+   x=p[0]+(x-p[0])*gather;y=p[1]+(y-p[1])*gather;z=p[2]+(z-p[2])*gather
+   size=.64+(size-.64)*gather
+  }
+  const depth=zx*x+zy*y+zz*z
   emit(cell,ox,oy,s*(xx*x+xy*y+xz*z),s*(yx*x+yy*y+yz*z),depth,size,linked,hot,heat[f]>.12)
  }
 }
@@ -356,7 +379,7 @@ function emit({radius,spin,j},ox,oy,dx,dy,depth,size,linked,hot,heated){
    next[index]=heads[bin];heads[bin]=index
   }
 }
-const world=new Float64Array(3),split=new Float64Array(cells.length*3)
+const split=new Float64Array(cells.length*3)
 let atlas,cache='',turns
 const points=P.map(()=>[0,0,0])
 function spinCorners(_,i){

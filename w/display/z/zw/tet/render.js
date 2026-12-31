@@ -3,6 +3,7 @@
 const id='organism:tet';
 const modules=globalThis.SSSInterlocutorModules||(globalThis.SSSInterlocutorModules=new Map());
 let draft=null,current=null;
+const chromeSlot=globalThis.SSSRepresentationHandoff?.returnSlot?.();
 const mul=([w,x,y,z],[v,i,j,k])=>[w*v-x*i-y*j-z*k,w*i+x*v+y*k-z*j,w*j-x*k+y*v+z*i,w*k+x*j-y*i+z*v];
 function focus(){
   const s=current;
@@ -50,7 +51,7 @@ afterDraw(args){
 }};
 function unmount({host}){
   const s=current;current=null;
-  if(s){s.releaseReading?.();s.ui?.dispose();s.pong?.dispose();s.dataObserver?.disconnect();s.pointer?.abort();}
+  if(s){s.controls.forEach(button=>button.onclick=null);s.releaseReading?.();s.ui?.dispose();s.pong?.dispose();s.dataObserver?.disconnect();s.pointer?.abort();s.panel.remove();}
   host.hidden=true;
 }
 function render({host,content,projection,language,dependency,ui}){
@@ -59,16 +60,22 @@ function render({host,content,projection,language,dependency,ui}){
   if(current)unmount({host:current.host});
   host.hidden=false;
   const s=current={language,host};
-  const mount=document.createElement('section');
-  mount.className='tet-runner-site';mount.dataset.typeFold='off';
-  const tabBar=document.createElement('nav');
-  tabBar.className='tet-app-switch';tabBar.setAttribute('aria-label',language==='de'?'TET-Ansicht':'TET view');
-  const controls=['Runner','Pong'].map(label=>{
-    const button=document.createElement('button');button.type='button';button.textContent=label;
-    tabBar.append(button);return button;
-  });
-  const panel=document.createElement('div');panel.className='tet-app-panel';
-  mount.append(tabBar,panel);content.replaceChildren(mount);ui.bind(mount,'studio');
+  // Keep the passive switches. A fresh panel isolates all late runner work.
+  const prepare=()=>{
+    const mount=document.createElement('section');
+    mount.className='tet-runner-site';mount.dataset.typeFold='off';
+    const tabBar=document.createElement('nav');
+    tabBar.className='tet-app-switch';tabBar.setAttribute('aria-label',language==='de'?'TET-Ansicht':'TET view');
+    const controls=['Runner','Pong'].map(label=>{
+      const button=document.createElement('button');button.type='button';button.textContent=label;
+      tabBar.append(button);return button;
+    });
+    return {mount,tabBar,controls};
+  };
+  const {mount,tabBar,controls}=chromeSlot?chromeSlot.obtain(host,language,prepare):prepare();
+  s.controls=controls;mount.scrollTop=mount.scrollLeft=0;
+  const panel=s.panel=document.createElement('div');panel.className='tet-app-panel';
+  mount.replaceChildren(tabBar,panel);content.replaceChildren(mount);ui.bind(mount,'studio');
   // The host witnesses dataset on the existing site root; the Runner writes its panel.
   const dataObserver=new MutationObserver(()=>{for(const key of ['body','tick','sites']){
     if(panel.dataset[key]!==undefined)mount.dataset[key]=panel.dataset[key];
@@ -112,9 +119,9 @@ function render({host,content,projection,language,dependency,ui}){
     task.catch(e=>{if(alive())panel.textContent=(index?'Pong':'TET Runner')+' · '+e.message;})
       .finally(()=>{if(alive())mount.removeAttribute('aria-busy');});
   }
-  controls.forEach((button,i)=>button.addEventListener('click',()=>{
+  controls.forEach((button,i)=>{button.onclick=()=>{
     if(button.getAttribute('aria-pressed')!=='true')show(i);
-  }));
+  }});
   show(0);
   return true;
 }

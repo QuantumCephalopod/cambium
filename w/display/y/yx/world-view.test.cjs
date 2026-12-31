@@ -118,3 +118,18 @@ console.log('PASS — actual contained body extent/drift/rotation, relocation, s
  canvas.keydown({key:'0',preventDefault(){}});assert.equal(f.painted.faces.length,before,'reset returns to the same coarse spatial projection');
 }
 console.log('PASS — recursive mounted scale, dense spatial LOD, small local labels and unbounded map magnification');
+
+// A fixed frame shares its projection but keeps drawing animated bodies.
+{
+ const f=boot(),root=split(),reads=[];
+ f.W.setScope({id:'main',projection:{root}});
+ const twin=f.elements.get('navTwin');
+ // Record screen-space corners using the same painter as normal compass draws.
+ const ink=twin.getContext('2d'),move=ink.moveTo;
+ ink.moveTo=(x,y)=>{reads.push([x,y]);move.call(ink,x,y)};
+ function first(){reads.length=0;f.W.drawTwin(0);return reads[0]}
+ const prior=first();assert.deepEqual(first(),prior);
+ twin.width+=18;assert.notDeepEqual(first(),prior);
+ twin.width-=18;assert.deepEqual(first(),prior);
+ f.W.rotateBy(42,1);assert.notDeepEqual(first(),prior);
+}

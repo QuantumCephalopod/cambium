@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'sierpinski.js'),'utf8');
 function load(text=source,field=null,environment={}){
   const context={SSSInterlocutorFields:field?{get:()=>field}:null,console,performance,SSSDisplayType:{rankPx:()=>12},SSSDisplayNavigation:require(process.argv[2]),document:{},SSSWorldView:{orientation:[1,0,0,0]},...environment};
-  vm.runInNewContext(text.replace(/\}\)\(\);\s*$/,`globalThis.test={paperReadingChrome,paperReadingRegion,foldedEdgeGlyphs,bodyDoorPoint,setChamber,openGlobal,hitGlobal,enterOverviewTarget,attachInput,canEscape,escape,updateTransition,collectVisibleBody,edgeMaterial,faceReading,tutorialCandidates,startTutorial,tutorialStep,stopTutorial,cameraZ,draw,ensureBeing,organismReach,driftBodies,driftOrganisms,flowPoint,holdInTet,random01,collectBody,organismEmber,populationBodies,populationInView,tissueGlyphs,flushTissue,shader,fieldProjection,identityIndex,parentIndex,buildRecords,mergeGenealogyRepair,createRenderer,createFlatRenderer,clipCameraPlane,drawNames,paperLensParts,syncPaperLens,withdrawPaperLens,syncOverviewLens,withdrawOverviewLens,liveOverviewLensPart,drawOverviewForeground,overviewCenterFor,overviewOrientation,overviewBodyProjection,updateOverviewApproach,currentDisplayScale,projectPoint,paperLensReading,paperLensPage,paperLensReady,livePaperLensPart,lensLocal,inLens,drawPaperLens,setLensAPI:L=>globalThis.SSSDisplayLens=L,nameCalls:()=>globalThis.nameCalls||0,setState:s=>state=s,getState:()=>state,setPretext:p=>pretextModule=p,setLens:f=>lensAccess=f};})();`),context);
+  vm.runInNewContext(text.replace(/\}\)\(\);\s*$/,`globalThis.test={applyProjection,paperReadingChrome,paperReadingRegion,foldedEdgeGlyphs,bodyDoorPoint,setChamber,openGlobal,hitGlobal,enterOverviewTarget,attachInput,canEscape,escape,updateTransition,collectVisibleBody,edgeMaterial,faceReading,tutorialCandidates,startTutorial,tutorialStep,stopTutorial,cameraZ,draw,ensureBeing,organismReach,driftBodies,driftOrganisms,flowPoint,holdInTet,random01,collectBody,organismEmber,populationBodies,populationInView,tissueGlyphs,flushTissue,shader,fieldProjection,identityIndex,parentIndex,buildRecords,mergeGenealogyRepair,createRenderer,createFlatRenderer,clipCameraPlane,drawNames,paperLensParts,syncPaperLens,withdrawPaperLens,syncOverviewLens,withdrawOverviewLens,liveOverviewLensPart,drawOverviewForeground,overviewCenterFor,overviewOrientation,overviewBodyProjection,updateOverviewApproach,currentDisplayScale,projectPoint,paperLensReading,paperLensPage,paperLensReady,livePaperLensPart,lensLocal,inLens,drawPaperLens,setLensAPI:L=>globalThis.SSSDisplayLens=L,nameCalls:()=>globalThis.nameCalls||0,setState:s=>state=s,getState:()=>state,setPretext:p=>pretextModule=p,setLens:f=>lensAccess=f};})();`),context);
   return context.test;
 }
 const api=load(),clone=x=>JSON.parse(JSON.stringify(x));
@@ -430,3 +430,16 @@ console.log('Papers free reading rectangles preserve carrier/chrome geometry and
  a.setState({});assert.equal(a.paperReadingChrome(rect,base),base,'non-Source reading retains the exact existing occupied extents');
 }
 console.log('Papers visible origin door reserves reading space without repelling its own boundary placement PASS');
+
+{
+ const a=load(),p={event_id:'A',groups:{w:[{id:'p',title:'first'}]},phenotype:{}};
+ const state={canvas:{dataset:{}},textCanvas:{dataset:{}}};a.setState(state);
+ assert(a.applyProjection(p));
+ const prior=state.records,keys=state.identities,ink=state.wisdomPrepared;
+ assert(a.applyProjection(p));
+ assert.equal(state.records,prior);assert.equal(state.identities,keys);assert.equal(state.wisdomPrepared,ink);
+ p.event_id='B';assert(a.applyProjection(p));assert.notEqual(state.records,prior);
+ const revised=state.records;assert(a.applyProjection({...p}));assert.notEqual(state.records,revised);
+ const replacement=state.records;assert(a.applyProjection(state.projection,'C'));
+ assert.notEqual(state.records,replacement);assert.equal(state.shadowHome,'C');
+}

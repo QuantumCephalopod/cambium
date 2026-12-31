@@ -221,13 +221,20 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
   }
   let shownFor=null,cells=[],visible=[],cam=null;
   function buildFieldResources(){
-    if(placeholder){const p=program(gl,placeholder.fragment);PLAIN={p,U:Object.fromEntries(['proj','view','model','time','focus','resolution','pal'].map((k,i)=>[k,gl.getUniformLocation(p,['uProj','uView','uModel','uTime','uFocus','uResolution','uPalette[0]'][i])]))}}
     const p=program(gl,shader.fragment),vao=gl.createVertexArray(),buf=gl.createBuffer();
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.DYNAMIC_DRAW);
     Tetra.bind(gl,buf,layoutTet);
     GL={p,vao,buf,count:0,U:{proj:gl.getUniformLocation(p,'uProj'),view:gl.getUniformLocation(p,'uView'),model:gl.getUniformLocation(p,'uModel'),time:gl.getUniformLocation(p,'uTime'),focus:gl.getUniformLocation(p,'uFocus'),resolution:gl.getUniformLocation(p,'uResolution')},pal:gl.getUniformLocation(p,'uPalette[0]')};
-    if(drawPointInk&&(pointRecords.length||typeof shader.snapshot==='function')){
+  }
+  // Auxiliary shaders are per-context. The first draw that actually needs
+  // a cover or a visible point acquires it, including after context loss.
+  function plainProgram(){
+    if(!PLAIN){const p=program(gl,placeholder.fragment);PLAIN={p,U:Object.fromEntries(['proj','view','model','time','focus','resolution','pal'].map((k,i)=>[k,gl.getUniformLocation(p,['uProj','uView','uModel','uTime','uFocus','uResolution','uPalette[0]'][i])]))}}
+    return PLAIN;
+  }
+  function ensurePoints(){
+    if(!PG){
       const pp=program(gl,POINT_FRAGMENT,POINT_VERTEX),pvao=gl.createVertexArray(),pbuf=gl.createBuffer();
       gl.bindVertexArray(pvao);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);
       const pstride=6*4;
@@ -304,7 +311,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     }
     return out;
   }
-  addEventListener('pagehide',()=>{for(const B of BODIES.values())releaseBody(B);if(PLAIN)gl.deleteProgram(PLAIN.p)});
+  addEventListener('pagehide',()=>{for(const B of BODIES.values())releaseBody(B);if(PLAIN){gl.deleteProgram(PLAIN.p);PLAIN=null}});
   const bodyLabels=new Map(),labelSizes=new WeakMap();
   const labelObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries){const b=e.borderBoxSize?.[0];labelSizes.set(e.target,{w:b?.inlineSize??e.contentRect.width,h:b?.blockSize??e.contentRect.height})}}):null;
   addEventListener('pagehide',()=>labelObserver?.disconnect());
@@ -418,6 +425,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
       const count=pool.members.reduce((n,rec)=>n+(rec.pool?rec.spec.count:1),0);
       pool.spec=Object.freeze({id:'pool:'+pool.path,gene:pool.path[0],kind:'holon',path:pool.path,label:count+' within '+pool.path,meta:'pool · '+count+' constituents · click to enter'});
     }
+    if(gl&&drawPointInk&&visible.length)ensurePoints();
     if(PG){PG.count=visible.length;uploadPoints()}
   }
   function descendTo(path,source){
@@ -467,7 +475,6 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     return new Float32Array(data);
   }
   function uploadPoints(){if(gl&&PG){gl.bindBuffer(gl.ARRAY_BUFFER,PG.buf);gl.bufferData(gl.ARRAY_BUFFER,pointData(),gl.DYNAMIC_DRAW)}}
-  if(PG)uploadPoints();
   function setHover(next){
     next=next||'';
     if(next===hoverPointId)return;
@@ -939,9 +946,9 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
           if(placeholder&&(typeof B.draw==='function'||typeof B.preview!=='function'))drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,false,true);
           else{
             const previewModel=model(W.orientation,base*t.scale*B.place.k,t.center.map((v,j)=>(v-B.pos[j])/B.place.k));
-            if(B.preview({gl,proj,view,model:previewModel,ms,rect:r,viewRect:viewBox(r),dpr:d,lens:null})===false&&PLAIN)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true);
+            if(B.preview({gl,proj,view,model:previewModel,ms,rect:r,viewRect:viewBox(r),dpr:d,lens:null})===false&&placeholder)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true);
           }
-        }catch(err){canvas.dataset.previewError=String(err?.message||err);if(PLAIN)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true)}
+        }catch(err){canvas.dataset.previewError=String(err?.message||err);if(placeholder)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true)}
       }
       return true;
     }catch(err){disposePreview();canvas.dataset.previewError=String(err?.message||err);return false}
@@ -1160,7 +1167,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     const bm=model(W.orientation,base*t.scale,t.center.map((v,j)=>v-B.pos[j]));
     if(!plain&&typeof B.draw==='function'){
       const target=gl.getParameter(gl.FRAMEBUFFER_BINDING);let drawn=false;
-      try{drawn=B.draw({gl,proj,view,drawPlaceholder:PLAIN?()=>drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true):null,model:model(W.orientation,base*t.scale*B.place.k,t.center.map((v,j)=>(v-B.pos[j])/B.place.k)),projection:B.projection,ms,rect:r,viewRect:viewBox(r),dpr:d,orientation:W.orientation})!==false}
+      try{drawn=B.draw({gl,proj,view,drawPlaceholder:placeholder?()=>drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true):null,model:model(W.orientation,base*t.scale*B.place.k,t.center.map((v,j)=>(v-B.pos[j])/B.place.k)),projection:B.projection,ms,rect:r,viewRect:viewBox(r),dpr:d,orientation:W.orientation})!==false}
       catch(err){canvas.dataset.bodyError=String(err?.message||err)}
       finally{gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,w,h);gl.colorMask(true,true,true,true);gl.disable(gl.SCISSOR_TEST)}
       if(drawn)return true;
@@ -1168,7 +1175,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       bodyBlend(bs,t.compass);
       if(bs.depthTest===false)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.depthMask(bs.depthWrite!==false);
     }
-    const P=plain?PLAIN:B;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.proj,false,proj);gl.uniformMatrix4fv(P.U.view,false,view);gl.uniformMatrix4fv(P.U.model,false,bm);
+    const P=plain?plainProgram():B;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.proj,false,proj);gl.uniformMatrix4fv(P.U.view,false,view);gl.uniformMatrix4fv(P.U.model,false,bm);
     if(P.U.time)gl.uniform1f(P.U.time,ms*.001);if(P.U.focus)gl.uniform1f(P.U.focus,-1);if(P.U.resolution)gl.uniform2f(P.U.resolution,w,h);if(P.U.pal)gl.uniform3fv(P.U.pal,new Float32Array(B.colors.flat()));
     gl.bindVertexArray(B.vao);Tetra.draw(gl,B.count);
   }

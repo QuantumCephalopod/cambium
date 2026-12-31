@@ -157,7 +157,7 @@ async function gallerySource(src,size,signal){
 }
 function ensureTier(size){
   const lane=MEDIA.get(size);
-  lane.setActive(size===64||ENTERED);
+  if(lane.active!==(size===64||ENTERED))lane.setActive(size===64||ENTERED);
   if(sheets.has(size)||!BODY.list.length)return;
   // Enrol only four sheet cells ahead of time. A document or a focused
   // photograph can then take the next free place in the same handoff.
@@ -173,6 +173,7 @@ function ensureTier(size){
     const slot=sheet.get(src);
     if(slot.publish){
       const record=requestImage(src,size);
+      slot.record=record;
       slot.publish(record?.promise||null);
       slot.publish=null;
     }
@@ -245,7 +246,7 @@ function tier(gl,size){
   let changed=false;
   BODY.list.forEach((b,i)=>{
     if(L.uploaded.has(i))return;
-    const item=MEDIA.get(size).get(cacheKey(b.src,size));
+    const item=sheets.get(size)?.get(b.src)?.record;
     if(item?.status==='ready'){
     gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,item.value);L.uploaded.add(i);L.ready[i]=1;changed=true;}});
   if(changed&&size===512){gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}
@@ -276,13 +277,19 @@ function drawSheet({gl,proj,view,model,ms,lens=null,rect=null,dpr=1,clearDepth=t
 }
 // Use the same four corners, source UVs and camera as the textured GPU sheet.
 const faces=[[0,1,2],[1,2,3],[2,3,0],[3,0,1]],uv=[[1,0],[0,1],[0,0],[1,1]];
+// Keep the admitted records, not a snapshot of their readiness. A late
+// decode or failure changes status in place. A new sheet owns new slots.
+function imageFor(b,size){
+ const slot=sheets.get(size)?.get(b.src);
+ const item=slot?.record;
+ return item?.status==='ready'?item.value:null;
+}
 function drawSheet2D({context2D:ctx,model,view,proj,rect}){
  if(!ctx||!rect)return;
  const mul=(m,v)=>[0,1,2,3].map(i=>m[i]*v[0]+m[i+4]*v[1]+m[i+8]*v[2]+m[i+12]*v[3]);
  const triangles=[];
  for(const b of BODY.list){
-   const ready=MEDIA.get(512).get(cacheKey(b.src,512)),low=MEDIA.get(64).get(cacheKey(b.src,64));
-   const image=ready?.status==='ready'?ready.value:low?.status==='ready'?low.value:null;
+   const image=imageFor(b,512)||imageFor(b,64);
    if(!image)continue;
    const vertices=V0.map(v=>{const point=b.world.map((x,i)=>x+v[i]*Math.sqrt(3)*b.size);
     const clip=mul(proj,mul(view,mul(model,[...point,1])));return {x:(1+clip[0]/clip[3])*rect.width/2,y:(1-clip[1]/clip[3])*rect.height/2,z:clip[2]/clip[3]}});

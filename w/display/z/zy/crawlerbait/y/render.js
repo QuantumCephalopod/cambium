@@ -1887,16 +1887,24 @@ function indexedGrowth(source,work){
     }
     firstAddresses.set(path,p);return p;
   }
-  let cachedTime=null,cachedEnd=0,addressCache=new Map();
+  // The address is the first singleton prefix. Its parent must already
+  // have two members, and its own second member must not yet have arrived.
+  // Record this exact interval in birth-index space for both directions.
+  // Keep only one interval per queried route, scoped to this source.
+  const addressCache=new Map();
+  let cachedTime=null,cachedEnd=0;
   function address(path,t){
-    const id=routeIds.get(path);if(id===undefined||birth(id)>t)return null;
-    const end=t===cachedTime?cachedEnd:index(t);
-    if(cachedEnd!==end){addressCache.clear();cachedEnd=end}
-    cachedTime=t;
-    if(addressCache.has(id))return addressCache.get(id);
-    let p='',n=end;
+    const id=routeIds.get(path);if(id===undefined)return null;
+    if(t!==cachedTime){cachedEnd=index(t);cachedTime=t}
+    if(id>=cachedEnd)return null;
+    const hit=addressCache.get(id);
+    if(hit&&hit.after<cachedEnd&&cachedEnd<=hit.through)return hit.prefix;
+    let p='',n=cachedEnd;
     for(const g of packed[id][1]){n=childCount(p,g,n);p+=g;if(n===1)break}
-    addressCache.set(id,p);return p;
+    const after=p.length>1?ordinal(p.slice(0,-1),1):-1;
+    const through=ordinal(p,1)??Infinity;
+    addressCache.set(id,{prefix:p,after,through});
+    return p;
   }
   function foldRoot(tissue,end){
     function node(path,count){
@@ -2288,15 +2296,23 @@ function camCard(){
     el('span','crawlerbait-cam-dna',`${word('Besucher','Visitor')} ${o.S.b.id.slice(0,4).toUpperCase()}`));
 }
 function paceText(x){const s=Math.pow(10,x);return s<1.5?word('Echtzeit','real time'):s<60?'×'+s.toFixed(0):s<3600?(s/60).toFixed(s<600?1:0)+' min/s':s<DAY?(s/3600).toFixed(s<36000?1:0)+' h/s':(s/DAY).toFixed(1)+' d/s'}
-let hudTick=0;
+let hudTick=0,clockMinute=null,clockLabel='';
+function hudText(node,text){if(node.textContent!==text)node.textContent=text}
 function tickHud(){
   const now=performance.now();if(now-hudTick<200)return;hudTick=now;
   const L=SIM.life;if(!L||!HUD.legend)return;if(selectedAddress){updatePlaceSummary(selectedAddress);updateEvidence()}
-  for(const row of HUD.legend.children){const k=row.dataset.kind;row.querySelector('span').textContent=`${SIM.counts[k]||0} / ${L.totals[k]||0}`}
-  if(HUD.clock)HUD.clock.textContent=new Date(L.t0+SIM.simT*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
-  if(HUD.paceLabel)HUD.paceLabel.textContent=paceText(SIM.paceCur);
-  if(HUD.alive)HUD.alive.textContent=`${SIM.alive.size} ${word('unterwegs','alive')}`;
-  if(HUD.scrub&&document.activeElement!==HUD.scrub)HUD.scrub.value=String(Math.round(SIM.simT/L.seconds*1000));
+  for(const row of HUD.legend.children){const k=row.dataset.kind;hudText(row.querySelector('span'),`${SIM.counts[k]||0} / ${L.totals[k]||0}`)}
+  if(HUD.clock){
+    const ms=L.t0+SIM.simT*1000,minute=Math.floor(Math.trunc(ms)/60000);
+    if(clockMinute!==minute){clockLabel=new Date(ms).toISOString().slice(0,16).replace('T',' ')+' UTC';clockMinute=minute}
+    hudText(HUD.clock,clockLabel);
+  }
+  if(HUD.paceLabel)hudText(HUD.paceLabel,paceText(SIM.paceCur));
+  if(HUD.alive)hudText(HUD.alive,`${SIM.alive.size} ${word('unterwegs','alive')}`);
+  if(HUD.scrub&&document.activeElement!==HUD.scrub){
+    const value=String(Math.round(SIM.simT/L.seconds*1000));
+    if(HUD.scrub.value!==value)HUD.scrub.value=value;
+  }
   if(CAM.on&&now-(CAM.cardAt||0)>1000){CAM.cardAt=now;camCard()}
 }
 /* the HUD gives each kind of information its own fixed place at the edges of the reef — no floating boxes */
@@ -2326,7 +2342,7 @@ function lifeParts(projection){
   camCard();
   return {legendBox,camBox,bar};
 }
-function updatePlaceSummary(path){const n=inspectorHost?.querySelector('.crawlerbait-place-summary');if(!n)return;const t=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),v=placeVisits(path,t);n.textContent=`${v.count} ${word('Begegnungen','encounters')} · ${v.beings} ${word('Besucher','visitors')}`}
+function updatePlaceSummary(path){const n=inspectorHost?.querySelector('.crawlerbait-place-summary');if(!n)return;const t=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start),v=placeVisits(path,t);hudText(n,`${v.count} ${word('Begegnungen','encounters')} · ${v.beings} ${word('Besucher','visitors')}`)}
 function updateEvidence(){
   const view=evidenceView;if(!view?.details.open||!view.rows)return;
   const now=SIM.life?SIM.life.t0+SIM.simT*1000:Date.parse(lastProjection?.raw_capture_start);

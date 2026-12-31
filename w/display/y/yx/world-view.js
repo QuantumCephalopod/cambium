@@ -33,7 +33,7 @@ const link=globalThis.PhilosophyFocus={key:'',source:'',read:null,
   }
   return key
  },
- mini(){return STRUCT.addresses.filter(a=>a.path.length===1).map(a=>[a.path,a.tet.map(miniProject)])},
+ mini(){return STRUCT.addresses.filter(a=>a.path.length===1).map(a=>[a.path,fixedCorners(a.tet)])},
  sync(){
   const [key,source]=this.read?.()||['','']
   if(key===this.key&&source===this.source)return
@@ -49,6 +49,20 @@ const miniState=document.getElementById('mini-state');
 // edge clearance for strokes and focus. Projection and picking share it.
 const mapRadius=Math.max(...N.V0.map(v=>Math.hypot(...v)));
 function miniProject(p){const scale=.465*Math.min(twin.width,twin.height)/mapRadius*mapZoom,q=qRot(orient,p);return {x:twin.width/2+mapOffset.x+q[0]*scale,y:twin.height/2+mapOffset.y-q[1]*scale,z:q[2]}}
+// Only fixed cell vertices share a projection. Drift, hit targets and
+// animated atlas bodies are still evaluated on every compass draw.
+let mapFrame=null;
+function fixedCorners(tet){
+  if(!mapFrame||mapFrame.rotation!==orient||mapFrame.zoom!==mapZoom||
+     mapFrame.x!==mapOffset.x||mapFrame.y!==mapOffset.y||
+     mapFrame.width!==twin.width||mapFrame.height!==twin.height){
+    mapFrame={rotation:orient,zoom:mapZoom,x:mapOffset.x,y:mapOffset.y,
+      width:twin.width,height:twin.height,cells:new WeakMap()};
+  }
+  let corners=mapFrame.cells.get(tet);
+  if(!corners){corners=tet.map(miniProject);mapFrame.cells.set(tet,corners)}
+  return corners;
+}
 function targetActive(t){return t.locus===activeGlobalLocus || t.path===activeGlobalAddress}
 function rebuildBodies(){
   const node=path=>({path,tet:N.cellForPath(path).tet,children:new Map(),bodies:[]});bodyTree=node('');
@@ -61,7 +75,7 @@ function rebuildBodies(){
 function projectedBodies(ms,U){
   const out=[];clusterInk=[];
   function visit(node){
-    const corners=node.tet.map(miniProject),xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
+    const corners=fixedCorners(node.tet),xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
     if(right<0||bottom<0||left>twin.width||top>twin.height)return;
     if(node.path&&Math.max(right-left,bottom-top)<2*U){clusterInk.push({corners,x:(left+right)/2,y:(top+bottom)/2});return}
     for(const b of node.bodies){const position=N.bodyPosition(b.drift,ms),point=miniProject(position);out.push({...b,position,point,cellCorners:corners,corners:N.V0.map(v=>miniProject(v.map((x,j)=>position[j]+x*b.place.k)))})}
@@ -75,7 +89,7 @@ function drawTwin(ms=performance.now()){
   if(!nav)return;tc.clearRect(0,0,twin.width,twin.height);
   const rect=twin.getBoundingClientRect(),U=twin.width/Math.max(1,rect.width),pad=1.5*U;
   tc.lineWidth=U;tc.strokeStyle='rgba(241,239,233,.16)';
-  for(const cell of STRUCT.leaves)strokeTet(cell.tet.map(miniProject));
+  for(const cell of STRUCT.leaves)strokeTet(fixedCorners(cell.tet));
   if(link.key){
     const hot=link.mini().find(([k])=>k===link.key)?.[1]
     if(hot){
@@ -87,7 +101,7 @@ function drawTwin(ms=performance.now()){
   }
   const bodies=projectedBodies(ms,U);targetInk=[];
   const current=STRUCT.addresses.find(c=>c.path===nav.view);
-  if(current){tc.strokeStyle='rgba(241,239,233,.4)';strokeTet(current.tet.map(miniProject))}
+  if(current){tc.strokeStyle='rgba(241,239,233,.4)';strokeTet(fixedCorners(current.tet))}
   for(const b of bodies){
     const radius=Math.max(...b.corners.map(q=>Math.hypot(q.x-b.point.x,q.y-b.point.y)));
     if(b.point.x+radius<0||b.point.y+radius<0||b.point.x-radius>twin.width||b.point.y-radius>twin.height)continue;
@@ -111,7 +125,7 @@ function drawTwin(ms=performance.now()){
   /* A name belongs beside its own projected body. Scale comes from that body;
    * crowding removes background ink rather than moving names into rows. */
   const overview=GLOBAL_TARGETS.find(t=>t.path==='');
-  if(overview)targetInk.unshift({target:overview,corners:N.V0.map(miniProject),point:miniProject([0,0,0]),root:true,label:null});
+  if(overview)targetInk.unshift({target:overview,corners:fixedCorners(N.V0),point:miniProject([0,0,0]),root:true,label:null});
   const occupied=[],captioned=new Set();
   const labels=targetInk.filter(b=>!b.root).sort((a,b)=>(b.target===hoverTarget?2:Number(targetActive(b.target)))-(a.target===hoverTarget?2:Number(targetActive(a.target)))||b.point.z-a.point.z||a.id.localeCompare(b.id));
   for(const record of labels){

@@ -16,7 +16,8 @@ const context={console,SSSDisplayNavigation:{Tetra:{vertices:[[1,1,1],[-1,-1,1],
  PhilosophyFocus:focus,document:{createElement:node,getElementById:()=>null},addEventListener(){},AbortController,performance,devicePixelRatio:1,
  ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:f=>{frame=f;return 1},cancelAnimationFrame(){},matchMedia:()=>({matches:false}),
  SSSDisplayType:{fontEpoch:()=>0,rankPx:()=>16,fillText:(c,t)=>labels.push(t)}}
-vm.runInNewContext(fs.readFileSync(path.join(body,manifest.renderer),'utf8'),context)
+const js=fs.readFileSync(path.join(body,manifest.renderer),'utf8')
+vm.runInNewContext(js.replace('let state=913','globalThis.builds=(globalThis.builds||0)+1;let state=913'),context)
 const site=modules.get('organism:philosophy'),host=node('host'),content=node('content')
 assert(site.shader.bodyPlaceholder?.fragment.includes('void main'))
 for(const language of ['de','en'])for(const path of ['','w','x','y','z']){
@@ -31,3 +32,5 @@ for(const language of ['de','en'])for(const path of ['','w','x','y','z']){
 }
 site.unmount({host,content})
 assert.equal(focus.read,null)
+
+assert.equal(context.builds,2,'one deterministic population per density across focus and language changes')
