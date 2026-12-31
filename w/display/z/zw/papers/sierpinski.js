@@ -839,7 +839,7 @@ function bodyTemplate(id,scale,cameraZ,height,depth){
 function templateEmber(id,center,px,meta,selected){
   const {rank,color,alpha,phase}=meta;
   const size=clamp(6+rank*4+Math.sqrt(Math.max(px,0))*.72+(selected?2:0),6,42);
-  return {id,center,size,color:[color[0],color[1],color[2],alpha],phase,kind:rank===0?'source-ember':'organism-ember',rank};
+  return {id,center,size,color:[color[0],color[1],color[2],alpha],phase,kind:meta.rank===0?'source-ember':'organism-ember',rank};
 }
 function collectBody(id,center,scale,cameraZ,height,leaves,lights,depth=0){
   const template=bodyTemplate(id,scale,cameraZ,height,depth);
