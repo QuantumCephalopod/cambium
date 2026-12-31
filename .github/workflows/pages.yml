@@ -93,17 +93,10 @@ jobs:
         if: steps.publication.outputs.publish == 'true'
         run: python3 z/site-public.py --artifact _site
 
-      - name: Witness tree-addressed Display organism
+      # z/check.py also runs test-address.cjs against this artifact and site-fold.test.cjs.
+      - name: Witness tree-addressed Display organism, address algebra and tetrahedral closure
         if: steps.publication.outputs.publish == 'true'
         run: python3 z/check.py --artifact _site
-
-      - name: Witness address algebra
-        if: steps.publication.outputs.publish == 'true'
-        run: SITE_DIR=_site node z/test-address.cjs
-
-      - name: Witness tetrahedral closure
-        if: steps.publication.outputs.publish == 'true'
-        run: node w/display/y/yz/site-fold.test.cjs
 
       - name: Verify membrane bytes
         if: steps.publication.outputs.publish == 'true'
