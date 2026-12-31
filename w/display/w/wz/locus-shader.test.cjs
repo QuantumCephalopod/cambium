@@ -95,7 +95,7 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   if(owner){context.SSSInterlocutorModules=vm.runInContext('new Map()',context);context.SSSInterlocutorModules.set('fixture',owner)}
   const api=context.SSSInterlocutorFields.create({id:'fixture',element:hostElement,canvas,labelHost,projection,palette:fieldPalette,shader,inspectable,localScope:'fixture',presentation,bodies:()=>order.map(k=>bodies[k]),environment:host?()=>({hostId:'host',path:'w',place:{center:[0,0,0],k:.125},shader:{id:'host:shader',fragment:fragment('host')},palette:[.1,.2,.3]}):null});
   function frame(ms){now=ms;const start=calls.length;assert(queue.length);queue.shift()(ms);frames.push(calls.slice(start));return frames.at(-1)}
-  return {pendingFrames:()=>queue.length,gl,canvas,api,world,shader,events,calls,frames,resources,frame,order,bodies,labels:labelHost,host:hostElement,resize(w,h){width=w;height=h},flushTimers(){while(timers.length)timers.shift()()},clickBody(index,accept=true){labelHost.children.filter(n=>n.className==='field-label field-body-label')[index].click({preventDefault(){},stopPropagation(){},clientX:0,clientY:0});if(accept)api.approachBody(events.at(-1).detail.id)}};
+  return {link:context.PhilosophyFocus,pendingFrames:()=>queue.length,gl,canvas,api,world,shader,events,calls,frames,resources,frame,order,bodies,labels:labelHost,host:hostElement,resize(w,h){width=w;height=h},flushTimers(){while(timers.length)timers.shift()()},clickBody(index,accept=true){labelHost.children.filter(n=>n.className==='field-label field-body-label')[index].click({preventDefault(){},stopPropagation(){},clientX:0,clientY:0});if(accept)api.approachBody(events.at(-1).detail.id)}};
 }
 
 /* The moving trace and the click share the actual hit target. Two genuinely
@@ -785,3 +785,39 @@ console.log('PASS — hidden fields sleep after cleanup and wake once in both ba
  points=[{id:'return',path:'w'}];revision++;f.frame(48);
  assert.equal(f.gl.programCount,2,'second birth reuses point shader');
 }
+
+{
+  const f=fixture({glass:false,fieldShader:{id:'fixture:overview',linkedOverview:true,fragment:fragment('overview')}});
+  let closed=true,redraws=0;
+  f.link.compassClosed=()=>closed;f.world.drawTwin=()=>redraws++;
+  assert(f.frame(0).some(c=>c.type==='tile'),'seed icons for other sites');
+  f.world.orientation=[0,1,0,0];
+  assert(!f.frame(200).some(c=>c.type==='tile'),'closed compass skips rotated atlas');
+  assert.equal(f.link.icons.size,5);
+  closed=false;
+  assert(f.frame(210).some(c=>c.type==='tile'));
+  assert.equal(redraws,1);
+  closed=true;f.frame(220);closed=false;
+  assert(f.frame(230).some(c=>c.type==='tile'),'wake inside the normal refresh interval');
+  assert.equal(redraws,2);
+}
+{
+  let updates=0,uploads=0;
+  const f=fixture({glass:false,order:[],fieldShader:{id:'defer',fragment:fragment('defer'),cellInk:false,beforeDraw(){updates++}},
+    snapshot:({ms})=>({revision:Math.min(ms,10),root:ms?root:atom('empty'),points:[]})});
+  const data=f.gl.bufferData;
+  f.gl.bufferData=(target,values,usage)=>{if(usage===f.gl.DYNAMIC_DRAW)uploads++;data(target,values,usage)};
+  f.frame(0);f.frame(10);assert.equal(uploads,0);assert.equal(updates,2);
+  f.shader.cellInk=true;
+  assert.equal(f.frame(20).find(c=>c.type==='draw').instances,4);
+  f.frame(30);assert.equal(uploads,1);
+}
+{
+  const f=fixture({preview:true});
+  for(const ms of [0,20]){
+    const frame=f.frame(ms),preview=frame.find(c=>c.type==='preview');
+    const clear=frame.find(c=>c.type==='clear'&&c.target===preview.target);
+    assert.equal(clear.bits,f.gl.DEPTH_BUFFER_BIT);
+  }
+}
+console.log('PASS — delayed cells, closed compass atlas and preview depth clear');

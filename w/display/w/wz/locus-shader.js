@@ -411,7 +411,7 @@ function create({id,element,canvas,labelHost,projection,palette,shader,inspectab
     const c=container(),moved=shownFor!==c;if(!moved&&!shapeDirty)return;shownFor=c;shapeDirty=false;
     cells=structure.leaves;
     if(moved)cam={from:currentFrame(),to:frameFor(c),start:performance.now()};
-    if(gl&&GL){const data=geometry(cells,shader.deformPoint?fieldPosition:null);gl.bindBuffer(gl.ARRAY_BUFFER,GL.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);GL.count=data.length/floatsPerTet}
+    if(GL)GL.cellsDirty=true;
     const hint=c.length+2,pools=new Map();visible=[];
     for(const rec of pointRecords){
       if(rec.spec.context===true){visible.push(rec);continue}
@@ -934,7 +934,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
         gl.bindRenderbuffer(gl.RENDERBUFFER,PREVIEW.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,PREVIEW.depth);
         if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('preview target incomplete');
       }
-      gl.bindFramebuffer(gl.FRAMEBUFFER,PREVIEW.fb);gl.viewport(0,0,w,h);prepareClear();gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,PREVIEW.fb);gl.viewport(0,0,w,h);prepareClear();gl.clearColor(0,0,0,0);gl.clear(gl.DEPTH_BUFFER_BIT);
       /* The alternate input starts with this frame's complete scene. Empty or
        * failed content retains it; the same foreground ink is applied after
        * the owner draws, keeping labels above both representations. */
@@ -1085,8 +1085,12 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     const link=globalThis.PhilosophyFocus;
     if(!link)return;
     const stamp=W.orientation.join(),ids=fb.map(B=>B.key).join('|');
-    if(link.angle===stamp&&link.population===ids&&(!gl||ms-link.updated<140))return;
-    link.angle=stamp;link.population=ids;link.updated=ms;
+    // Seed every new population once, even with the pocket closed: a
+    // different site may need its icons while the overview sleeps.
+    const closed=link.compassClosed?.()===true;
+    if(closed&&link.population===ids&&link.icons?.size===fb.length){link.atlasPaused=true;return}
+    const reopening=!closed&&link.atlasPaused;
+    if(!reopening&&link.angle===stamp&&link.population===ids&&(!gl||ms-link.updated<140))return;
     const cols=Math.ceil(Math.sqrt(fb.length)),side=Math.min(80,Math.floor(Math.min(w,h)/cols));
     if(side<2)return;
     const atlas=link.atlas??=document.createElement('canvas'),size=cols*side;
@@ -1138,6 +1142,8 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       }
       ink.restore();
     }
+    link.angle=stamp;link.population=ids;link.updated=ms;link.atlasPaused=closed;
+    if(reopening)W.drawTwin?.(ms);
   }
   function drawBodies2D(fb,r){
     const faces=[],camera=target(),box=viewBox(r);
@@ -1207,11 +1213,23 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
         gl.drawArrays(gl.TRIANGLES,0,3);prepareClear();gl.clear(gl.DEPTH_BUFFER_BIT);
         canvasState('hostView',hv.e.hostId);canvasState('hostPath',hv.e.path);
       }else{delete canvas.dataset.hostView;delete canvas.dataset.hostPath}
-      gl.disable(gl.SCISSOR_TEST);applyState();gl.useProgram(GL.p);
-      gl.uniformMatrix4fv(GL.U.proj,false,proj);gl.uniformMatrix4fv(GL.U.view,false,view);gl.uniformMatrix4fv(GL.U.model,false,mdl);
-      gl.uniform1f(GL.U.time,ms*.001);gl.uniform1f(GL.U.focus,focus);if(GL.U.resolution)gl.uniform2f(GL.U.resolution,w,h);gl.uniform3fv(GL.pal,new Float32Array(colors.flat()));
-      if(typeof shader.beforeDraw==='function')shader.beforeDraw({gl,program:GL.p,ms,focus,width:w,height:h,orientation:W.orientation});
-      if(shader.cellInk!==false){gl.bindVertexArray(GL.vao);Tetra.draw(gl,GL.count)}
+      gl.disable(gl.SCISSOR_TEST);applyState();
+      // Owners may switch back to cell ink without changing their projection.
+      // Keep just the latest cells until a draw actually consumes them.
+      if(shader.cellInk!==false||typeof shader.beforeDraw==='function'){
+        gl.useProgram(GL.p);
+        gl.uniformMatrix4fv(GL.U.proj,false,proj);gl.uniformMatrix4fv(GL.U.view,false,view);gl.uniformMatrix4fv(GL.U.model,false,mdl);
+        gl.uniform1f(GL.U.time,ms*.001);gl.uniform1f(GL.U.focus,focus);if(GL.U.resolution)gl.uniform2f(GL.U.resolution,w,h);gl.uniform3fv(GL.pal,new Float32Array(colors.flat()));
+        if(typeof shader.beforeDraw==='function')shader.beforeDraw({gl,program:GL.p,ms,focus,width:w,height:h,orientation:W.orientation});
+        if(shader.cellInk!==false){
+          if(GL.cellsDirty){
+            const data=geometry(cells,shader.deformPoint?fieldPosition:null);
+            gl.bindBuffer(gl.ARRAY_BUFFER,GL.buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+            GL.count=data.length/floatsPerTet;GL.cellsDirty=false;
+          }
+          gl.bindVertexArray(GL.vao);Tetra.draw(gl,GL.count)
+        }
+      }
       // Natural bodies remain themselves unless their owner offers a finer draw.
       for(const B of fb)if(!placeholder||!B.reveal)drawBodyGL(B,proj,view,t,base,ms,r,d,w,h);
       // Snapshot the world before plain rich-body covers. Transparent interiors

@@ -693,9 +693,14 @@ function resizeWisdomCanvas(canvas,rect){
 
 /* The explanation walks the same admitted bodies and invokes the same actions
  * as a visitor. It owns no population, duplicate geometry or simulation. */
-function tutorialCandidates(){
+function tutorialCandidates(refresh=false){
   if(!state?.shadowApplied)return [];
-  return state.records.filter(r=>{
+  // Projection and shadow hydration replace these collections. The button
+  // can reuse eligibility between frames, but activation rechecks the chain.
+  const {records,identities,parents,inquiryBodies,shadowHome,tutorialPool:c}=state;
+  if(!refresh&&c&&c.records===records&&c.identities===identities&&c.parents===parents&&
+    c.inquiryBodies===inquiryBodies&&c.shadowHome===shadowHome)return c.pool;
+  const pool=records.filter(r=>{
     if(rankNumber(r.rank)!==4||inquiryBody(r.id)?.state!=='COMPLETE')return false;
     let id=r.id;const seen=new Set();
     for(let rank=4;rank>0;rank--){if(seen.has(id))return false;seen.add(id);const parents=state.parents.get(id)||[];
@@ -704,9 +709,11 @@ function tutorialCandidates(){
     }
     return state.identities.get(id)?.kind==='source';
   });
+  state.tutorialPool={records,identities,parents,inquiryBodies,shadowHome,pool};
+  return pool;
 }
 function startTutorial(now=performance.now()){
-  if(state.current)return false;const eligible=tutorialCandidates().filter(x=>x.id!==state.lastSpecimen),pool=eligible.length?eligible:tutorialCandidates();
+  if(state.current)return false;const all=tutorialCandidates(true),eligible=all.filter(x=>x.id!==state.lastSpecimen),pool=eligible.length?eligible:all;
   if(!pool.length)return false;
   const L=globalThis.SSSDisplayLens,lease=L?.beginPlayback?.()||null;if(L&&!lease)return false;
   const specimen=pool[Math.floor(Math.random()*pool.length)];state.lastSpecimen=specimen.id;

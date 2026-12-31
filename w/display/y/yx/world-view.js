@@ -21,6 +21,7 @@ let GLOBAL_BODIES=[],targetInk=[],hoverTarget=null;
 let mapZoom=1,mapOffset={x:0,y:0},bodyTree=null,clusterInk=[];
 // The three views share a transient address. Selection remains independent.
 const link=globalThis.PhilosophyFocus={key:'',source:'',read:null,
+ compassClosed(){return document.getElementById('mini-pocket')?.getAttribute?.('aria-hidden')==='true'},
  pick(cells,x,y){
   let key='',depth=-Infinity
   for(const [gene,p] of cells)for(const [i,j,k] of [[0,1,2],[0,2,3],[1,2,3],[0,1,3]]){
@@ -229,7 +230,7 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(ease){const u=Math.min(1,(now-ease.t0)/ease.ms),s=u*u*(3-2*u);orient=qNorm(ease.from.map((v,i)=>v+(ease.to[i]-v)*s));const src=ease.source;if(u>=1)ease=null;emitOrientation(src)}
   if(nav){const av=nav.angularVelocity();if(av.yaw||av.pitch){ease=null;restActive=false;if(av.yaw)orient=qNorm(qMul(qAxis([0,1,0],av.yaw*dt),orient));if(av.pitch)orient=qNorm(qMul(qAxis([1,0,0],av.pitch*dt),orient));emitOrientation('global-axis')}}
-  link.sync();const pocket=document.getElementById('mini-pocket');if(nav&&GLOBAL_BODIES.length&&pocket?.getAttribute?.('aria-hidden')!=='true')drawTwin(now);
+  link.sync();if(nav&&GLOBAL_BODIES.length&&!link.compassClosed())drawTwin(now);
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

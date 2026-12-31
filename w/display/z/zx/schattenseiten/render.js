@@ -262,7 +262,10 @@ function drawSheet({gl,proj,view,model,ms,lens=null,rect=null,dpr=1,clearDepth=t
     const dt=Math.min(.1,Math.max(0,(ms-BODY.last)*.001));if(high){BODY.last=ms;BODY.dim+=((selectedRank?1:0)-BODY.dim)*(1-Math.exp(-dt*4))}
     gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);if(clearDepth){gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT)}gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const size of (high?[64,512]:[64])){
-      const {record,L}=tier(gl,size);gl.useProgram(record.p);gl.bindVertexArray(record.vao);
+      const {record,L}=tier(gl,size);
+      // Probe for first uploads every frame. Empty tiers discard every fragment.
+      if(!L.uploaded.size)continue;
+      gl.useProgram(record.p);gl.bindVertexArray(record.vao);
       gl.uniformMatrix4fv(record.u.uProj,false,proj);gl.uniformMatrix4fv(record.u.uView,false,view);gl.uniformMatrix4fv(record.u.uModel,false,model);
       gl.uniform4fv(record.u.uB,B);gl.uniform1fv(record.u.uReady,L.ready);
       gl.uniform1i(record.u.uHot,high&&selected?BODY.list.findIndex(b=>b.work===selected):-1);const rowIndices=high&&selectedRank?BODY.list.flatMap((b,i)=>inSelection(b)?[i]:[]):[];gl.uniform2f(record.u.uRow,rowIndices.length?Math.min(...rowIndices):-1,rowIndices.length?Math.max(...rowIndices):-1);gl.uniform1f(record.u.uDim,high?BODY.dim:0);

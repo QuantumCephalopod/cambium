@@ -403,3 +403,14 @@ for(const v of [{w:390,h:844},{w:1280,h:800}]){
  assert.equal(controller.snapshot().lens.lock,null);assert(!('data-display-reading' in paragraph.attributes));
  delete win.document.elementFromPoint;win.getComputedStyle=beforeStyle;
 }
+
+{
+ let unrelated=0;
+ L.offer('other',{kind:'body',point(){unrelated++;return {x:1,y:2}}});
+ L.offer('held',{kind:'body',point:()=>null});
+ assert.strictEqual(L.resolveTargets('held',true)[0].pending,true);
+ assert.strictEqual(unrelated,0);
+ L.resolveTargets('held');assert.strictEqual(unrelated,1);
+ L.withdraw('held');L.withdraw('other');
+ assert.deepStrictEqual(L.resolveTargets('held',true),[]);
+}
