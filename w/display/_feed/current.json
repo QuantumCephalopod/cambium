@@ -26,21 +26,24 @@
   "home": {
     "changed_scope": [
       "w/wx/tetra-text.js",
+      "w/wx/tetra-text.test.cjs",
       "w/wz/locus-shader.js",
       "w/wz/locus-shader.test.cjs",
       "x/display-runtime-v2.js",
       "x/display-runtime-v2.test.cjs",
-      "y/yy/display-lens.js",
-      "y/yy/display-lens.test.cjs",
+      "x/representation-handoff.js",
+      "x/representation-handoff.test.cjs",
+      "y/yx/world-view.js",
+      "y/yx/world-view.test.cjs",
       "z/zw/tet/render.js",
+      "z/zx/f33lings/render.js",
       "z/zx/schattenseiten/render.js",
-      "w/wx/tetra-text.test.cjs",
       "z/zx/schattenseiten/render.test.cjs"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Retire hidden frame callbacks, reuse lens surfaces, shared layout and inventory, coalesce renders, reuse GL locations, uploaded media and reading bounds."
+    "outcome": "Start with root fields, link auxiliary programs at demand, project stationary compass cells once per view, lend a bounded return slot to TET and F33lings, use admitted Schattenseiten image records and retain prepared reader blocks across reflows."
   },
-  "observed_at_utc": "2026-12-31T19:30:05.203Z",
+  "observed_at_utc": "2026-12-31T19:49:08.583Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -80,7 +83,7 @@
       "noun": "Population"
     }
   },
-  "reflected_home_event": "display-mmmm-compute-20261231",
+  "reflected_home_event": "display-rrrr-rhythm-20261231",
   "rituals": [
     {
       "path": "RITUALS/display/RITUAL.md",
@@ -99,10 +102,10 @@
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 188
+    "waste_direct_count": 195
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "42ccfb72e52d5a465e1aa3abf7a4c5c810f636b0"
+    "source_revision": "93bfe5869044886e344ee011d769826aede90726"
   }
 }
