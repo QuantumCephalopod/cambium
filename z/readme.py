@@ -74,12 +74,12 @@ The physical `w/display/z/` population anatomy is mount truth. Each site-holon r
 ## build + witness
 
 ```sh
-python3 z/build.py --artifact _site
+python3 z/site-public.py --artifact _site
 python3 z/check.py --artifact _site
-SITE_DIR=_site node z/test-address.cjs
-node w/display/y/yz/site-fold.test.cjs
-python3 z/build.py --artifact _site --check
+python3 z/site-public.py --artifact _site --check
 ```
+
+`z/check.py` runs the address and site-fold witnesses once against this build.
 
 `_site/` is disposable generated output and is not living anatomy.
 

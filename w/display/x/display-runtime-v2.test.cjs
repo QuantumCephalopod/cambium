@@ -38,7 +38,7 @@ function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=f
     Modules.set(id,module);
   }
   const emit=(name,detail)=>{if(name==='sss:safe-area')membrane.reconcile({width:context.innerWidth,height:context.innerHeight});for(const fn of events.get(name)||[])fn({detail})};
-  const W={view:'',language:'en',scopeId:'main',orientation:[1,0,0,0],setScope({id,projection}){this.scopeId=id;this.projection=projection},setGlobalTargets(targets){this.targets=targets},setActiveGlobalAddress(address,locus){this.activeGlobalAddress=address;this.activeGlobalLocus=locus},inspect(view){this.view=view;emit('sss:view',{scopeId:this.scopeId,path:view});return true},clearInspection(){this.view='';emit('sss:view',{scopeId:this.scopeId,path:''})}};
+  const W={view:'',language:'en',scopeId:'main',orientation:[1,0,0,0],setScope({id,projection}){this.scopeId=id;this.projection=projection;this.notify()},setGlobalTargets(targets){this.targets=targets;this.notify()},setActiveGlobalAddress(address,locus){this.activeGlobalAddress=address;this.activeGlobalLocus=locus;this.notify()},notify(){emit('sss:view',{scopeId:this.scopeId,path:this.view})},inspect(view){this.view=view;emit('sss:view',{scopeId:this.scopeId,path:view});return true},clearInspection(){this.view='';emit('sss:view',{scopeId:this.scopeId,path:''})}};
   const cachedFailures=new Set();
   function fetchFeed(url,options){
     const opening=Object.keys(openingUrls).find(id=>String(url).endsWith(openingUrls[id]));
@@ -54,7 +54,7 @@ function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=f
     if(feedKinds[target]==='hold')return new Promise(resolve=>held.push(()=>resolve({ok:true,text:async()=>JSON.stringify(payload)})));
     return Promise.resolve({ok:true,text:async()=>JSON.stringify(payload)});
   }
-  const context={Map,URL,console,fetch:fetchFeed,innerWidth:1000,innerHeight:800,CSS:{escape:value=>value},document:{baseURI:'https://display.invalid/',getElementById:id=>elements.get(id),querySelector:selector=>{const id=selector.match(/data-interlocutor="([^"]+)"/)?.[1];return hosts.get(id)},documentElement:{dataset:{}}},location:{hash},history:{pushState(state,_,url){history.push({kind:'push',state,url});context.location.hash=url},replaceState(state,_,url){history.push({kind:'replace',state,url});context.location.hash=url}},addEventListener(name,fn){if(!events.has(name))events.set(name,[]);events.get(name).push(fn)},SSSDisplayNavigation:{...N,collectStructure(root){collected.push(root);return N.collectStructure(root)}},SSSUIGrid:UI,SSSDisplayMembraneGrid:membrane,SSSRepresentationHandoff:RH,SSSSiteHolon:H,SSSSiteFold:{createFold:()=>fold},SSSWorldView:W,SSSDisplaySafeArea:{start(){this.refresh()},refresh(){membrane.reconcile({width:context.innerWidth,height:context.innerHeight})},snapshot:()=>({insets})},SSSInterlocutorModules:Modules};
+  const context={Map,URL,console,fetch:fetchFeed,innerWidth:1000,innerHeight:800,CSS:{escape:value=>value},document:{baseURI:'https://display.invalid/',getElementById:id=>elements.get(id),querySelector:selector=>{const id=selector.match(/data-interlocutor="([^"]+)"/)?.[1];return hosts.get(id)},documentElement:{dataset:{}}},location:{hash},history:{pushState(state,_,url){history.push({kind:'push',state,url});context.location.hash=url},replaceState(state,_,url){history.push({kind:'replace',state,url});context.location.hash=url}},addEventListener(name,fn){if(!events.has(name))events.set(name,[]);events.get(name).push(fn)},SSSDisplayNavigation:{...N,collectStructure(root){collected.push(root);return N.collectStructure(root)}},SSSUIGrid:UI,SSSDisplayMembraneGrid:membrane,SSSRepresentationHandoff:RH,SSSSiteHolon:H,SSSSiteFold:{createFold:()=>fold},SSSWorldView:W,SSSDisplaySafeArea:{start(){this.refresh()},refresh(){emit('sss:safe-area')},snapshot:()=>({insets})},SSSInterlocutorModules:Modules};
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'feed-acquisition.js'),'utf8'),context);
   // Use the real placement physiology; only rendering/canvas creation is a fixture.
@@ -70,6 +70,40 @@ function boot(version=1,hash='',insets={},feedKinds={},renderKinds={},holdFold=f
   vm.runInContext(runtimeSource,context,{filename:'display-runtime-v2.js'});
   const hand=(url,kind='popstate')=>{context.location.hash=url;for(const fn of events.get(kind)||[])fn({state:null})};
   return {context,elements,Modules,runtime:context.SSSDisplayRuntime,hand,location:context.location,W,calls,sources,projected,renders,unmounts,options,pulses,collected,emit,history,swaps,input,arrivals,fetches,held,heldFolds,approaches,ascents,fold,foldLayer,hosts,renderKinds,stateEl:elements.get('site-state'),home:elements.get('root-home'),ascent:elements.get('display-ascent'),pop(state,url){context.location.hash=url;for(const fn of events.get('popstate')||[])fn({state})},key(event){for(const fn of events.get('keydown')||[])fn(event)}};
+}
+// World-view emits synchronously during scope, target and address changes.
+// The field and compass share stable descriptors, never projected positions.
+{
+ const f=boot(),field=f.options.get(ids[0]),initial=field.bodies();
+ assert.equal(f.renders.length,1,'one initial render after all scope events');
+ assert.strictEqual(initial,field.bodies());
+ assert.strictEqual(f.W.targets,f.runtime.globalTargets);
+ assert.ok(Object.isFrozen(initial)&&initial.every(Object.isFrozen));
+ f.W.language='de';f.emit('sss:language');
+ assert.equal(f.renders.length,2,'one render for the complete language change');
+ assert.notStrictEqual(field.bodies(),initial);
+ assert.equal(field.bodies()[0].title,'Deutsch '+ids[1]);
+ assert.equal(f.W.targets.find(t=>t.path==='w').titles[ids[1]],field.bodies()[0].title);
+ f.W.inspect('wx');assert.equal(f.renders.length,3,'independent inspection still renders');
+ f.home.click({preventDefault(){}});assert.equal(f.renders.length,4,'one render when clearing inspection');
+ f.runtime.registry.unmount(ids[1]);assert.ok(!field.bodies().some(b=>b.id===ids[1]));
+ f.runtime.remount(ids[1],'main','x');assert.equal(field.bodies()[0].path,'x');
+ assert.equal(f.W.targets.find(t=>t.path==='x').bodies[0].id,ids[1]);
+ const before=field.bodies();
+ f.runtime.receiveActivity({siteId:ids[1],kind:'fixture',projectionChanged:true});
+ assert.notStrictEqual(field.bodies(),before);
+}
+{
+ const f=boot(),ui=f.runtime.ui.get(ids[0]),host=f.hosts.get(ids[0]);
+ const nodes=[0,1,2].map(()=>({style:{setProperty(k,v){this[k]=v}},dataset:{}}));
+ for(const n of nodes)ui.bind(n,'slot');
+ let reads=0;
+ host.getBoundingClientRect=()=>{reads++;return {left:20,top:15,width:500,height:300}};
+ f.emit('resize');
+ assert.equal(reads,1,'one host measurement for all bindings on resize');
+ assert.ok(nodes.every(n=>n.style.width==='250px'));
+ reads=0;f.W.inspect('w');assert.equal(reads,1,'one pass after safe-area dispatch');
+ reads=0;assert.equal(ui.rect('slot',true).left,20);assert.equal(reads,1);
 }
 {
  const b=boot(),click=()=>b.ascent.click({preventDefault(){}});

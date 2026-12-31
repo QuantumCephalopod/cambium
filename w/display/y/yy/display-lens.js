@@ -312,15 +312,29 @@
       }
     }return out;
   }
+  // Glass still witnesses layout every frame. Reuse only the derived
+  // containment/edge map when all ordered geometry and identities agree.
+  let previousEntries=[],reservoirs=[];
+  function sameBox(a,b){
+    return a===b||!!(a&&b&&a.left===b.left&&a.top===b.top&&a.width===b.width&&
+      a.height===b.height&&a.right===b.right&&a.bottom===b.bottom);
+  }
+  function sameSurface(a,b){
+    return a===b||a.id===b.id&&a.kind===b.kind&&a.layer===b.layer&&a.role===b.role&&
+      a.inset===b.inset&&sameBox(a.rect,b.rect)&&sameBox(a.readRect,b.readRect)&&
+      (a.ids===b.ids||!!(a.ids&&b.ids&&a.ids.length===b.ids.length&&a.ids.every((id,i)=>id===b.ids[i])));
+  }
   function surfaces(frame){
     const G=root.SSSDisplayGlass,doc=root.document;if(!G||!doc)return [];
     const comp=doc.documentElement.dataset.composition||'single';if(comp==='split'||comp==='grid')return [];
     const entries=G.observe(frame,doc,root.getComputedStyle).filter(e=>e.kind!=='well');
+    if(previousEntries.length===entries.length&&entries.every((e,i)=>sameSurface(e,previousEntries[i])))return reservoirs;
+    previousEntries=entries;
     const outer=entries.filter((e,i)=>!entries.some((p,j)=>j!==i&&p.kind===e.kind&&p.layer===e.layer&&
       p.rect.left<=e.rect.left&&p.rect.top<=e.rect.top&&p.rect.right>=e.rect.right&&p.rect.bottom>=e.rect.bottom&&
       (p.rect.width>e.rect.width||p.rect.height>e.rect.height||j<i)));
     const inward={top:'bottom',right:'left',bottom:'top',left:'right'};
-    return outer.map(e=>({id:e.id,ids:e.ids||[e.id],rect:e.rect,readRect:e.readRect,inset:e.inset,cx:e.rect.left+e.rect.width/2,
+    return reservoirs=outer.map(e=>({id:e.id,ids:e.ids||[e.id],rect:e.rect,readRect:e.readRect,inset:e.inset,cx:e.rect.left+e.rect.width/2,
       cy:e.rect.top+e.rect.height/2,hx:e.rect.width/2,hy:e.rect.height/2,kind:e.kind||'hud',layer:e.layer||'hud',
       edge:e.role?.split(/\s+/).map(side=>inward[side]).find(Boolean)||'left'}));
   }
@@ -365,8 +379,11 @@
     if(pending&&pending.id===e.pointerId){const p=pending;pending=null;if(e.type==='pointerup')replay(p.target,'pointerdown',p.src,p.x,p.y);return}
     endPointer(e);
   }
-  function paintPhase(){if(el&&state){syncReadingElement();el.dataset.phase=state.held?'held':state.lock?'locked':state.docked?'stored':state.attached?'joining':'free';el.dataset.lock=state.lock?.kind||'';
-    el.setAttribute('aria-pressed',String(state.held));
+  function paintPhase(){if(el&&state){syncReadingElement();
+    const phase=state.held?'held':state.lock?'locked':state.docked?'stored':state.attached?'joining':'free',lock=state.lock?.kind||'';
+    if(el.dataset.phase!==phase)el.dataset.phase=phase;
+    if(el.dataset.lock!==lock)el.dataset.lock=lock;
+    const pressed=String(state.held);if(el.getAttribute?.('aria-pressed')!==pressed)el.setAttribute('aria-pressed',pressed);
     const de=root.document?.documentElement;if(de){if(state.lock){if(de.dataset.displayLensLock!==state.lock.kind)de.dataset.displayLensLock=state.lock.kind;if(de.dataset.displayLensTarget!==state.lock.id)de.dataset.displayLensTarget=state.lock.id}else{delete de.dataset.displayLensLock;delete de.dataset.displayLensTarget}}}}
   function endPointer(e){
     if(!state?.held||state.pid!==e.pointerId)return;
@@ -374,7 +391,11 @@
     if(e.type==='pointerup'){const t=releasedContact();if(t)lockTo(state,t)}
     paintPhase();
   }
+  let poreFrame=null,dropFrame=null;
   function updatePores(hs){
+    const show=!!(visible&&state?.docked);
+    if(poreFrame?.surfaces===hs&&poreFrame.kind===state?.kind&&poreFrame.layer===state?.layer&&poreFrame.show===show)return;
+    poreFrame={surfaces:hs,kind:state?.kind,layer:state?.layer,show};
     const wanted=new Set();
     for(const h of hs){if(!state||!compatible(state,h))continue;
       for(const side of ['left','right','top','bottom']){
@@ -382,7 +403,7 @@
         if(!p){const node=document.createElement('div');node.className='display-glass-edge';node.setAttribute('aria-hidden','true');
           node.style.cssText='position:fixed;z-index:38;touch-action:none;background:transparent;pointer-events:none';
           document.body.append(node);p={key,node,h,side};pores.push(p)}
-        p.h=h;const r=h.rect,w=14;p.node.style.display=visible&&state.docked?'block':'none';
+        p.h=h;const r=h.rect,w=14;p.node.style.display=show?'block':'none';
         let l,t,W,H;
         if(side==='left'||side==='right'){l=side==='left'?r.left-w:r.left+r.width;t=r.top;W=w;H=r.height}
         else{l=r.left;t=side==='top'?r.top-w:r.top+r.height;W=r.width;H=w}
@@ -399,10 +420,19 @@
       if(off){interruptPlayback()}
       else if(restoreFlow&&!state.departure){const saved=restoreFlow.saved;restoreFlow=null;if(saved.lock&&!offers.has(saved.lock.id)){saved.lock=null;saved.attached=saved.docked=false;saved.homeId=null}Object.assign(state,saved);}
       homeNow=state.attached?hs.find(h=>h.id===state.homeId&&compatible(state,h))||null:null;visible=!off;
-      if(el){const g=geometry(state,hs);el.style.display=visible?'block':'none';
-        el.style.left=(state.x-g.hx)+'px';el.style.top=(state.y-g.hy)+'px';el.style.width=(g.hx*2)+'px';el.style.height=(g.hy*2)+'px';el.style.borderRadius=g.round?'50%':g.corner+'px';
-        el.style.transform='rotate('+g.angle+'rad)';
-        paintPhase();el.dataset.layer=state.layer}
+      if(el){
+        const g=geometry(state,hs),left=state.x-g.hx,top=state.y-g.hy;
+        const radius=g.round?'50%':g.corner+'px',prior=dropFrame;
+        if(prior?.visible!==visible)el.style.display=visible?'block':'none';
+        if(prior?.left!==left)el.style.left=left+'px';
+        if(prior?.top!==top)el.style.top=top+'px';
+        if(prior?.hx!==g.hx)el.style.width=(g.hx*2)+'px';
+        if(prior?.hy!==g.hy)el.style.height=(g.hy*2)+'px';
+        if(prior?.radius!==radius)el.style.borderRadius=radius;
+        if(prior?.angle!==g.angle)el.style.transform='rotate('+g.angle+'rad)';
+        dropFrame={visible,left,top,hx:g.hx,hy:g.hy,radius,angle:g.angle};
+        paintPhase();if(el.dataset.layer!==state.layer)el.dataset.layer=state.layer
+      }
     }updatePores(hs);root.requestAnimationFrame(loop);
   }
   let ride=null

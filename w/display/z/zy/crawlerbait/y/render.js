@@ -1573,12 +1573,21 @@ function screenFrame(proj,view,model,w,h){
     return pixel(mix(a.cx,b.cx),mix(a.cy,b.cy),mix(a.q,b.q),mix(a.depth,b.depth),0);
   };
   screen.visibleDepth=(min,max)=>{
-    const corners=Array.from({length:8},(_,i)=>screen(min.map((v,axis)=>i&(1<<axis)?max[axis]:v)));
+    // Keep the five homogeneous half-space tests. No pixel coordinates
+    // are needed for a bound, including when a corner crosses the eye.
     const dx=1+12/w,dy=1+12/h;
-    if(corners.every(p=>p.near<-.00001)||corners.every(p=>p.cx<-dx*p.q)||corners.every(p=>p.cx>dx*p.q)||
-      corners.every(p=>p.cy<-dy*p.q)||corners.every(p=>p.cy>dy*p.q))return null;
-    const depths=corners.map(p=>p.depth);
-    return [Math.min(...depths)-.00001,Math.max(...depths)+.00001];
+    let outside=31,lo=Infinity,hi=-Infinity;
+    for(let i=0;i<8;i++){
+      const x=i&1?max[0]:min[0],y=i&2?max[1]:min[1],z=i&4?max[2]:min[2];
+      const q=matrix[3]*x+matrix[7]*y+matrix[11]*z+matrix[15];
+      const cx=matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12];
+      const cy=matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13];
+      const near=matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14]+q;
+      outside&=(near<-.00001?1:0)|(cx<-dx*q?2:0)|(cx>dx*q?4:0)|(cy<-dy*q?8:0)|(cy>dy*q?16:0);
+      const depth=eye[2]*x+eye[6]*y+eye[10]*z+eye[14];
+      lo=Math.min(lo,depth);hi=Math.max(hi,depth);
+    }
+    return outside?null:[lo-.00001,hi+.00001];
   };
   return screen;
 }

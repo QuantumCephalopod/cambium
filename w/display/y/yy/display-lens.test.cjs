@@ -82,6 +82,21 @@ const controller=win.module.exports;controller.start();
 const tick=(ms=16)=>{clock+=ms;frames.shift()(clock)};tick();
 const drop=nodes.find(n=>n.id==='display-lens');
 assert.strictEqual(drop.style.cssText.includes('pointer-events:none'),true,'the drop never blocks the pointer');
+{
+  const original=win.SSSDisplayGlass.observe;
+  const edge=nodes.find(node=>node.className==='display-glass-edge');
+  let writes=0;
+  const guard={set(obj,key,value){writes++;obj[key]=value;return true}};
+  edge.style=new Proxy(edge.style,guard);
+  drop.dataset=new Proxy(drop.dataset,guard);
+  drop.getAttribute=k=>drop.attributes[k];
+  drop.attributes=new Proxy(drop.attributes,guard);
+  tick();tick();assert.equal(writes,0,'unchanged lens rewrote edge geometry or accessibility state');
+  const before=edge.style.left;
+  win.SSSDisplayGlass.observe=()=>original().map(e=>({...e,rect:{...e.rect,left:50,right:1150}}));
+  tick();assert.notEqual(edge.style.left,before,'moved edge retained stale geometry');
+  win.SSSDisplayGlass.observe=original;tick();assert.equal(edge.style.left,before);
+}
 const L0=controller.snapshot().lens,at={clientX:L0.x,clientY:L0.y};
 const under=target();let downs=0;under.addEventListener('pointerdown',()=>downs++);
 win.fire('pointerdown',{...at,target:under});tick(60);win.fire('pointerup',{...at,target:under});

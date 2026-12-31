@@ -17,7 +17,19 @@ function transform(m,p){return [0,1,2,3].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2
 function project(vertices,{model,view,proj,rect}){return vertices.map(v=>{const p=transform(proj,transform(view,transform(model,[...v,1])));return {x:(p[0]/p[3]+1)*rect.width/2,y:(1-p[1]/p[3])*rect.height/2,z:p[2]/p[3]}})}
 function hull(points){const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),ps=[...points].sort((a,b)=>a.x-b.x||a.y-b.y),lo=[],hi=[];for(const p of ps){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p)}for(const p of ps.reverse()){while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p)}return lo.slice(0,-1).concat(hi.slice(0,-1))}
 /* Exact obstacle edges, no specimen-specific camera displacement. */
+// One shared, bounded entry. Copy both the key and result so callers can
+// reuse mutable rectangles and no surface retains another surface's DOM.
+let lastFree=null;
+const copyRect=({x,y,w,h})=>({x,y,w,h});
+const sameRect=(a,b)=>a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h;
 function freeRectangle(bounds,obstacles){
+ if(lastFree&&sameRect(bounds,lastFree.bounds)&&obstacles.length===lastFree.obstacles.length&&
+    obstacles.every((o,i)=>sameRect(o,lastFree.obstacles[i])))return {...lastFree.result};
+ const result=solveRectangle(bounds,obstacles);
+ lastFree={bounds:copyRect(bounds),obstacles:obstacles.map(copyRect),result:copyRect(result)};
+ return result;
+}
+function solveRectangle(bounds,obstacles){
  const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y,obs=obstacles.filter(b=>b.w>0&&b.h>0&&overlap(bounds,b));
  const xs=[...new Set([bounds.x,bounds.x+bounds.w,...obs.flatMap(b=>[Math.max(bounds.x,b.x),Math.min(bounds.x+bounds.w,b.x+b.w)])])].sort((a,b)=>a-b),ys=[...new Set([bounds.y,bounds.y+bounds.h,...obs.flatMap(b=>[Math.max(bounds.y,b.y),Math.min(bounds.y+bounds.h,b.y+b.h)])])].sort((a,b)=>a-b);let best={...bounds,w:0,h:0};
  for(let i=0;i<xs.length;i++)for(let j=i+1;j<xs.length;j++)for(let k=0;k<ys.length;k++)for(let l=k+1;l<ys.length;l++){const r={x:xs[i],y:ys[k],w:xs[j]-xs[i],h:ys[l]-ys[k]};if(r.w*r.h>best.w*best.h&&!obs.some(b=>overlap(r,b)))best=r}return best;
@@ -48,7 +60,7 @@ function create({blocks,pretext,vertices=root.SSSDisplayNavigation.V0,type=root.
  function maxScroll(){return Math.max(0,length-region.h,sections.at(-1)?.y||0)}
  function scroll(value){offset=Math.max(0,Math.min(maxScroll(),Number(value)||0));return offset}
  function texture(){
-  const next=[key,offset].join('|');if(next===paintKey)return canvas;paintKey=next;
+  const next=[key,region.x,region.y,offset].join('|');if(next===paintKey)return canvas;paintKey=next;
   const n=Math.max(1,Math.ceil(size*density));if(canvas.width!==n)canvas.width=n;if(canvas.height!==n)canvas.height=n;
   const c=canvas.getContext('2d');c.setTransform(density,0,0,density,0,0);c.fillStyle='#0b1714';c.fillRect(0,0,size,size);c.save();c.beginPath();c.rect(region.x,region.y,region.w,region.h);c.clip();c.font=font;c.textBaseline='top';
   for(const line of lines){const y=region.y+line.y-offset;if(y+lineHeight<region.y||y>region.y+region.h)continue;c.fillStyle=line.heading?'#e1f6c7':'#c6d6c9';type.fillText(c,line.text,region.x,y)}c.restore();version++;return canvas;
@@ -56,9 +68,12 @@ function create({blocks,pretext,vertices=root.SSSDisplayNavigation.V0,type=root.
  function drawGL(args){const {gl,model,view,proj}=args;
   const saved={active:gl.getParameter(gl.ACTIVE_TEXTURE),program:gl.getParameter(gl.CURRENT_PROGRAM),vao:gl.getParameter(gl.VERTEX_ARRAY_BINDING),depth:gl.getParameter(gl.DEPTH_WRITEMASK),color:gl.getParameter(gl.COLOR_WRITEMASK),func:gl.getParameter(gl.DEPTH_FUNC),clear:gl.getParameter(gl.DEPTH_CLEAR_VALUE),flags:[gl.DEPTH_TEST,gl.BLEND,gl.CULL_FACE,gl.SCISSOR_TEST].map(k=>[k,gl.isEnabled(k)])};
   gl.activeTexture(gl.TEXTURE0);const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D),flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
-  try{let g=gpu.get(gl);if(!g){g={p:program(gl),vao:gl.createVertexArray(),texture:gl.createTexture(),version:-1};gpu.set(gl,g);gl.bindTexture(gl.TEXTURE_2D,g.texture);for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)}
+  try{let g=gpu.get(gl);if(!g){
+    const p=program(gl),u={};
+    for(const name of ['uModel','uView','uProj','uV','uExtent','uText'])u[name]=gl.getUniformLocation(p,name);
+    g={p,u,vao:gl.createVertexArray(),texture:gl.createTexture(),version:-1};gpu.set(gl,g);gl.bindTexture(gl.TEXTURE_2D,g.texture);for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)}
    gl.bindTexture(gl.TEXTURE_2D,g.texture);if(g.version!==version){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);g.version=version}
-   gl.useProgram(g.p);gl.bindVertexArray(g.vao);for(const [name,m]of [['uModel',model],['uView',view],['uProj',proj]])gl.uniformMatrix4fv(gl.getUniformLocation(g.p,name),false,m);gl.uniform3fv(gl.getUniformLocation(g.p,'uV'),new Float32Array(vertices.flat()));gl.uniform1f(gl.getUniformLocation(g.p,'uExtent'),extent);gl.uniform1i(gl.getUniformLocation(g.p,'uText'),0);
+   gl.useProgram(g.p);gl.bindVertexArray(g.vao);for(const [name,m]of [['uModel',model],['uView',view],['uProj',proj]])gl.uniformMatrix4fv(g.u[name],false,m);gl.uniform3fv(g.u.uV,new Float32Array(vertices.flat()));gl.uniform1f(g.u.uExtent,extent);gl.uniform1i(g.u.uText,0);
    gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,sequence.length);
   }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.bindTexture(gl.TEXTURE_2D,oldTexture);gl.activeTexture(saved.active);gl.useProgram(saved.program);gl.bindVertexArray(saved.vao);gl.depthMask(saved.depth);gl.colorMask(...saved.color);gl.depthFunc(saved.func);gl.clearDepth(saved.clear);for(const [k,on]of saved.flags)on?gl.enable(k):gl.disable(k)}
  }

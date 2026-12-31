@@ -54,6 +54,8 @@ function fieldProjection(projection={}){
     points.push(p);
     BODY.list.push({p,work:w,row:r,rank:w.rank,src:w.still,world:cell.world,size:cell.size});
   });
+  BODY.positions=new Float32Array(64*4);
+  BODY.list.forEach((b,i)=>BODY.positions.set([...b.world,b.size],i*4));
   if(selected)selected=byId.get(selected.id)||null;
   // the tree is the sheet's own address space: a full depth-three split; only the named slots carry a noun
   const grow=(path,depth)=>{
@@ -229,12 +231,22 @@ function prog(gl,vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_S
 
 /* Source/decode records are shared; every texture/program/VAO belongs to its GL context. */
 function tier(gl,size){
-  let record=GPU.get(gl);if(!record){record={p:prog(gl,VS,FS),vao:gl.createVertexArray(),tiers:new Map()};GPU.set(gl,record)}
+  let record=GPU.get(gl);
+  if(!record){
+    const p=prog(gl,VS,FS),u={};
+    for(const name of ['uProj','uView','uModel','uB','uReady','uHot','uRow','uDim','uClip','uImg'])u[name]=gl.getUniformLocation(p,name);
+    record={p,u,vao:gl.createVertexArray(),tiers:new Map()};GPU.set(gl,record);
+  }
   let L=record.tiers.get(size);if(!L){L={tex:gl.createTexture(),ready:new Float32Array(64),uploaded:new Set(),size};record.tiers.set(size,L);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,size===64?1:10,gl.RGBA8,size,size,BODY.list.length);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,size===64?gl.NEAREST:gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,size===64?gl.NEAREST:gl.LINEAR);}
+  // Each tier belongs to a single projection generation and GL context.
+  if(L.uploaded.size===BODY.list.length)return {record,L};
   let changed=false;
-  BODY.list.forEach((b,i)=>{const item=MEDIA.get(size).get(cacheKey(b.src,size));if(item?.status==='ready'&&!L.uploaded.has(i)){
+  BODY.list.forEach((b,i)=>{
+    if(L.uploaded.has(i))return;
+    const item=MEDIA.get(size).get(cacheKey(b.src,size));
+    if(item?.status==='ready'){
     gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,item.value);L.uploaded.add(i);L.ready[i]=1;changed=true;}});
   if(changed&&size===512){gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}
   return {record,L};
@@ -245,16 +257,16 @@ function drawSheet({gl,proj,view,model,ms,lens=null,rect=null,dpr=1,clearDepth=t
   const flags=[gl.DEPTH_TEST,gl.BLEND,gl.SCISSOR_TEST].map(k=>[k,gl.isEnabled(k)]),blend=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(k=>gl.getParameter(k));
   gl.activeTexture(gl.TEXTURE0);const texture=gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY);
   try{
-    const B=new Float32Array(64*4);BODY.list.forEach((b,i)=>B.set([...b.world,b.size],i*4));
+    const B=BODY.positions;
     const dt=Math.min(.1,Math.max(0,(ms-BODY.last)*.001));if(high){BODY.last=ms;BODY.dim+=((selectedRank?1:0)-BODY.dim)*(1-Math.exp(-dt*4))}
     gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);if(clearDepth){gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT)}gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const size of (high?[64,512]:[64])){
       const {record,L}=tier(gl,size);gl.useProgram(record.p);gl.bindVertexArray(record.vao);
-      gl.uniformMatrix4fv(gl.getUniformLocation(record.p,'uProj'),false,proj);gl.uniformMatrix4fv(gl.getUniformLocation(record.p,'uView'),false,view);gl.uniformMatrix4fv(gl.getUniformLocation(record.p,'uModel'),false,model);
-      gl.uniform4fv(gl.getUniformLocation(record.p,'uB'),B);gl.uniform1fv(gl.getUniformLocation(record.p,'uReady'),L.ready);
-      gl.uniform1i(gl.getUniformLocation(record.p,'uHot'),high&&selected?BODY.list.findIndex(b=>b.work===selected):-1);const rowIndices=high&&selectedRank?BODY.list.flatMap((b,i)=>inSelection(b)?[i]:[]):[];gl.uniform2f(gl.getUniformLocation(record.p,'uRow'),rowIndices.length?Math.min(...rowIndices):-1,rowIndices.length?Math.max(...rowIndices):-1);gl.uniform1f(gl.getUniformLocation(record.p,'uDim'),high?BODY.dim:0);
-      gl.uniform4f(gl.getUniformLocation(record.p,'uClip'),lens?(lens.x-rect.left)*dpr:0,lens?(rect.height-(lens.y-rect.top))*dpr:0,lens?lens.r*dpr:0,lens?1:0);
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.uniform1i(gl.getUniformLocation(record.p,'uImg'),0);
+      gl.uniformMatrix4fv(record.u.uProj,false,proj);gl.uniformMatrix4fv(record.u.uView,false,view);gl.uniformMatrix4fv(record.u.uModel,false,model);
+      gl.uniform4fv(record.u.uB,B);gl.uniform1fv(record.u.uReady,L.ready);
+      gl.uniform1i(record.u.uHot,high&&selected?BODY.list.findIndex(b=>b.work===selected):-1);const rowIndices=high&&selectedRank?BODY.list.flatMap((b,i)=>inSelection(b)?[i]:[]):[];gl.uniform2f(record.u.uRow,rowIndices.length?Math.min(...rowIndices):-1,rowIndices.length?Math.max(...rowIndices):-1);gl.uniform1f(record.u.uDim,high?BODY.dim:0);
+      gl.uniform4f(record.u.uClip,lens?(lens.x-rect.left)*dpr:0,lens?(rect.height-(lens.y-rect.top))*dpr:0,lens?lens.r*dpr:0,lens?1:0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,L.tex);gl.uniform1i(record.u.uImg,0);
       gl.colorMask(false,false,false,false);gl.depthFunc(size===64?gl.LESS:gl.LEQUAL);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,6,BODY.list.length);
       gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,6,BODY.list.length);
     }

@@ -10,7 +10,7 @@ const fragment=name=>`#version 300 es\n// ${name}\nprecision highp float;out vec
 /* The actual renderer is executed; only the browser/GL transport is replaced.
  * Clears obey WebGL write-mask/scissor rules and depth belongs to each target.
  * This catches a masked clear even when the frame has no composite canvases. */
-function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=false,composite=false,layer=false,preview=false,lens=null,order=['a','b','c','d','e'],tree=root,pointSpecs=null,inspectable=false,owner=null,snapshot=null,afterDraw=null,fallbackAlpha=undefined,glassEntries=null,glassReference=false,glassParams=null,lensHome=null,bodyPlaceholder=false,fieldShader=null,fieldPalette=undefined,foreground=null,presentation=null,labelBox=null,navigation=N,zoom=0}={}){
+function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=false,composite=false,layer=false,preview=false,lens=null,order=['a','b','c','d','e'],tree=root,pointSpecs=null,inspectable=false,owner=null,snapshot=null,afterDraw=null,fallbackAlpha=undefined,glassEntries=null,glassReference=false,glassParams=null,lensHome=null,bodyPlaceholder=false,fieldShader=null,fieldPalette=undefined,foreground=null,presentation=null,labelBox=null,navigation=N,observeHidden=false,zoom=0}={}){
   let serial=0,currentProgram=null,currentVAO=null,drawTarget=null,readTarget=null,textureUnit=0,now=0;
   const calls=[],frames=[],queue=[],timers=[],events=[],resources={created:[],deleted:[]},enabled=new Set(),depths=new Map(),values={depth:true,color:[true,true,true,true],clearDepth:1};
   const gl={},constants=['VERTEX_SHADER','FRAGMENT_SHADER','COMPILE_STATUS','LINK_STATUS','ARRAY_BUFFER','FLOAT','DYNAMIC_DRAW','STATIC_DRAW','TRIANGLES','POINTS','COLOR_BUFFER_BIT','DEPTH_BUFFER_BIT','BLEND','DEPTH_TEST','SCISSOR_TEST','SRC_ALPHA','ONE_MINUS_SRC_ALPHA','ONE','FRAMEBUFFER','READ_FRAMEBUFFER','DRAW_FRAMEBUFFER','RENDERBUFFER','COLOR_ATTACHMENT0','DEPTH_ATTACHMENT','RGBA8','DEPTH_COMPONENT24','FRAMEBUFFER_COMPLETE','TEXTURE_2D','TEXTURE0','TEXTURE_BINDING_2D','ACTIVE_TEXTURE','MAX_SAMPLES','TEXTURE_MIN_FILTER','TEXTURE_MAG_FILTER','TEXTURE_WRAP_S','TEXTURE_WRAP_T','LINEAR','CLAMP_TO_EDGE','NEAREST','RGBA','UNSIGNED_BYTE','UNPACK_FLIP_Y_WEBGL','UNPACK_PREMULTIPLY_ALPHA_WEBGL','TEXTURE1','FRAMEBUFFER_BINDING','RENDERBUFFER_BINDING'];
@@ -56,6 +56,13 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   gl.canvas=canvas;
   const hostElement=element(),labelHost=element(),world={orientation:[1,0,0,0],scopeId:'fixture',view:'',restoreHome(){},rotateBy(){},inspect(path){this.view=path},clearInspection(){this.view=''}};
   const context={console,performance:{now:()=>now},devicePixelRatio:1,requestAnimationFrame:fn=>queue.push(fn),addEventListener(){},dispatchEvent(e){events.push(e)},setTimeout(fn){timers.push(fn)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail}},document:{createElement:tag=>element(tag),createElementNS:()=>element()},SSSDisplayNavigation:navigation,SSSWorldView:world,SSSInterlocutorModules:new Map()};
+  if(observeHidden)context.MutationObserver=class{
+    constructor(callback){this.callback=callback}
+    observe(el,options){
+      assert.equal(options.attributeFilter.join(','),'hidden');
+      el.visibilityChange=this.callback;
+    }
+  };
   if(fieldShader?.linkedOverview){
     context.PhilosophyFocus={};
     const create=context.document.createElement;
@@ -87,7 +94,7 @@ function fixture({width=1280,height=800,webgl=true,glass=true,host=false,points=
   if(owner){context.SSSInterlocutorModules=vm.runInContext('new Map()',context);context.SSSInterlocutorModules.set('fixture',owner)}
   const api=context.SSSInterlocutorFields.create({id:'fixture',element:hostElement,canvas,labelHost,projection,palette:fieldPalette,shader,inspectable,localScope:'fixture',presentation,bodies:()=>order.map(k=>bodies[k]),environment:host?()=>({hostId:'host',path:'w',place:{center:[0,0,0],k:.125},shader:{id:'host:shader',fragment:fragment('host')},palette:[.1,.2,.3]}):null});
   function frame(ms){now=ms;const start=calls.length;assert(queue.length);queue.shift()(ms);frames.push(calls.slice(start));return frames.at(-1)}
-  return {gl,canvas,api,world,shader,events,calls,frames,resources,frame,order,bodies,labels:labelHost,host:hostElement,resize(w,h){width=w;height=h},flushTimers(){while(timers.length)timers.shift()()},clickBody(index,accept=true){labelHost.children.filter(n=>n.className==='field-label field-body-label')[index].click({preventDefault(){},stopPropagation(){},clientX:0,clientY:0});if(accept)api.approachBody(events.at(-1).detail.id)}};
+  return {pendingFrames:()=>queue.length,gl,canvas,api,world,shader,events,calls,frames,resources,frame,order,bodies,labels:labelHost,host:hostElement,resize(w,h){width=w;height=h},flushTimers(){while(timers.length)timers.shift()()},clickBody(index,accept=true){labelHost.children.filter(n=>n.className==='field-label field-body-label')[index].click({preventDefault(){},stopPropagation(){},clientX:0,clientY:0});if(accept)api.approachBody(events.at(-1).detail.id)}};
 }
 
 /* The moving trace and the click share the actual hit target. Two genuinely
@@ -751,3 +758,16 @@ console.log('PASS — artwork contacts preserve support geometry without exposin
   assert(flight.find(c=>c.type==='wet').rows.every(x=>x===65535));
   assert(flight.some(c=>c.type==='preview'));
 }
+
+for(const webgl of [true,false]){
+  const f=fixture({observeHidden:true,webgl});f.frame(0);
+  f.host.hidden=true;f.host.visibilityChange();f.frame(16);
+  assert.equal(f.pendingFrames(),0,'hidden field kept a callback after retiring');
+  f.host.hidden=false;f.host.visibilityChange();f.host.visibilityChange();
+  assert.equal(f.pendingFrames(),1,'wake scheduled duplicate callbacks');
+  f.frame(32);assert.equal(f.pendingFrames(),1);
+  f.host.hidden=true;f.host.hidden=false;f.host.visibilityChange();
+  assert.equal(f.pendingFrames(),1,'synchronous rollback split the frame loop');
+  f.frame(48);assert.equal(f.pendingFrames(),1);
+}
+console.log('PASS — hidden fields sleep after cleanup and wake once in both backends');

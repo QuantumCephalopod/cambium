@@ -31,20 +31,22 @@ function surfaceRect(host){
 /* UI declarations address the full site surface. Global occupied tissue
  * informs internal reading; it never shifts the site's canonical field. */
 function safeCarrier(host){
-  const hr=surfaceRect(host);
+  return carrierFor(surfaceRect(host));
+}
+function carrierFor(hr){
   return {x:0,y:0,w:hr.width,h:hr.height};
 }
 function makeSiteUI(id,host,raw){
   const state=UI.normalizeState(raw),bindings=new Map(),bounded=true;
   if(state.meta.extent==='intrinsic')throw new Error('Display UI fields require address-derived extents');
   const carrier=()=>safeCarrier(host);
-  function field(name,carrier=safeCarrier(host)){
+  function field(name){
     const mode=UI.orientation(innerWidth,innerHeight),info=UI.carrierField(state,name,mode);
     return Object.freeze({id:name,label:info.label,cells:Object.freeze([...info.cells]),bounds:Object.freeze(UI.orientBounds(info.bounds,mode)),z:info.z,variant:info.variant||'default',orientation:mode});
   }
-  function apply(el,name){
+  function apply(el,name,hr=surfaceRect(host)){
     if(!el)throw new TypeError('UI field element required');
-    const c=carrier(),info=field(name,c),b=info.bounds;
+    const c=carrierFor(hr),info=field(name),b=info.bounds;
     // Stacking is deterministic within the site's isolated Display layer.
     const tie=Object.keys(state.fields).sort().indexOf(name);
     el.style.setProperty?.('--ui-field-x',(c.x+b.x*c.w)+'px');
@@ -60,22 +62,31 @@ function makeSiteUI(id,host,raw){
       el.dataset.uiField=name;el.dataset.uiVariant=info.variant;el.dataset.uiBounded='true';
       // Only a field actually meeting the viewport edge shares its global
       // occupied tissue. This remains geometric, independent of site names.
-      const hostEdge=surfaceRect(host).right;
+      const hostEdge=hr.right;
       el.dataset.uiGlobalRight=String(info.orientation==='portrait'&&Math.abs(hostEdge-(1-b.x-b.w)*c.w-innerWidth)<.5);
     }
     return el;
   }
   function bind(el,name){bindings.set(el,name);return apply(el,name)}
   function refresh(){
+    // All absolute bindings in this pass inhabit the same measured host.
+    let hr;
     for(const [el,name] of [...bindings]){
       if(el.isConnected===false){bindings.delete(el);continue}
-      apply(el,name);
+      apply(el,name,hr??=surfaceRect(host));
     }
   }
-  function rect(name,global=false){const c=carrier(),b=field(name,c).bounds,hostRect=surfaceRect(host),x=c.x+b.x*c.w+(global?hostRect.left:0),y=c.y+b.y*c.h+(global?hostRect.top:0),width=b.w*c.w,height=b.h*c.h;return {x,y,left:x,top:y,right:x+width,bottom:y+height,width,height}}
+  function rect(name,global=false){const hostRect=surfaceRect(host),c=carrierFor(hostRect),b=field(name).bounds,x=c.x+b.x*c.w+(global?hostRect.left:0),y=c.y+b.y*c.h+(global?hostRect.top:0),width=b.w*c.w,height=b.h*c.h;return {x,y,left:x,top:y,right:x+width,bottom:y+height,width,height}}
   return Object.freeze({id,state,field,rect,bind,refresh,bounded,get carrier(){return Object.freeze({...carrier()})}});
 }
-const registry=H.createRegistry(),specs=new Map(),surfaces=new Map(),uiById=new Map();
+// Direct registry edits and runtime remounts invalidate the same inventory.
+let inventory=null;
+const relations=H.createRegistry();
+const registry=Object.freeze({...relations,
+  mount(id,placement){inventory=null;return relations.mount(id,placement)},
+  unmount(id){inventory=null;return relations.unmount(id)}
+});
+const specs=new Map(),surfaces=new Map(),uiById=new Map();
 for(const s of SPEC.interlocutors||[]){
   const site=H.defineInterlocutor({id:s.id,localScope:s.local_scope,shader:s.shader,manifestation:s.manifestation,state:{activity:null}});
   registry.register(site);specs.set(site.id,s);
@@ -127,21 +138,16 @@ function hostEnvironment(id){
 /* Organisms float as bodies inside the overview interlocutor that contains all of
  * site-space, each at its mount cell. Nested hosting beyond one membrane is not yet
  * realized. */
+const noBodies=Object.freeze([]);
 function floatingBodies(id){
-  if(!ROOT_IDS.includes(id))return [];
-  const out=[];
-  for(const other of specs.keys()){
-    if(ROOT_IDS.includes(other))continue;const m=registry.getMount(other);if(!m||m.scope!==GLOBAL_SCOPE||!m.rawAddress)continue;
-    const s2=surfaces.get(other),shader=s2?.module?.shader,root=s2?.previewFieldProjection?.root;
-    if((shader?.body?.fragment||shader?.fragment)&&root)out.push({id:other,path:m.rawAddress,shader,root,projection:s2.previewFieldProjection,palette:specs.get(other)?.shader?.palette,title:siteTitle(other)});
-  }
-  return out;
+  return ROOT_IDS.includes(id)?siteInventory().bodies:noBodies;
 }
 function activateField(id){
   if(fieldById.has(id))return fieldById.get(id);
   const surface=surfaces.get(id),spec=specs.get(id);
   if(!surface?.projection)throw new Error('site detail not acquired: '+id);
   if(surface.fieldProjection===surface.previewFieldProjection && FEED_URLS[id]){
+    inventory=null;
     surface.fieldProjection=surface.module.fieldProjection?surface.module.fieldProjection(surface.projection):surface.projection;
   }
   const field=Fields.create({id,element:surface.host,canvas:surface.canvas,labelHost:surface.labelHost,projection:surface.fieldProjection,palette:spec.shader?.palette,inspectable:Boolean(spec.manifestation?.background_inspect),draggable:spec.manifestation?.background_drag!==false,localScope:spec.local_scope,environment:()=>hostEnvironment(id),bodies:()=>floatingBodies(id),presentation:()=>surface.ui.bounded&&surface.ui.state.fields.viewport?surface.ui.rect('viewport'):null});
@@ -248,8 +254,11 @@ function handoffStatus(){
   stateEl.dataset.handoffPhase=phase;
   stateEl.textContent=(phase==='opening'?(de?'ÖFFNEN':'OPENING'):(de?'LADEN':'LOADING'))+' · '+ids.map(siteTitle).join(' + ')+' · '+(de?'ESC: ZURÜCK':'ESC: RETURN');
 }
-function globalTargets(){
-  const loci=new Map();
+// The compass sees every mount. The overview field receives only drawable
+// previews, in registry order. Neither list owns projected positions or drift.
+function siteInventory(){
+  if(inventory&&inventory.language===W.language)return inventory;
+  const loci=new Map(),bodies=[];
   for(const id of specs.keys()){
     const m=registry.getMount(id);if(!m||m.scope!==GLOBAL_SCOPE)continue;
     let t=loci.get(m.locus);
@@ -257,11 +266,34 @@ function globalTargets(){
     if(m.rawAddress.length<t.path.length||(m.rawAddress.length===t.path.length&&m.rawAddress<t.path))t.path=m.rawAddress;
     if(!t.interlocutorIds.includes(id))t.interlocutorIds.push(id);
     t.titles[id]=siteTitle(id);
-    if(m.rawAddress)t.bodies.push({id,path:m.rawAddress});
+    if(!m.rawAddress)continue;
+    t.bodies.push(Object.freeze({id,path:m.rawAddress}));
+    if(ROOT_IDS.includes(id))continue;
+    const surface=surfaces.get(id),shader=surface?.module?.shader,projection=surface?.previewFieldProjection,root=projection?.root;
+    if((shader?.body?.fragment||shader?.fragment)&&root)bodies.push(Object.freeze({id,path:m.rawAddress,shader,root,projection,palette:specs.get(id)?.shader?.palette,title:t.titles[id]}));
   }
-  return [...loci.values()].sort((a,b)=>a.path.length-b.path.length||a.path.localeCompare(b.path));
+  const targets=[...loci.values()].sort((a,b)=>a.path.length-b.path.length||a.path.localeCompare(b.path));
+  for(const t of targets){
+    Object.freeze(t.interlocutorIds);Object.freeze(t.titles);Object.freeze(t.bodies);Object.freeze(t);
+  }
+  inventory={language:W.language,bodies:Object.freeze(bodies),targets:Object.freeze(targets)};
+  return inventory;
 }
-function syncGlobalNavigator(){const r=resolveGlobal(activeAddress);W.setGlobalTargets(globalTargets());W.setActiveGlobalAddress(activeAddress,r.locus)}
+function globalTargets(){return siteInventory().targets}
+// Preserve synchronous view events for other observers. These changes already
+// have an explicit final render, so this runtime ignores intermediate views.
+let syncingView=false;
+function syncView(change){
+  const previous=syncingView;
+  syncingView=true;
+  try{change()}finally{syncingView=previous}
+}
+function syncGlobalNavigator(){
+  syncView(()=>{
+    const r=resolveGlobal(activeAddress);
+    W.setGlobalTargets(globalTargets());W.setActiveGlobalAddress(activeAddress,r.locus);
+  });
+}
 function inspectCapable(ids=activeIds){return ids.some(id=>Boolean(specs.get(id)?.manifestation?.background_inspect))}
 function resetSurface(id){const s=surfaces.get(id);if(!s)return;if(typeof s.module.unmount==='function')s.module.unmount({host:s.host,content:s.content,projection:s.projection});else{s.host.hidden=true;s.content.replaceChildren()}}
 let renderedIds=new Set();
@@ -284,7 +316,7 @@ function render(path=W.view,{retainPrior=false,requireReady=false}={}){
     const prior=[...surfaces].filter(([id,s])=>!activeIds.includes(id)&&!s.host.hidden).map(([,s])=>s.host);
     for(const host of prior)host.hidden=true;
     try{
-      composition();syncMembraneGrid();Safe.refresh();for(const ui of uiById.values())ui.refresh();
+      composition();syncMembraneGrid();Safe.refresh();
       for(const id of activeIds){const field=fieldById.get(id);if(!field||!field.prepareFrame())throw renderFailure(id,new Error('prepared frame unavailable'))}
     }catch(error){for(const host of prior)host.hidden=false;throw error}
   }
@@ -292,7 +324,7 @@ function render(path=W.view,{retainPrior=false,requireReady=false}={}){
   for(const id of activeIds)if(!renderedIds.has(id))fieldById.get(id)?.arriveFrom(null);
   renderedIds=new Set(activeIds);
   syncResidents();
-  composition();syncMembraneGrid();Safe.refresh();for(const ui of uiById.values())ui.refresh();
+  composition();syncMembraneGrid();Safe.refresh();
   handoffStatus();
   document.documentElement.dataset.scope=GLOBAL_SCOPE;
 }
@@ -356,7 +388,7 @@ function syncResidents(){
   nav.hidden=!nav.childElementCount;
 }
 function writeHistory(mode){if(mode&&!restoring)history[mode==='replace'?'replaceState':'pushState'](snap(),'',hashFor(activeAddress))}
-function setLocalView(path='',source='restore'){if(path)W.inspect(path,source);else W.clearInspection(source);render(W.view)}
+function setLocalView(path='',source='restore'){syncView(()=>{if(path)W.inspect(path,source);else W.clearInspection(source)});render(W.view)}
 /* Detail data is only one readiness boundary. Paint the candidate under the
  * membrane before retiring the prior body, and roll back a refused renderer. */
 function installEncounter(ids,address,nextStack,localView='',source='encounter-change'){
@@ -374,7 +406,7 @@ function installEncounter(ids,address,nextStack,localView='',source='encounter-c
     }
     activeIds=prior.activeIds;activeAddress=prior.activeAddress;stack=prior.stack;renderedIds=priorRendered;syncGlobalNavigator();
     if(inspectCapable(activeIds)&&prior.localView)W.inspect(prior.localView,'refused-encounter');else W.clearInspection('refused-encounter');
-    composition();syncMembraneGrid();Safe.refresh();for(const ui of uiById.values())ui.refresh();stateEl.textContent=priorText;
+    composition();syncMembraneGrid();Safe.refresh();stateEl.textContent=priorText;
     throw error;
   }finally{installingEncounter=false}
 }
@@ -468,7 +500,7 @@ function isAscentPoint(x,y){
   const r=ascent.getBoundingClientRect();
   return x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom;
 }
-addEventListener('sss:view',e=>{if(installingEncounter||e.detail.scopeId!==GLOBAL_SCOPE)return;render(e.detail.path||'')});
+addEventListener('sss:view',e=>{if(installingEncounter||syncingView||e.detail.scopeId!==GLOBAL_SCOPE)return;render(e.detail.path||'')});
 addEventListener('sss:global-navigate',e=>{if(e.detail?.scopeId!==GLOBAL_SCOPE)return;navigateGlobal(e.detail.path??'',true,e.detail.origin||null,[],null,e.detail.residentId)});
 /* Ascent past a site's own root continues through the membrane: the same
  * gesture returns to the container the witness came through. */
@@ -484,11 +516,16 @@ addEventListener('sss:membrane-ascend',e=>{
   const origin={x:innerWidth/2,y:innerHeight/2};
   try{const result=fold.swap(back,{origin,from:activeAddress,to:'',onClosing:duration=>globalThis.SSSDisplayLens?.departFrom?.(origin,duration)});if(result&&typeof result.catch==='function')result.catch(feedWound)}catch(error){feedWound(error)}
 });
-addEventListener('sss:language',()=>{ascentLanguage();syncGlobalNavigator();render(W.view)});addEventListener('sss:safe-area',()=>{syncMembraneGrid();for(const ui of uiById.values())ui.refresh()});addEventListener('sss:navigator-measure',()=>{const mini=document.getElementById('mini'),before=mini?.style.top+':'+mini?.style.height;syncMembraneGrid();if(before!==mini?.style.top+':'+mini?.style.height){Safe.refresh();for(const ui of uiById.values())ui.refresh()}});addEventListener('resize',()=>{Safe.refresh();composition();syncMembraneGrid();for(const ui of uiById.values())ui.refresh()});
+addEventListener('sss:language',()=>{ascentLanguage();syncGlobalNavigator();render(W.view)});
+// Safe.refresh synchronously dispatches this event after measuring. Bind
+// once to that result, including separate preparation and rollback passes.
+addEventListener('sss:safe-area',()=>{syncMembraneGrid();for(const ui of uiById.values())ui.refresh()});
+addEventListener('sss:navigator-measure',()=>{const mini=document.getElementById('mini'),before=mini?.style.top+':'+mini?.style.height;syncMembraneGrid();if(before!==mini?.style.top+':'+mini?.style.height)Safe.refresh()});
+addEventListener('resize',()=>{composition();Safe.refresh()});
 ascent?.addEventListener('click',e=>{e.preventDefault();ascendFromControl()});ascentLanguage();
 home.addEventListener('click',e=>{e.preventDefault();if(cancelPendingEncounter())return;if(activeAddress||!sameIds(activeIds,ROOT_IDS))navigateGlobal('',true,{x:innerWidth/2,y:innerHeight/2});else{nextHandoff();setLocalView('','home')}});
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'){e.preventDefault();if(cancelPendingEncounter())return;if(escapeLocal())return;if(stack.length)leave();else home.click()}});
-activity.subscribe(e=>{const site=registry.getInterlocutor(e.interlocutorId);if(site)site.state.activity=e;fieldById.get(e.interlocutorId)?.pulse();if(activeIds.includes(e.interlocutorId))render(W.view)});
+activity.subscribe(e=>{if(e.projectionChanged||e.semanticChanged)inventory=null;const site=registry.getInterlocutor(e.interlocutorId);if(site)site.state.activity=e;fieldById.get(e.interlocutorId)?.pulse();if(activeIds.includes(e.interlocutorId))render(W.view)});
 function receiveActivity(event){return activity.receive(event)}
 addEventListener('sss:activity',e=>{if(e.detail)receiveActivity(e.detail)});
 /* A stored visit carries body identities as well as their former address.
@@ -527,7 +564,7 @@ addEventListener('popstate',e=>{
 /* Fallback for a substrate that changes the fragment without popstate; history traversal has already restored by the time it fires. */
 addEventListener('hashchange',()=>{if(location.hash!==hashFor(activeAddress)&&!fold.busy)followHash()});
 const arrival=hashTarget(globalThis.location?.hash);
-Safe.start();W.setScope({id:GLOBAL_SCOPE,projection:GLOBAL_PROJECTION});syncGlobalNavigator();history.replaceState(snap(),'',hashFor(''));render('');
+Safe.start();syncView(()=>W.setScope({id:GLOBAL_SCOPE,projection:GLOBAL_PROJECTION}));syncGlobalNavigator();history.replaceState(snap(),'',hashFor(''));render('');
 /* Arriving at #scope:address enters that encounter directly; overview stays beneath it, so ascent and Escape return there. */
 if(arrival?.path)followHash(arrival)
 function remount(id,scope,address){const relation=registry.mount(id,{scope,address});if(activeIds.length===1&&activeIds[0]===id&&scope===GLOBAL_SCOPE)activeAddress=relation.rawAddress;syncGlobalNavigator();render(W.view);return relation}
