@@ -11,7 +11,7 @@ const snapshot=()=>{const rect=n=>{const r=n.getBoundingClientRect();return {x:r
  try{for(const [width,height,rem,language]of carriers){
   errors.length=0;await page.setViewportSize({width,height});await page.goto('http://compass.test/?lang='+language);await page.waitForFunction(()=>globalThis.SSSDisplayRuntime);await page.evaluate(async rem=>{document.documentElement.style.fontSize=rem+'px';await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},rem);await page.waitForTimeout(150);
   const parent=await page.evaluate(snapshot),address=await page.evaluate(id=>SSSDisplayRuntime.globalTargets.flatMap(t=>t.bodies).find(b=>b.id===id).path,manifest.id);
-  await page.evaluate(address=>SSSDisplayRuntime.navigateGlobal(address),address);await page.waitForFunction(id=>SSSDisplayRuntime.state.activeIds.includes(id)&&!SSSDisplayRuntime.pendingEncounter,manifest.id,{timeout:20000});
+  await page.evaluate(([address,id])=>SSSDisplayRuntime.navigateGlobal(address,true,null,[],null,id),[address,manifest.id]);await page.waitForFunction(id=>SSSDisplayRuntime.state.activeIds.includes(id)&&!SSSDisplayRuntime.pendingEncounter,manifest.id,{timeout:20000});
   await page.waitForFunction(name=>{const r=document.querySelector('.'+name+'-scroll')?.getBoundingClientRect();return r&&Math.abs(r.width-(Math.min(innerWidth,innerHeight/2)-2*SSSDisplayType.rankPx(0)))<2},name,{timeout:15000});
   const current=await page.evaluate(snapshot),file=name+'-'+language+'-'+width+'-rem'+rem+'-'+(webgl?'webgl':'canvas')+'.png';await page.screenshot({path:path.join(out,file)});
   fs.writeFileSync(path.join(out,name+'-latest.json'),JSON.stringify({parent,current},null,2));
