@@ -1,7 +1,7 @@
 ---
 name: display
 description: "Visitor-facing Display organism: an oriented membrane whose Population vertex physically addresses autonomous site-holons; repository anatomy is the global mount truth."
-version: "3.76"
+version: "3.77"
 role: base
 kind: organism-local-receptor
 ---
@@ -93,7 +93,9 @@ Current bodies (the tree is the authority; this list only orients re-entry):
 - `w/display/z/zw/papers/` -> global `w` -> `organism:papers`;
 - `w/display/z/zw/tet/` -> global `w` -> `organism:tet`;
 - `w/display/z/zz/datenschutz/` -> global `z` -> `organism:datenschutz`;
-- `w/display/z/zxz/impressum/` -> global `xz` -> `organism:impressum`. `xz` is a quotient midpoint with no semantic noun of its own; the address is given bare rather than inventing one.
+- `w/display/z/zx/f33lings/` -> global `x` -> `organism:f33lings`;
+- `w/display/z/zx/zimmer/` -> global `x` -> `organism:zimmer`;
+- `w/display/z/zz/impressum/` -> global `z` -> `organism:impressum`.
 
 Philosophy retains its own independently rooted recursive organism anatomy inside its body. Papers remains independently rooted at `papers:ε` even while globally mounted at site-space `w`. Crawlerbait remains locally rooted at `crawlerbait:ε`; its machine-facing HTTP bait routes are local public apertures, not additional global site-space addresses.
 
@@ -489,3 +491,7 @@ Layout return2026-10-29: The canonical camera role is now viewport, consumed by 
 Glass owns the shared HUD observation for an actual animation-frame phase. Lens and field optics derive their respective geometry from that observation. A relevant intervening DOM, grid, scroll, font or viewport change earns a new phase even at the same frame timestamp; where changes cannot be observed, acquire fresh geometry. Display's fixed optical instruments remain outside this reuse boundary only while they contain no measured surface. Identical diagnostic state need not be written again, but canvas attributes are not presumed irrelevant to CSS geometry.
 
 An actually hidden retained field releases its own full-size scene, preview and foreground attachments; semantic identity, source state and camera are not those attachments. The covered handoff prepares a complete candidate frame before retiring the previous encounter, and refusal preserves that encounter and history. Attachments remain context-local and are recreated at the current drawing-buffer size. A lost WebGL context refuses prepared return. On actual restoration the browser can preserve the context object's identity even after invalidating its GPU objects. Display and its mounted owners each forget the affected context resources. The active field shows its next successful complete frame with the existing camera, source and visit state. A cached field rebuilds at the next covered return. An unsuccessful repaint stays hidden and may be retried through the same field. Software raster/browser witnesses do not establish user-device memory, FPS or the cause of lag.
+
+## 2026-12-31 · Linked overview
+
+The linked overview lends its own bodies to the compass. Clear every thumbnail before drawing the current frame. The camera and expanding drop share a destination. Cover the farthest viewport corner before the fold replaces the owner. Preserve reduced motion and unrelated owners.

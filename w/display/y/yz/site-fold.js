@@ -21,7 +21,7 @@
   function createFold(layer, options={}){
     if(!layer || !layer.dataset) throw new TypeError('fold layer element required');
     const reduced=options.reduced ?? (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const duration=reduced?40:1650;
+    let duration=reduced?40:1650;
     let particles=null;
     const material=globalThis.SSSSiteFoldParticles||(typeof module==='object'&&module.exports?require('./site-fold-particles.js'):null);
     let busy=false;
@@ -44,12 +44,17 @@
       if(busy) return false;
       busy=true;
       try{
-        prepare(context);
+        duration=reduced?40:1650;prepare(context);
         layer.dataset.fold='open';
         layer.hidden=false;
         await nextFrame();
         layer.dataset.fold='closing';
         context.onClosing?.(duration);
+        if(context.riding){
+          duration=380
+          await globalThis.SSSDisplayLens.expand()
+          await nextFrame()
+        }
         if(context.readiness){
           const state={progress:0,done:false,error:null,cancelled:false};
           layer.dataset.waiting='true';
@@ -64,7 +69,7 @@
             if(state.error)throw state.error;
             accepted=!state.cancelled;if(accepted)particles?.paint(1);
           }
-          if(!accepted){layer.dataset.fold='opening';if(particles&&!reduced)await particles.animate(0,duration);return false}
+          if(!accepted){if(context.riding)globalThis.SSSDisplayLens.finishLens(false);layer.dataset.fold='opening';if(particles&&!reduced)await particles.animate(0,duration);return false}
         }else if(particles&&!reduced)await particles.animate(1,duration);else{particles?.paint(1);await wait(duration);}
         layer.dataset.fold='closed';
         if(typeof mutator==='function') await mutator();
@@ -73,7 +78,7 @@
         if(particles&&!reduced)await particles.animate(0,duration);else{particles?.paint(0);await wait(duration);}
         return true;
       }catch(error){
-        layer.dataset.fold='opening';
+        if(context.riding)globalThis.SSSDisplayLens.finishLens(false);layer.dataset.fold='opening';
         if(particles&&!reduced)await particles.animate(0,duration);
         throw error;
       }finally{

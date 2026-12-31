@@ -1,0 +1,5 @@
+# Philosophy · explicit encounter · 2026-12-31
+
+Philipp, Self-Similar-Systems conversation, accepted local Philosophy-Compass-Clear.html. “jaaaa sehr geil :D <333 dann würd ich sagen ab damit ins repo =) willst du das als nutrient kochen, schnabulieren und mir dann wie immer den vorausgefüllten PR-link schicken? <333”
+
+Display receives the cross-owner request. Philosophy owns four recursive tetrahedral constructions replacing visible prose with 1024 primitives total, no slider, labels below, parallel overview and single focus. Keep Inquiry w, Continuity x, Care y, Becoming z including shape change. Align rotation, hover and click across art, compass and field. F33lings shares x, Legal notice shares z with Privacy policy. No other mount changes. Show a single stable site caption, enlarge the actual body under the drop, expand the drop beyond the viewport before crossing, use real compass bodies and clear stale pixels. Retain the owner's promotion boundary. Scope is the accepted interaction, not the standalone wrapper or its embedded site data.

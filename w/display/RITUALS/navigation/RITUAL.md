@@ -3,7 +3,7 @@ name: navigation
 description: "Display-local navigation physiology: Population anatomy determines global site targets while Philosophy locally inspects the same recursive field."
 organism: display
 geometry: tetrahedral
-version: "3.35"
+version: "3.36"
 ---
 
 # NAVIGATION RITUAL — display local
@@ -70,7 +70,10 @@ Current physical/semantic relation:
 - `w/display/z/zx/schattenseiten/` -> site-space `x` -> **SCHATTENSEITEN**;
 - `w/display/z/zw/papers/` -> site-space `w` -> **PAPERS**;
 - `w/display/z/zz/datenschutz/` -> site-space `z` -> **DATENSCHUTZ**;
-- `w/display/z/zxz/impressum/` -> site-space `xz` (quotient midpoint, no noun) -> **IMPRESSUM**.
+- `w/display/z/zx/f33lings/` -> site-space `x` -> **F33LINGS**;
+- `w/display/z/zx/zimmer/` -> site-space `x` -> **ZIMMER**;
+- `w/display/z/zw/tet/` -> site-space `w` -> **TET**;
+- `w/display/z/zz/impressum/` -> site-space `z` -> **IMPRESSUM**.
 
 The navigator labels targets by stable site identity/title, not by generic Philosophy vertex names.
 
@@ -244,3 +247,7 @@ Usability return2026-10-28: the navigator map preserves its square projection. M
 Layout return2026-10-29: The compass consumes the current declared compass field without substituting its former rectangle. Its square map, actual chrome budget, persistent help and fixed extent remain invariant while the declaration grows.
 
 The square map fills the pocket inside its padding. The disclosed guide uses the same space temporarily. The two rotation controls lie on the left and lower edges of that same square in either orientation, with independent contact strips and a clear map centre. Help and trigger use their nested addresses in the return field beside the smaller Back well, leaving its former central surface available. Legal keeps its own address in the owner's compass frame. They retain contact when the pocket closes. Measurements of text and container dimensions resolve one map square without reserving separate rows or columns for the rails.
+
+## 2026-12-31 · Linked overview
+
+Overview hover shares a transient first-rank address across compass, field and visual constructions. Click inspects the lit rank, dragging rotates. Keep individual body links and resident-qualified hashes for room mates. Preserve the general recursive navigation algebra.

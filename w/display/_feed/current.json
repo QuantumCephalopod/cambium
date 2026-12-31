@@ -25,19 +25,21 @@
   },
   "home": {
     "changed_scope": [
-      "INDEX.yaml",
-      "_cambium.yaml",
-      "w/_cambium.yaml",
-      "y/",
-      "z/",
-      "w/wy/",
-      "w/wz/",
-      "RITUALS/"
+      "w/wz/locus-shader.js",
+      "y/yy/display-lens.js",
+      "y/yx/world-view.js",
+      "x/display-runtime-v2.js",
+      "y/yz/site-fold.js",
+      "RITUALS/display/RITUAL.md",
+      "RITUALS/navigation/RITUAL.md",
+      "RITUALS/site-holon/RITUAL.md",
+      "z/zxw/f33lings -> z/zx/f33lings",
+      "z/zxz/impressum -> z/zz/impressum"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Orientation is y (Frame yw, Bearing yx, Focus yy, Passage yz); Population is z; Layout is wy; Field is wz. Site addresses and public routes unchanged."
+    "outcome": "Linked overview, contextual captions, motion and addressed focus share the display. Clear each real compass tile before drawing. Grow the lens before fold. Resident trees retained without rewriting their contents."
   },
-  "observed_at_utc": "2026-12-30T20:10:45.180557Z",
+  "observed_at_utc": "2026-12-31T00:04:41.075160Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -77,29 +79,29 @@
       "noun": "Population"
     }
   },
-  "reflected_home_event": "display-cccc-placement-20261230",
+  "reflected_home_event": "display-philosophy-wxyz-20261231",
   "rituals": [
     {
       "path": "RITUALS/display/RITUAL.md",
-      "sha256": "071a91d39da6a773f7e6acc811b7b1fc8b14d6e22df29ba6fee46a46cf4e0043"
+      "sha256": "44f88824b684b0512f6209f724798320b61e078997749a04ac599405c0054538"
     },
     {
       "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "97cd35e897604825d58ef3a0a903417943c595c795072c27b3c740db60312371"
+      "sha256": "77c1a83ae345552c64ef416e4da413393f4f07e7727172e605df77fab2780ba6"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
-      "sha256": "412bd6d78b1f1658c3ff9c2cac5cd364bba9ee5024a74bdcd001b25970edb115"
+      "sha256": "3da8630e23b55bc3092c30578033dae7b592a97ab1a059af79db98b992192aca"
     }
   ],
   "shell": {
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 176
+    "waste_direct_count": 177
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "f14c0d971cfa4aa94356762d861f49b116ddfb64"
+    "source_revision": "e7ca3432a2f319bbd15ebe18a7bb921c857edf3f"
   }
 }

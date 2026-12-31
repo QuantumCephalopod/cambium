@@ -346,6 +346,7 @@
     cursor={active:true,x:p.x,y:p.y};paintPhase();
   }
   function onDown(e){
+    if(ride)return;
     if(replaying||e.button!==0||!state||state.held)return;
     const hit=underDrop(e.clientX,e.clientY);if(!hit)return;
     pending={id:e.pointerId,x:e.clientX,y:e.clientY,t0:last,target:e.target,src:e,pore:hit.pore};
@@ -404,11 +405,57 @@
         paintPhase();el.dataset.layer=state.layer}
     }updatePores(hs);root.requestAnimationFrame(loop);
   }
+  let ride=null
+  function enterLens(id,duration){
+    const first=offers.get(id)?.point?.()
+    if(!first?.r||!state||state.held||duration<100||!visible)return false
+    const here=state.lock?.id===id
+    const initial=geometry(state,homeNow)
+    if(!here){
+      lockTo(state,{id,kind:'body'})
+      Object.assign(initial,{x:first.x,y:first.y,hx:first.r,hy:first.r,lock:state.lock,docked:false,attached:false})
+    }
+    ride={id,first,u:0,duration,initial}
+    document.documentElement.dataset.lensFlight='on'
+    return true
+  }
+  function expand(){
+    const trip=ride
+    return new Promise(resolve=>{
+      let start
+      function frame(now){
+        if(!trip||ride!==trip)return resolve()
+        start??=now
+        const t=Math.min(1,(now-start)/trip.duration)
+        trip.u=t*t*(3-2*t)
+        if(t===1)return requestAnimationFrame(()=>resolve())
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    })
+  }
+  function finishLens(ok){
+    if(!ride)return
+    ride=null
+    delete document.documentElement.dataset.lensFlight
+    if(ok){
+      const hs=surfaces(performance.now())
+      state=create(hs.find(h=>h.id==='mini-pocket')||hs[0],{w:root.innerWidth,h:root.innerHeight})
+      pending=null;cursor.active=false;paintPhase()
+    }
+  }
   function snapshot(frame){
     if(!state||!visible)return null;
     if(Number.isFinite(frame)){
       const hs=surfaces(frame);if(!hs.length)return null;
       homeNow=state.attached?hs.find(h=>h.id===state.homeId&&compatible(state,h))||null:null;
+    }
+    if(ride){
+      const {initial:g,first,u,id}=ride,p=offers.get(id)?.point?.()||first
+      const x=p.x+(g.x-first.x)*(1-u),y=p.y+(g.y-first.y)*(1-u)
+      const reach=Math.hypot(Math.max(x,root.innerWidth-x),Math.max(y,root.innerHeight-y))+48
+      const radius=Math.min(g.hx,g.hy)*(1-u)+reach*u
+      return {lens:{...g,x,y,ax:x,ay:y,hx:radius,hy:radius,boundX:radius,boundY:radius,corner:radius,round:1,flight:true,protect:1,mag:0,lock:{id,kind:'body'}},home:null}
     }
     return {lens:geometry(state,homeNow),home:homeNow};
   }
@@ -441,5 +488,5 @@
     });
     root.requestAnimationFrame(loop);
   }
-  return Object.freeze({K,create,step,geometry,grab,move,release,contains,snapshot,start,scaleOf,dockPoint,edgePoint,compatible,pullFrom,candidateAt,lockTo,unlock,depart,departFrom,offer,withdraw,foreground,resolveTargets,beginPlayback,playbackActive,contactPlayback,endPlayback});
+  return Object.freeze({K,create,step,geometry,grab,move,release,contains,snapshot,enterLens,expand,finishLens,start,scaleOf,dockPoint,edgePoint,compatible,pullFrom,candidateAt,lockTo,unlock,depart,departFrom,offer,withdraw,foreground,resolveTargets,beginPlayback,playbackActive,contactPlayback,endPlayback});
 });

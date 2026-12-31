@@ -1,7 +1,7 @@
 ---
 name: philosophy
 description: "Local ritual receptor for the first public Philosophy organism: preserve its Inquiry / Continuity / Care / Becoming constitution, translation-independent semantic identity, recursive addressability and explicit root relation to Display."
-version: "1.16"
+version: "1.17"
 role: base
 kind: organism-local-receptor
 ---
@@ -165,3 +165,7 @@ The owner-declared compass keeps its ordinary wide address and lends `z` on port
 The current long-axis carrier keeps the ordinary compass address. Philosophy explicitly lends an `upright` viewport span for the turned carrier so the same world bodies, anchors, source prose and contacts have more room; the selected span still uses Display's quarter-turn. The common Display label-contact operation separates overlapping title rectangles and tethers any displaced ink to its actual body anchor. Earlier compass-variant descriptions above remain historical; they are not selected by this upright carrier operation.
 
 The Description and the mounted body names lend their existing text to the shared droplet. At settled contact the Description uses the reading monospace. A contacted body label uses that face in its sharp optical foreground or its ordinary native fallback. Taking the droplet again restores the field typography.
+
+## 2026-12-31 · Linked overview
+
+The visible description is four parallel recursive constructions from 1024 tetrahedral primitives in total. Inspection focuses one construction. Preserve translated names and the source questions as accessible descriptions. Keep the four media aligned with Inquiry w, Continuity x, Care y and Becoming z. Becoming retains its change of form. Show a site caption only on contact or lens lock. The drop magnifies geometry. This supersedes the visible introduction, persistent body captions and reading lock on Description.

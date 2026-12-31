@@ -21,8 +21,8 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(args
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}/index.html'
 names = {
- 'de': {'philosophy': 'Philosophy', 'crawlerbait': 'Crawlerbait', 'schattenseiten': 'Schattenseiten', 'papers': 'Papers', 'datenschutz': 'Datenschutz', 'impressum': 'Impressum'},
- 'en': {'philosophy': 'Philosophy', 'crawlerbait': 'Crawlerbait', 'schattenseiten': 'Schattenseiten', 'papers': 'Papers', 'datenschutz': 'Privacy policy', 'impressum': 'Legal notice'},
+ 'de': {'zimmer':'256 Zimmer','tet':'TET','f33lings':'F33lings','philosophy': 'Philosophy', 'crawlerbait': 'Crawlerbait', 'schattenseiten': 'Schattenseiten', 'papers': 'Papers', 'datenschutz': 'Datenschutz', 'impressum': 'Impressum'},
+ 'en': {'zimmer':'256 rooms','tet':'TET','f33lings':'F33lings','philosophy': 'Philosophy', 'crawlerbait': 'Crawlerbait', 'schattenseiten': 'Schattenseiten', 'papers': 'Papers', 'datenschutz': 'Privacy policy', 'impressum': 'Legal notice'},
 }
 
 def scene(page, identity):
@@ -46,7 +46,8 @@ def check(page, language, identity):
         assert sorted(labels) == sorted(value for key, value in expected.items() if key != identity), (language, labels)
         introduction = page.locator('[data-interlocutor="organism:philosophy"] .philosophy-content > .root')
         position = page.evaluate('(language) => JSON.parse(document.getElementById("site-projections").textContent)["organism:philosophy"].expression[""][language].position', language)
-        assert introduction.locator('p').all_text_contents() == [position]
+        assert position in introduction.locator('canvas.ph-tet').get_attribute('aria-label')
+        assert introduction.locator('canvas.ph-tet').get_attribute('data-paths') == 'wxyz'
         assert introduction.locator('.mission, .hint, .kicker').count() == 0
     if identity in ('organism:datenschutz', 'organism:impressum'):
         assert page.locator(f'[data-interlocutor="{identity}"] article h1').inner_text() == expected[identity]
@@ -94,7 +95,7 @@ try:
                 for short in ['philosophy', 'datenschutz', 'impressum', 'schattenseiten', 'papers', 'crawlerbait']:
                     identity = 'organism:' + short
                     if short != 'philosophy':
-                        page.evaluate('(id)=>SSSDisplayRuntime.navigateGlobal(SSSDisplayRuntime.registry.getMount(id).rawAddress)', identity)
+                        page.evaluate('(id)=>SSSDisplayRuntime.navigateGlobal(SSSDisplayRuntime.registry.getMount(id).rawAddress,true,null,[],null,id)', identity)
                         scene(page, identity)
                     for language in ['de', 'en']:
                         targets = check(page, language, identity)

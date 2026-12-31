@@ -25,8 +25,8 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(args.artifact.resolve())))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}/index.html'
-sites = [('philosophy', 'overview'), ('crawlerbait', 'y'), ('schattenseiten', 'x'),
-         ('papers', 'w'), ('datenschutz', 'z'), ('impressum', 'xz')]
+sites = [('philosophy', 'overview'), ('crawlerbait', 'y'), ('schattenseiten', 'x@organism%3Aschattenseiten'),
+         ('papers', 'w'), ('datenschutz', 'z'), ('impressum', 'z@organism%3Aimpressum')]
 cases = []
 
 try:
@@ -105,21 +105,19 @@ try:
                         if site=='papers':
                             page.locator('.papers-physiology button').tap(trial=True, timeout=10000)
                         if site=='philosophy':
-                            labels=page.evaluate('''() => [...document.querySelectorAll('[data-interlocutor="organism:philosophy"] .field-body-label:not([hidden])')].map(e=>{
-                              const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-                              return {text:e.textContent,left:r.left,top:r.top,right:r.right,bottom:r.bottom,
-                                reachable:!!at&&(at===e||e.contains(at)),line:parseFloat(e.style.getPropertyValue('--body-label-line-length'))||0};
-                            })''')
-                            assert len(labels)==5, (stem, labels)
-                            for i,a in enumerate(labels):
-                                assert a['reachable'] and a['bottom']-a['top']>=43, (stem, a, 'body label cannot be touched')
-                                for b in labels[i+1:]:
-                                    assert min(a['right'],b['right'])-max(a['left'],b['left'])<=1 or min(a['bottom'],b['bottom'])-max(a['top'],b['top'])<=1, (stem,a,b,'body labels overlap')
-                            assert any(a['line']>0 for a in labels), (stem,'displaced label lost its body tether')
-                            # Enter a real body by touch and return through the
-                            # same global control; no synthetic navigation event.
-                            paper=next(a for a in labels if a['text']=='Papers')
-                            page.touchscreen.tap((paper['left']+paper['right'])/2,(paper['top']+paper['bottom'])/2)
+                            labels=page.locator('[data-interlocutor="organism:philosophy"] .field-body-label:not([hidden])')
+                            assert labels.count()==8
+                            assert labels.evaluate_all("els=>els.every(e=>getComputedStyle(e).pointerEvents==='none')")
+                            paper=labels.filter(has_text='Papers').first
+                            paper.focus()
+                            page.wait_for_function("getComputedStyle(document.activeElement).opacity==='1'")
+                            box=paper.bounding_box()
+                            assert box and box['height']>=43
+                            assert labels.evaluate_all("els=>els.filter(e=>getComputedStyle(e).pointerEvents==='auto').length===1")
+                            drop=page.evaluate('SSSDisplayLens.snapshot()?.lens')
+                            if drop and drop['docked']:
+                                assert abs(box['x']+box['width']/2-drop['x'])>drop['boundX'] or abs(box['y']+box['height']/2-drop['y'])>drop['boundY']
+                            paper.tap()
                             page.wait_for_function('SSSDisplayRuntime.state.activeAddress==="w" && document.getElementById("tetra-fold").dataset.fold==="open"', timeout=180000)
                             slot=page.locator('#display-ascent').bounding_box()
                             page.touchscreen.tap(slot['x']+slot['width']/2,slot['y']+slot['height']/2)

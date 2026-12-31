@@ -226,9 +226,9 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /tmp/sss-legal-browser/node_modules/playwright
         run: |
-          node w/display/z/zxz/impressum/z/orthogonal.browser.cjs _site _legal-witness/canvas
+          node w/display/z/zz/impressum/z/orthogonal.browser.cjs _site _legal-witness/canvas
           node w/display/z/zz/datenschutz/z/orthogonal.browser.cjs _site _legal-witness/canvas
-          node w/display/z/zxz/impressum/z/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
+          node w/display/z/zz/impressum/z/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
           node w/display/z/zz/datenschutz/z/orthogonal.browser.cjs _site _legal-witness/webgl --webgl
 
       - name: Witness legal compass inheritance and actual controls
@@ -236,7 +236,7 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /tmp/sss-legal-browser/node_modules/playwright
         run: |
-          node w/display/z/zxz/impressum/z/compass.browser.cjs _site _legal-witness/compass
+          node w/display/z/zz/impressum/z/compass.browser.cjs _site _legal-witness/compass
           node w/display/z/zz/datenschutz/z/compass.browser.cjs _site _legal-witness/compass
           node w/display/z/zz/datenschutz/z/compass.browser.cjs _site _legal-witness/compass-webgl --webgl
 

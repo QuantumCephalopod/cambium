@@ -19,6 +19,29 @@ let projection=null,scopeId='main',nav=null,STRUCT={leaves:[],addresses:[]},lang
 let GLOBAL_TARGETS=[],activeGlobalAddress='',activeGlobalLocus='overview';
 let GLOBAL_BODIES=[],targetInk=[],hoverTarget=null;
 let mapZoom=1,mapOffset={x:0,y:0},bodyTree=null,clusterInk=[];
+// The three views share a transient address. Selection remains independent.
+const link=globalThis.PhilosophyFocus={key:'',source:'',read:null,
+ pick(cells,x,y){
+  let key='',depth=-Infinity
+  for(const [gene,p] of cells)for(const [i,j,k] of [[0,1,2],[0,2,3],[1,2,3],[0,1,3]]){
+   const a=p[i],b=p[j],c=p[k],u=b.x-a.x,v=b.y-a.y,r=c.x-a.x,s=c.y-a.y,D=u*s-v*r
+   if(Math.abs(D)<.001)continue
+   const B=((x-a.x)*s-(y-a.y)*r)/D,C=(u*(y-a.y)-v*(x-a.x))/D,A=1-B-C
+   if(Math.min(A,B,C)<-1e-5)continue
+   const z=A*a.z+B*b.z+C*c.z
+   if(z>depth){depth=z;key=gene}
+  }
+  return key
+ },
+ mini(){return STRUCT.addresses.filter(a=>a.path.length===1).map(a=>[a.path,a.tet.map(miniProject)])},
+ sync(){
+  const [key,source]=this.read?.()||['','']
+  if(key===this.key&&source===this.source)return
+  this.key=key;this.source=source
+  if(key)document.documentElement.dataset.phHover=key
+  else delete document.documentElement.dataset.phHover
+ }
+}
 const twin=document.getElementById('navTwin'),tc=twin.getContext('2d');
 const miniState=document.getElementById('mini-state');
 
@@ -53,6 +76,15 @@ function drawTwin(ms=performance.now()){
   const rect=twin.getBoundingClientRect(),U=twin.width/Math.max(1,rect.width),pad=1.5*U;
   tc.lineWidth=U;tc.strokeStyle='rgba(241,239,233,.16)';
   for(const cell of STRUCT.leaves)strokeTet(cell.tet.map(miniProject));
+  if(link.key){
+    const hot=link.mini().find(([k])=>k===link.key)?.[1]
+    if(hot){
+     tc.save();tc.shadowColor='#69ffcf';tc.shadowBlur=6*U;tc.strokeStyle='#adffda';tc.lineWidth=1.65*U
+     tc.fillStyle='rgba(113,255,194,.11)'
+     for(let i=0;i<4;i++){tc.beginPath();hot.forEach((v,j)=>{if(i!==j)tc.lineTo(v.x,v.y)});tc.fill()}
+     strokeTet(hot);tc.restore()
+    }
+  }
   const bodies=projectedBodies(ms,U);targetInk=[];
   const current=STRUCT.addresses.find(c=>c.path===nav.view);
   if(current){tc.strokeStyle='rgba(241,239,233,.4)';strokeTet(current.tet.map(miniProject))}
@@ -61,9 +93,17 @@ function drawTwin(ms=performance.now()){
     if(b.point.x+radius<0||b.point.y+radius<0||b.point.x-radius>twin.width||b.point.y-radius>twin.height)continue;
     if(radius<.5*U){const cs=b.cellCorners;clusterInk.push({corners:cs,x:cs.reduce((s,p)=>s+p.x,0)/4,y:cs.reduce((s,p)=>s+p.y,0)/4});continue}
     const active=targetActive(b.target);tc.lineWidth=(active?1.7:1)*U;
+    const icon=link.icons?.get(b.id)
+    if(icon){
+      const size=Math.max(24*U,radius*2.7)
+      tc.save()
+      tc.drawImage(icon,b.point.x-size/2,b.point.y-size/2,size,size)
+      tc.restore()
+    }else{
     tc.fillStyle=active?'rgba(232,247,241,.23)':'rgba(197,222,229,.10)';
     for(const face of [[0,2,1],[0,1,3],[0,3,2],[1,2,3]]){tc.beginPath();tc.moveTo(b.corners[face[0]].x,b.corners[face[0]].y);for(const i of face.slice(1))tc.lineTo(b.corners[i].x,b.corners[i].y);tc.closePath();tc.fill()}
     tc.strokeStyle=active?'rgba(255,255,255,.98)':'rgba(241,239,233,.65)';strokeTet(b.corners);
+    }
     if(active){tc.strokeStyle='rgba(241,239,233,.32)';tc.lineWidth=U;strokeTet(N.cellForPath(b.place.cell).tet.map(miniProject))}
     targetInk.push({...b,label:null});
   }
@@ -75,6 +115,7 @@ function drawTwin(ms=performance.now()){
   const occupied=[],captioned=new Set();
   const labels=targetInk.filter(b=>!b.root).sort((a,b)=>(b.target===hoverTarget?2:Number(targetActive(b.target)))-(a.target===hoverTarget?2:Number(targetActive(a.target)))||b.point.z-a.point.z||a.id.localeCompare(b.id));
   for(const record of labels){
+    if(link.read)continue;
     const hot=targetActive(record.target)||record.target===hoverTarget,p=record.point;if(hot&&captioned.has(record.target))continue;
     const diameter=Math.max(...record.corners.map(q=>Math.hypot(q.x-p.x,q.y-p.y)))*2;
     const size=hot?globalThis.SSSDisplayType.rankPx(-3,document)*U:Math.min(globalThis.SSSDisplayType.rankPx(-4,document)*U,diameter/5);
@@ -174,7 +215,7 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(ease){const u=Math.min(1,(now-ease.t0)/ease.ms),s=u*u*(3-2*u);orient=qNorm(ease.from.map((v,i)=>v+(ease.to[i]-v)*s));const src=ease.source;if(u>=1)ease=null;emitOrientation(src)}
   if(nav){const av=nav.angularVelocity();if(av.yaw||av.pitch){ease=null;restActive=false;if(av.yaw)orient=qNorm(qMul(qAxis([0,1,0],av.yaw*dt),orient));if(av.pitch)orient=qNorm(qMul(qAxis([1,0,0],av.pitch*dt),orient));emitOrientation('global-axis')}}
-  const pocket=document.getElementById('mini-pocket');if(nav&&GLOBAL_BODIES.length&&pocket?.getAttribute?.('aria-hidden')!=='true')drawTwin(now);
+  link.sync();const pocket=document.getElementById('mini-pocket');if(nav&&GLOBAL_BODIES.length&&pocket?.getAttribute?.('aria-hidden')!=='true')drawTwin(now);
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
