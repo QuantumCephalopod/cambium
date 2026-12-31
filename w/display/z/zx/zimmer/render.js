@@ -374,7 +374,12 @@ let au=null;const CH=[[1,1.5,2.25,3],[1,1.004,2,2.008],[1,1.3333,1.7778,2.3704],
 function tone(){if(!au)return;const t=au.x.currentTime,b=[55,82.41,110,164.81][st[1]]*(st[3]&1?1.0595:1);au.o.forEach((o,i)=>o.frequency.setTargetAtTime(b*CH[st[0]][i],t,.18+i*.05));au.f.Q.setTargetAtTime(st[3]>1?6:1,t,.3)}
 function sound(){if(!au)return;const t=au.x.currentTime,ph=(T/2.3)%1,b=x=>Math.exp(-(((ph-x)*13)**2));
   const e=[.35+.65*((T*.33)%1),.55,.18+.9*(b(.12)+.6*b(.3)),.3+.5*(1-Math.exp(-age/15))][st[2]],k=st[3]>1;
-  au.g.gain.setTargetAtTime(au.on?.10*e:0,t,.05);au.f.frequency.setTargetAtTime((k?900:420)*(1+e*1.6)*(k&&st[3]&1?1+.25*Math.sin(T*6):1),t,.06)}
+  // An unchanged exponential target continues by itself. Keep changing
+  // filter targets live through the fade and mute so a rapid return is exact.
+  const gain=au.on?.10*e:0,hz=(k?900:420)*(1+e*1.6)*(k&&st[3]&1?1+.25*Math.sin(T*6):1);
+  if(au.gainTarget!==gain){au.g.gain.setTargetAtTime(gain,t,.05);au.gainTarget=gain}
+  if(au.hzTarget!==hz){au.f.frequency.setTargetAtTime(hz,t,.06);au.hzTarget=hz}
+}
 function toggleSound(){
   if(!au)try{const x=new AudioContext(),f=x.createBiquadFilter(),g=x.createGain();g.gain.value=0;f.type='lowpass';
     const o=[0,1,2,3].map(i=>{const q=x.createOscillator(),p=x.createStereoPanner(),v=x.createGain();q.type=i&1?'triangle':'sawtooth';v.gain.value=[.5,.45,.3,.22][i];p.pan.value=[-.2,.3,-.6,.6][i];q.connect(v).connect(p).connect(f);q.start();return q});
@@ -396,7 +401,7 @@ function show(){
   n.textContent=early?ROW[step][sub]:W[idx(st)];n.hidden=intro&&step<0;
   n.style.fontVariationSettings=`"wdth" ${[150,115,85,55][st[1]]},"wght" ${early&&step<3?640:[170,330,900,820][st[3]]}`;n.style.transform=`skewX(${st[3]&1?-12:0}deg)`;
   fit();ROW.forEach((r,i)=>{ui.v[i].textContent=r[st[i]];ui.v[i].setAttribute('aria-label',ui.t.lab[i]+': '+r[st[i]])});
-  if(!intro)seen.add(idx(st));board();tone();
+  if(!intro){seen.add(idx(st));board()}tone();
 }
 /* In portrait the shared upper field stands at the right edge; keep clear of its real width. */
 function rail(){const t=innerHeight>innerWidth?globalThis.SSSDisplayMembraneGrid?.snapshot?.()?.top:null;if(t?.width>0)ui.root.style.setProperty('--zimmer-rail',t.width+'px')}
@@ -444,6 +449,6 @@ function render({host,content,language='de',ui:grid}={}){
   if(ui?.root.isConnected&&ui.language===lang&&ui.host===host)return true;
   clear(content);content.className='interlocutor-content zimmer-content';build(lang,host,content,grid);return true;
 }
-function unmount({host,content}={}){if(host)host.hidden=true;clear(content);if(au){au.on=false;au.g.gain.value=0;au.x.suspend()}}
+function unmount({host,content}={}){if(host)host.hidden=true;clear(content);if(au){au.on=false;au.gainTarget=au.hzTarget=undefined;au.g.gain.value=0;au.x.suspend()}}
 modules.set(id,Object.freeze({id,shader,render,unmount}));
 })();

@@ -224,7 +224,7 @@
   function playbackActive(token){return !!playback&&playback.token===token}
   function contactPlayback(token,id){
     if(!playback||playback.token!==token||!state||!visible||state.held)return false;
-    const target=resolveTargets(id).find(t=>t.id===id&&!t.pending);
+    const target=resolveTargets(id,true).find(t=>!t.pending);
     if(!target)return false;
     pending=null;cursor.active=false;lockTo(state,target);paintPhase();return true;
   }
@@ -292,9 +292,10 @@
       withdraw(nativeId);nativeContact=null;
     }
   }
-  function resolveTargets(lockedId=state?.lock?.id){
-    const out=[];
-    for(const [id,spec] of offers){
+  function resolveTargets(lockedId=state?.lock?.id,onlyLocked=false){
+    // Acquisition needs every candidate. A held contact needs live geometry only for its owner.
+    const out=[],entries=onlyLocked?(offers.has(lockedId)?[[lockedId,offers.get(lockedId)]]:[]):offers;
+    for(const [id,spec] of entries){
       const before=out.length;
       try{
         if(spec.kind==='field'){const r=spec.rect();if(r&&Number.isFinite(r.left)&&Number.isFinite(r.top)&&Number.isFinite(r.width)&&Number.isFinite(r.height)&&r.width>0&&r.height>0)out.push({id,kind:'field',cx:r.left+r.width/2,cy:r.top+r.height/2,hx:r.width/2,hy:r.height/2,r:spec.r})}
@@ -415,7 +416,7 @@
     const dt=last?(ms-last)/1000:0;last=ms;const G=root.SSSDisplayGlass,hs=surfaces(ms),off=!(G&&G.enabled())||!hs.length;
     if(!state&&hs.length)state=create(hs.find(h=>h.id==='mini-pocket')||hs[0],{w:root.innerWidth,h:root.innerHeight});
     if(state){
-      const target=state.lock?resolveTargets().find(t=>t.id===state.lock.id)||null:null;
+      const target=state.lock?resolveTargets(state.lock.id,true)[0]||null:null;
       if(off){pending=null;release(state,state.pid);unlock(state);cursor.active=false}else step(state,hs,dt,{w:root.innerWidth,h:root.innerHeight},cursor,target,!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       if(off){interruptPlayback()}
       else if(restoreFlow&&!state.departure){const saved=restoreFlow.saved;restoreFlow=null;if(saved.lock&&!offers.has(saved.lock.id)){saved.lock=null;saved.attached=saved.docked=false;saved.homeId=null}Object.assign(state,saved);}

@@ -13,6 +13,42 @@ require('./render.js');
 
 const moduleRef=globalThis.SSSInterlocutorModules.get('organism:crawlerbait');
 assert(moduleRef,'crawlerbait module did not register');
+// LLLL · individual contacts sleep in Beings. The root clock survives failed shards.
+{
+ const source=fs.readFileSync(path.join(__dirname,'render.js'),'utf8');
+ const code=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
+ const ctx={setTransform(){},clearRect(){}},canvas={style:{},dataset:{},getContext:()=>ctx,getBoundingClientRect:()=>({width:200,height:200})};
+ const o={S:{b:{id:'b'}},p:[1,1],fine:0,fade:1},withdrawn=[],GENES=[...'wxyz'];
+ const env={INK:{canvas,offers:new Map(),reservedAt:1},SIM:{alive:new Set([o]),lockedId:'b'},CAM:{},MODE:'reef',id:'reef',
+   GENES,KIND:Object.fromEntries(GENES.map(k=>[k,{name:k}])),KIND_DE:{},word:(_,e)=>e,colonyGeom:()=>({cen:[2,2]}),
+   materialContacts:()=>({addresses:new Map(),groups:new Map()}),SSSDisplayLens:{withdraw:id=>withdrawn.push(id)}};
+ require('node:vm').runInNewContext(code('function updateInk(', 'function drawFallback('),env);
+ let projected=0;
+ const frame=()=>env.updateInk(p=>{projected++;return {front:true,x:p[0],y:p[1]}},11,200,200,1);
+ frame();assert(env.INK.offers.has('crawlerbait:being:b'));
+ env.MODE='beings';frame();frame();assert.equal(projected,9);assert.deepEqual(withdrawn,['crawlerbait:being:b']);
+ assert.deepEqual([...env.INK.offers.keys()],GENES.map(k=>'crawlerbait:type:'+k));
+ env.MODE='reef';frame();assert.equal(env.INK.offers.size,1);assert(env.INK.offers.has('crawlerbait:being:b'));
+ (async()=>{
+   let release,lateSignal,decodes=0,stops=0;
+   const pending=new Promise(resolve=>release=resolve),requests=[];
+   const scope={URL,AbortController,reefRead:(_,clock)=>clock,reefForProjection:()=>({request:t=>requests.push(t),ready:()=>false,stop:()=>stops++}),
+     decodeReef:()=>{decodes++;return {clock:[42],shards:['late','failed']}},
+     fetch:async(url,{signal})=>{
+       if(url.pathname==='/reef-failed.json')return {ok:false};
+       if(url.pathname==='/reef-late.json'){lateSignal=signal;return {ok:true,json:()=>pending}}
+       return {ok:true,json:()=>({version:2,generation:1,key:'root'})};
+     }};
+   require('node:vm').runInNewContext(code('function publishedReef(', 'function installProjection('),scope);
+   const reef=scope.publishedReef({updated_at:1,reefFirst:10},'https://example.invalid/');
+   reef.request(55);await reef.acquire();assert(lateSignal.aborted);assert.equal(reef.cut(55),'2|42');
+   release({version:2,generation:1,key:'late'});await new Promise(r=>setImmediate(r));
+   assert.equal(decodes,1);assert.equal(reef.cut(55),'2|42');
+   reef.request(3);assert(reef.ready(3));reef.stop();reef.request(60);
+   assert.equal(stops,1);assert.deepEqual(requests,[55,3,60]);
+   console.log('PASS · reef contacts restore on entry and late siblings cannot decode or advance fallback');
+ })().catch(error=>{console.error(error);process.exitCode=1});
+}
 // The same source windows also run without an external traffic projection.
 {
  const source=fs.readFileSync(path.join(__dirname,'render.js'),'utf8');

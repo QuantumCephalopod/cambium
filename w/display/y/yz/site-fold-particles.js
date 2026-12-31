@@ -9,7 +9,10 @@ const VERTEX=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aVertex;layout(location=1) in vec4 aBody;layout(location=2) in vec2 aFlow;
 uniform vec2 uRes;uniform float uProgress,uTime;uniform vec2 uTracks[4];out vec2 vLocal;
-void main(){float p=clamp((uProgress-aFlow.y*.3)/.7,0.,1.);int side=int(aFlow.x);float distance=side==0?aBody.y:(side==1?uRes.x-aBody.x:(side==2?uRes.y-aBody.y:aBody.x));vec2 shift=uTracks[side]*max(0.,distance+aBody.z*1.4)*(1.-p);
+void main(){float p=clamp((uProgress-aFlow.y*.3)/.7,0.,1.);
+ // At zero progress smoothstep collapses every triangle to one point.
+ if(p<=0.){vLocal=vec2(0.);gl_Position=vec4(2.,2.,0.,1.);return;}
+ int side=int(aFlow.x);float distance=side==0?aBody.y:(side==1?uRes.x-aBody.x:(side==2?uRes.y-aBody.y:aBody.x));vec2 shift=uTracks[side]*max(0.,distance+aBody.z*1.4)*(1.-p);
  float angle=aBody.w+uTime*.3,ca=cos(angle),sa=sin(angle);vec3 q=aVertex;float tilt=.55+aFlow.y; q.yz=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*q.yz;q.xy=mat2(ca,-sa,sa,ca)*q.xy;
  float radius=aBody.z*(.18+.82*p*p*p)*smoothstep(0.,.12,p);vec2 jitter=vec2(sin(uTime*1.7+aBody.w),cos(uTime*1.3+aBody.w))*(1.-p)*aBody.z*.6;
  vec2 centre=aBody.xy+shift+jitter,px=centre+q.xy*radius;vLocal=q.xy;vec2 n=px/uRes*2.-1.;gl_Position=vec4(n.x,-n.y,0.,1.);

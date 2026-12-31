@@ -1768,11 +1768,12 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
   }
   const focus=globalThis.SSSInterlocutorFields?.get(id)?.container??SIM.container;
   materialFrame=MODE==='reef'?materialContacts(focus,screen,d,fieldCanvas):null;
-  for(const o of SIM.alive){
+  // Only the reef exposes individuals. The unseen sweep below retires old contacts once.
+  if(MODE==='reef')for(const o of SIM.alive){
     const shared=materialFrame?.groups.get(materialFrame.addresses.get(o));
     if(shared?.length>1&&o!==CAM.o&&o.S.b.id!==SIM.lockedId)continue;
     const id='crawlerbait:being:'+o.S.b.id,old=INK.offers.get(id);let point=screen(o.p);
-    if(MODE!=='reef'||o.fade<.15||(o.fine<.2&&o!==CAM.o&&o.S.b.id!==SIM.lockedId)||!point.front||point.x<0||point.y<0||point.x>rect.width||point.y>rect.height)point=null;
+    if(o.fade<.15||(o.fine<.2&&o!==CAM.o&&o.S.b.id!==SIM.lockedId)||!point.front||point.x<0||point.y<0||point.x>rect.width||point.y>rect.height)point=null;
     if(!old&&!point)continue;
     seen.add(id);if(old){Object.assign(old,{o,point});continue}
     const target={o,point};INK.offers.set(id,target);L?.offer?.(id,{kind:'body',foreground:frame=>focusTarget(id,frame),point:()=>{const p=INK.offers.get(id)?.point,r=c.getBoundingClientRect();return p?{x:r.left+p.x,y:r.top+p.y,r:Math.max(7,typePx(-1))}:null},frame:()=>{const t=INK.offers.get(id);return INK.pretext?targetFrame(t):null}});
@@ -1803,7 +1804,8 @@ function updateInk(screen,ms,w,h,d,fieldCanvas){
   // Selected place facts live in its single readable context, never as a wall of opaque IDs.
   const snap=L?.snapshot?.()?.lens,target=snap?.lock?INK.offers.get(snap.lock.id):null;
   if(INK.reader){const text=target?(target.o?beingText(target.o):target.text):'';if(INK.reader.textContent!==text)INK.reader.textContent=text}
-  if(target){if(paintLensWords(ctx,target,snap,rect,ms))c.dataset.lensBeing=target.o?.S.b.id||snap.lock.id;else delete c.dataset.lensBeing}
+  if(target&&paintLensWords(ctx,target,snap,rect,ms))c.dataset.lensBeing=target.o?.S.b.id||snap.lock.id;
+  else if(c.dataset.lensBeing!==undefined)delete c.dataset.lensBeing;
   c.dataset.replayBaits=String(baitFold?.root.count||0);
 }
 function drawFallback(ctx,screen,renderDpr){
@@ -2077,10 +2079,12 @@ function reefRead(data,table,stride,t){
   const cut=upperIndex(length,i=>data[sample(i)],t);
   return cut?data.subarray(sample(cut-1),sample(cut)):null;
 }
-async function decodeReef(bytes){
+async function decodeReef(bytes,signal){
   const coded=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0));
   const stream=new Blob([coded]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const body=await new Response(stream).arrayBuffer(),length=new DataView(body).getUint32(0,true);
+  const body=await new Response(stream).arrayBuffer();
+  if(signal?.aborted)return;
+  const length=new DataView(body).getUint32(0,true);
   const {origin,tick,size,paths,flowers,shards,cuts}=JSON.parse(new TextDecoder().decode(new Uint8Array(body,4,length)));
   const streamBytes=new Uint8Array(body,4+length),data=new Float64Array(size);
   let read=0,write=0;
@@ -2118,11 +2122,13 @@ function publishedReef(source,base){
     if(known.has(key))return Promise.resolve(known.get(key));
     const signal=controller.signal;
     return fetch(new URL('reef-'+key+'.json',base),{signal}).then(response=>{
+      if(signal.aborted)return;
       if(!response.ok)throw new Error('Reef load index unavailable');
       return response.json();
     }).then(packet=>{
+      if(signal.aborted)return;
       if(packet.version!==2||packet.generation!==source.updated_at||packet.key!==key)throw new Error('Reef load index generation mismatch');
-      return decodeReef(packet.bytes);
+      return decodeReef(packet.bytes,signal);
     }).then(part=>{
       if(!signal.aborted){known.set(key,part);version++}
       return part;
@@ -2135,6 +2141,8 @@ function publishedReef(source,base){
       if(!signal.aborted)return Promise.all(root.shards.map(fetchShard));
     }).catch(()=>{
       if(signal.aborted)return;
+      // Retain the root clock. No sibling may publish into this generation after fallback.
+      controller.abort();
       fallback=reefForProjection(source);fallback.request(clock);version++;
     });
     return acquisition;
