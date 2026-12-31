@@ -25,18 +25,16 @@
   },
   "home": {
     "changed_scope": [
-      "y/yw/navigation-physiology.js",
-      "y/yw/navigation-physiology.test.cjs",
       "w/wz/locus-shader.js",
       "w/wz/locus-shader.test.cjs",
-      "y/yx/world-view.js",
-      "RITUALS/display/RITUAL.md",
-      "RITUALS/navigation/RITUAL.md"
+      "RITUALS/navigation/RITUAL.md",
+      "y/yw/navigation-physiology.js",
+      "y/yw/navigation-physiology.test.cjs"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Field and compass reuse body instances. Shared tetrahedron exposes vertices, edges, faces and volume. Geometry uses 13 floats per deformed instance plus one 192-byte stream per context."
+    "outcome": "Shared indexed tetrahedra preserve four flat faces. Separate compass coverage recovers thin Crawlerbait, privacy and legal bodies without changing field ink."
   },
-  "observed_at_utc": "2026-12-31T13:51:51.126044Z",
+  "observed_at_utc": "2026-12-31T14:18:14.664207Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -76,7 +74,7 @@
       "noun": "Population"
     }
   },
-  "reflected_home_event": "display-tetra-primitive-20261231",
+  "reflected_home_event": "display-indexed-rooms-compass-20261231",
   "rituals": [
     {
       "path": "RITUALS/display/RITUAL.md",
@@ -84,7 +82,7 @@
     },
     {
       "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "9f64e2fcf3fc785a4e7bddd711df72cd2b4008f5cb3416c40581adb9983aff37"
+      "sha256": "45ac00eb8a3b940cfc0cae45fb1dcbb0a87e56c52c56ae87e61e603a1054803c"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
@@ -95,10 +93,10 @@
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 178
+    "waste_direct_count": 179
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "1f46a4f8f6f610cc0c12f6e763a3b5a5c90715bd"
+    "source_revision": "111b606071fd6da6343b8b558f6c8325de0b53fa"
   }
 }
