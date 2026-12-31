@@ -3,7 +3,7 @@ name: navigation
 description: "Display-local navigation physiology: Population anatomy determines global site targets while Philosophy locally inspects the same recursive field."
 organism: display
 geometry: tetrahedral
-version: "3.37"
+version: "3.38"
 ---
 
 # NAVIGATION RITUAL — display local
@@ -255,3 +255,11 @@ Overview hover shares a transient first-rank address across compass, field and v
 ## Shared tetrahedral primitive · 2026-12-31
 
 Field and compass share topology, body placement and orientation. Project the same realized bodies through a compass view, using their palette and corners on Canvas2D. Transfer the atlas without JavaScript pixel readback. The lens, addresses and picking remain independent of backend.
+
+## Transparent compass bodies · 2026-12-31
+
+A populated atlas slot alone does not witness visibility. In the transparent compass target accumulate coverage alpha separately from RGB. Reinforce thin translucent skins only inside their own tiles, retaining local geometry and ink. Keep field transparency and site-owned draws independent. Verify the three low-opacity bodies by inspecting composited pixels at compass scale.
+
+## Indexed tetrahedral drawing · 2026-12-31
+
+For procedural materials the same four faces also yield twelve unsigned byte indices in one element buffer per context. Bind it inside the borrowing VAO. Each face keeps its winding and ends on a distinct corner i. The face excludes (i + 1) modulo four, so flat shading can carry a separate normal per face while sharing four corner IDs. Buffer lifetime belongs to Display. The expanded stream remains available for other materials.

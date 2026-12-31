@@ -5,10 +5,9 @@ const id='organism:zimmer';
 const modules=globalThis.SSSInterlocutorModules||(globalThis.SSSInterlocutorModules=new Map());
 const VS=`#version 300 es
 precision highp float;precision highp int;
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
 uniform float uT,uF,uAge,uAsp,uDist,uUp,uSide,uFit,uSlow;
 uniform vec4 uCa,uCb,uRa,uRb;uniform float uMeta,uIn;uniform vec2 uL;uniform mat3 uRot;
-out vec3 vN;out float vFog,vRipe,vAcc,vHot;
+flat out vec3 vN;out float vFog,vRipe,vAcc,vHot;
 const float PI=3.14159265;
 vec3 V(int k){return k==0?vec3(0,1,0):k==1?vec3(.9428,-.3333,0):k==2?vec3(-.4714,-.3333,.8165):vec3(-.4714,-.3333,-.8165);}
 vec4 hash(uint n){uvec4 v=uvec4(n,n^0x9E37u,n*31u+7u,n*17u+3u);v=v*1664525u+1013904223u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;v^=v>>16u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;return vec4(v&0xFFFFu)/65535.;}
@@ -73,6 +72,9 @@ void main(){
  vec4 qa=normalize(vec4(h.xyz-.5,.4+.6*sin(uT*.35*uSlow+h.w*6.3)));
  vec4 qb=normalize(vec4(cross(vec3(0,1,0),D),1.+D.y));if(dot(qa,qb)<0.)qa=-qa;
  vec4 qq=normalize(mix(qa,qb,dr));
+ // Display owns face incidence. V keeps the artwork's upright local frame.
+ vec3 aP=V(gl_VertexID);
+ vec3 aN=aP+V((gl_VertexID+2)&3)+V((gl_VertexID+3)&3);
  vec3 l=aP;l.y*=1.+1.7*dr;l.xz*=1.-.22*dr;
  vec3 wp=uRot*(p+off-rf.xyz*uIn);
  float z=uDist-wp.z;s*=smoothstep(.10,.34,z/uDist);
@@ -84,7 +86,7 @@ void main(){
  float n=.05*uDist,fr=uDist*4.+8.;gl_Position.z=((fr+n)*z-2.*fr*n)/(fr-n);
 }`,FS=`#version 300 es
 precision highp float;
-in vec3 vN;in float vFog,vRipe,vAcc,vHot;uniform vec3 uInk,uBg,uRipe,uAcc;uniform vec2 uFade;out vec4 o;
+flat in vec3 vN;in float vFog,vRipe,vAcc,vHot;uniform vec3 uInk,uBg,uRipe,uAcc;uniform vec2 uFade;out vec4 o;
 void main(){vec3 n=normalize(vN);float d=dot(n,normalize(vec3(-.45,.75,.55)));
  vec3 k=mix(uInk,uAcc,vAcc*(1.-vRipe));k=mix(k,uRipe,vRipe);
  vec3 sh=mix(k,uBg*.45,.62);vec3 c=mix(sh,k,smoothstep(-.5,.45,d));c=mix(c,mix(k,vec3(1),.55),smoothstep(.72,1.,d)*.8);
@@ -133,13 +135,11 @@ function gpu(gl){
   let G=GPU.get(gl);if(G)return G;
   const p=gl.createProgram();
   for(const [t,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h)||'zimmer shader');gl.attachShader(p,h);gl.deleteShader(h)}
-  for(const [i,n] of ['aP','aN'].entries())gl.bindAttribLocation(p,i,n);
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)||'zimmer program');
-  const Q=[[0,1,0],[.9428,-.3333,0],[-.4714,-.3333,.8165],[-.4714,-.3333,-.8165]],data=[];
-  for(const f of [[0,1,2],[0,2,3],[0,3,1],[1,3,2]]){const n=[0,1,2].map(i=>f.reduce((a,k)=>a+Q[k][i],0));for(const k of f)data.push(...Q[k],...n)}
-  const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
-  for(const i of [0,1]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
-  const U={};G={p,vao,buf,u:n=>U[n]??=gl.getUniformLocation(p,n)};GPU.set(gl,G);return G;
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  // gl_InstanceID already carries the complete address, no instance upload.
+  globalThis.SSSDisplayNavigation.Tetra.bindIndexed(gl);
+  const U={};G={p,vao,u:n=>U[n]??=gl.getUniformLocation(p,n)};GPU.set(gl,G);return G;
 }
 function advance(ms){
   const now=performance.now(),dt=Math.min(Math.max(0,(ms-last)/1000)||.016,.05);last=ms;
@@ -161,8 +161,8 @@ function stage(rect){
 }
 function afterDraw({gl,model,ms,width,height,dpr=1,frame,rect}){
   advance(ms);if(!gl){noGL=true;return}noGL=false;
-  const G=gpu(gl),u=G.u,at=stage(rect),m=Math.hypot(model[0],model[1],model[2])||1;
   const was={p:gl.getParameter(gl.CURRENT_PROGRAM),v:gl.getParameter(gl.VERTEX_ARRAY_BINDING),b:gl.getParameter(gl.ARRAY_BUFFER_BINDING),mask:gl.getParameter(gl.DEPTH_WRITEMASK),func:gl.getParameter(gl.DEPTH_FUNC),depth:gl.isEnabled(gl.DEPTH_TEST),blend:gl.isEnabled(gl.BLEND),cull:gl.isEnabled(gl.CULL_FACE)};
+  const G=gpu(gl),u=G.u,at=stage(rect),m=Math.hypot(model[0],model[1],model[2])||1;
   gl.useProgram(G.p);gl.bindVertexArray(G.vao);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   /* The shared orientation itself: the compass, the rails and a drag all turn this body. */
   gl.uniformMatrix3fv(u('uRot'),false,[0,1,2,4,5,6,8,9,10].map(i=>model[i]/m));
@@ -171,13 +171,13 @@ function afterDraw({gl,model,ms,width,height,dpr=1,frame,rect}){
   gl.uniform2f(u('uFade'),at.fade*dpr,(at.fade+rect.height*.12)*dpr);
   gl.uniform4fv(u('uCa'),Ca);gl.uniform4fv(u('uCb'),Cb);gl.uniform4fv(u('uRa'),Ra);gl.uniform4fv(u('uRb'),Rb);gl.uniform1f(u('uMeta'),me<.004?0:me);gl.uniform1f(u('uIn'),inn);gl.uniform2fv(u('uL'),L);
   gl.uniform3fv(u('uBg'),col.bg);gl.uniform3fv(u('uInk'),col.ink);gl.uniform3fv(u('uAcc'),col.ac);gl.uniform3fv(u('uRipe'),col.ri);
-  gl.drawArraysInstanced(gl.TRIANGLES,0,12,4096*(me>.004?15:1));
+  globalThis.SSSDisplayNavigation.Tetra.drawIndexed(gl,4096*(me>.004?15:1));
   gl.useProgram(was.p);gl.bindVertexArray(was.v);gl.bindBuffer(gl.ARRAY_BUFFER,was.b);gl.depthMask(was.mask);gl.depthFunc(was.func);
   for(const [c,on] of [[gl.DEPTH_TEST,was.depth],[gl.BLEND,was.blend],[gl.CULL_FACE,was.cull]])on?gl.enable(c):gl.disable(c);
 }
 const shader=Object.freeze({id:'shader:organism:zimmer',environment:false,fallbackAlpha:.5,navigation:Object.freeze({cells:false,pointInk:false}),
 get clear(){return [...col.bg,1]},get cellInk(){return noGL},afterDraw,
-releaseContext:({gl})=>{const G=GPU.get(gl);if(!G)return;gl.deleteProgram(G.p);gl.deleteVertexArray(G.vao);gl.deleteBuffer(G.buf);GPU.delete(gl)},
+releaseContext:({gl})=>{const G=GPU.get(gl);if(!G)return;gl.deleteProgram(G.p);gl.deleteVertexArray(G.vao);GPU.delete(gl)},
 /* Seen from outside: each corner of the shared tetrahedron wears one ground, Lie, Lean, Load, Loom. */
 fragment:`#version 300 es
 precision highp float;

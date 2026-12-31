@@ -52,12 +52,33 @@
     function draw(gl,count){
       if(count)gl.drawArraysInstanced(gl.TRIANGLES,0,stream.length/4,count);
     }
+    // Indexed materials use gl_VertexID for the four corners. Rotate each
+    // triangle without reversing it. The final (flat shading) vertex i owns
+    // the face opposite (i+1)%4, so all four face normals stay independent.
+    const indices=new Uint8Array(faces.flatMap(face=>{
+      const opposite=6-face[0]-face[1]-face[2];
+      const last=face.indexOf((opposite+3)%4);
+      return [face[(last+1)%3],face[(last+2)%3],face[last]];
+    }));
+    const elements=new WeakMap();
+    function bindIndexed(gl){
+      let index=elements.get(gl);
+      if(!index||!gl.isBuffer(index)){
+        index=gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+        elements.set(gl,index);
+      }else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);
+    }
+    function drawIndexed(gl,count){
+      if(count)gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_BYTE,0,count);
+    }
     function volume(v=V0){
       const [a,b,c,d]=v;
       const x=b.map((p,i)=>p-a[i]),y=c.map((p,i)=>p-a[i]),z=d.map((p,i)=>p-a[i]);
       return Math.abs(x[0]*(y[1]*z[2]-y[2]*z[1])+x[1]*(y[2]*z[0]-y[0]*z[2])+x[2]*(y[0]*z[1]-y[1]*z[0]))/6;
     }
-    return Object.freeze({vertices:V0,edges,faces,volume,bind,draw});
+    return Object.freeze({vertices:V0,edges,faces,volume,bind,draw,bindIndexed,drawIndexed});
   })();
 
   const add = (a,b) => a.map((x,i) => x + b[i]);

@@ -2,7 +2,7 @@
 name: zimmer
 role: base
 kind: organism-local-receptor
-version: "0.2"
+version: "0.3"
 ---
 
 [Shared-root field · complete edition](https://drive.google.com/file/d/1DXG-qNBF_I-UlBQ9soDUHYxGagvbhACH/view) · Reacquire current Drive sources if this edition is stale.
@@ -16,7 +16,7 @@ This site is one artwork by Mnemos, living inside the shared body. It inherits t
 - The site refuses the host environment and gives its current ground as `shader.clear`. The four grounds are the night versions, so the membrane stays readable.
 - The words live in one bounded field. Its empty middle, `.zimmer-stage`, tells the shader where the body has room. Gestures pass through it to the shared canvas.
 - GL state is returned as it was found. Sound stops on departure. The chosen room survives a visit within one page life.
-- `render.js` and the page are built from one source in Mnemos's atelier (`atelier/w/256-zimmer`, `bauen.py`), so shaders, names and texts cannot drift apart. Change them there.
+- `render.js` and the page are built from one source in Mnemos's atelier (`atelier/w/256-zimmer`, `bauen.py`), so shaders, names and texts cannot drift apart. Change artwork there. Keep the Display binding below when importing a new edition.
 
 ## The work
 
@@ -30,3 +30,7 @@ The addresses are invariant. The names are what Mnemos felt into them. Change a 
 - It stores nothing in the browser and sends nothing. The link to its own page passes the language as `#de` or `#en`.
 - Sound starts only on the visitor's click. Motion rests under `prefers-reduced-motion`.
 - After a change, check the opening, one room in each row, a narrow screen, a drag, the compass, and leaving again.
+
+## Display binding · 2026-12-31
+
+The embedded renderer borrows SSSDisplayNavigation.Tetra for face incidence, corner indices and instanced drawing. Keep V in the authored upright frame and derive the normals from its face corners. gl_InstanceID already encodes the cell and Meta copy, so there is no per-cell upload. Draw 4096 instances or 15 groups of 4096 during Meta expansion in one call. Release only site-owned objects and return the incoming VAO and array buffer even on the first frame. The independent public page remains self-contained.

@@ -1041,7 +1041,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       Object.assign(tile,{atlas,x,y,side});icons.set(B.id,tile);
       if(gl){
         gl.viewport(x,h-y-side,side,side);
-        drawBodyGL(B,square,view,{scale:1/B.place.k,center:B.pos},1,ms,r,d,w,h);
+        drawBodyGL(B,square,view,{scale:1/B.place.k,center:B.pos,compass:true},1,ms,r,d,w,h);
       }else{
         // Canvas2D borrows the same four corners and local palette, with
         // painter ordering. It never needs a second WebGL context.
@@ -1061,6 +1061,16 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
     if(gl){
       ink.save();ink.filter='brightness(165%)';
       ink.drawImage(canvas,0,0,size,size,0,0,size,size);
+      // At compass scale thin translucent skins need more coverage. Composite
+      // the same tile in place without rebuilding geometry or reading pixels.
+      ink.filter='none';
+      for(const B of fb)if(B.state.blend&&B.state.depthWrite===false&&!B.draw){
+        const {x,y}=icons.get(B.id);
+        ink.filter='brightness(210%)';
+        ink.drawImage(atlas,x,y,side,side,x,y,side,side);
+        ink.filter='none';
+        for(let i=0;i<4;i++)ink.drawImage(atlas,x,y,side,side,x,y,side,side);
+      }
       ink.restore();
     }
   }
@@ -1079,8 +1089,15 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       ctx.fillStyle=`rgba(${color.map(v=>Math.round(v*255)).join(',')},${alpha})`;ctx.fill();ctx.strokeStyle='rgba(241,239,233,.22)';ctx.stroke();
     }
   }
+  function bodyBlend(state,compass){
+    if(!state.blend){gl.disable(gl.BLEND);return}
+    gl.enable(gl.BLEND);
+    // Straight alpha on a transparent tile must contribute coverage once.
+    if(compass)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    else gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  }
   function drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,plain=false,inputOnly=false){
-    const bs=plain?placeholder.state||{}:B.state;if(bs.blend){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND);
+    const bs=plain?placeholder.state||{}:B.state;bodyBlend(bs,t.compass);
     if(bs.depthTest===false)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.depthMask(bs.depthWrite!==false);
     const bm=model(W.orientation,base*t.scale,t.center.map((v,j)=>v-B.pos[j]));
     if(!plain&&typeof B.draw==='function'){
@@ -1090,7 +1107,7 @@ precision highp float;uniform sampler2D uSrc;uniform vec2 uRes;out vec4 o;void m
       finally{gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,w,h);gl.colorMask(true,true,true,true);gl.disable(gl.SCISSOR_TEST)}
       if(drawn)return true;
       if(inputOnly){drawBodyGL(B,proj,view,t,base,ms,r,d,w,h,true);return false;}
-      if(bs.blend){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND);
+      bodyBlend(bs,t.compass);
       if(bs.depthTest===false)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.depthMask(bs.depthWrite!==false);
     }
     const P=plain?PLAIN:B;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.proj,false,proj);gl.uniformMatrix4fv(P.U.view,false,view);gl.uniformMatrix4fv(P.U.model,false,bm);
