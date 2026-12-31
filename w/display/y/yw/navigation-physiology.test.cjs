@@ -178,3 +178,21 @@ console.log(JSON.stringify({status:'pass',realized_only:true,semantic_place_is_l
     }
   }
 }
+
+{
+  const T=N.Tetra;
+  assert.ok(Object.isFrozen(T));
+  assert.equal(T.vertices,N.V0);
+  assert.deepEqual([T.vertices.length,T.edges.length,T.faces.length],[4,6,4]);
+  assert.ok(Math.abs(T.volume()-8/(9*Math.sqrt(3)))<1e-12);
+  assert.ok(Math.abs(T.volume(T.vertices.map(v=>v.map(x=>x/2)))-T.volume()/8)<1e-12);
+  let uploads=0,valid=true;
+  const gl={TRIANGLES:4,createBuffer:()=>({}),isBuffer:()=>valid,bindBuffer(){},
+    bufferData(_,data){assert.equal(data.byteLength,192);uploads++},
+    enableVertexAttribArray(){},vertexAttribPointer(){},vertexAttribDivisor(){},
+    drawArraysInstanced(...args){assert.deepEqual(args,[4,0,12,1024])}};
+  T.bind(gl,{},[4,3]);T.bind(gl,{},[3,3,3,3,1]);assert.equal(uploads,1);
+  T.bind({...gl},{},[4,3]);assert.equal(uploads,2);
+  valid=false;T.bind(gl,{},[4,3]);assert.equal(uploads,3);
+  T.draw(gl,1024);
+}

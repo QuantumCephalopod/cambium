@@ -20,6 +20,46 @@
     return Object.freeze(v.map(n => n / m));
   }));
 
+  // One oriented simplex. Local vertex order is the navigation order.
+  // The GPU stream contains a corner index and the three indices of its face.
+  // Both regular and deformed instances can use it without copying face data.
+  const Tetra = (() => {
+    const faces = Object.freeze([[0,2,1],[0,1,3],[0,3,2],[1,2,3]].map(Object.freeze));
+    const edges = Object.freeze([[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]].map(Object.freeze));
+    const stream = new Float32Array(faces.flatMap(face=>face.flatMap(i=>[i,...face])));
+    const buffers = new WeakMap();
+    function bind(gl,buffer,layout){
+      let mesh=buffers.get(gl);
+      if(!mesh || (gl.isBuffer && !gl.isBuffer(mesh))){
+        mesh=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
+        gl.bufferData(gl.ARRAY_BUFFER,stream,gl.STATIC_DRAW);
+        buffers.set(gl,mesh);
+      }else gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+      gl.vertexAttribDivisor(0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      const stride=layout.reduce((a,b)=>a+b,0)*4;
+      let offset=0;
+      layout.forEach((size,i)=>{
+        gl.enableVertexAttribArray(i+1);
+        gl.vertexAttribPointer(i+1,size,gl.FLOAT,false,stride,offset);
+        gl.vertexAttribDivisor(i+1,1);
+        offset+=4*size;
+      });
+    }
+    function draw(gl,count){
+      if(count)gl.drawArraysInstanced(gl.TRIANGLES,0,stream.length/4,count);
+    }
+    function volume(v=V0){
+      const [a,b,c,d]=v;
+      const x=b.map((p,i)=>p-a[i]),y=c.map((p,i)=>p-a[i]),z=d.map((p,i)=>p-a[i]);
+      return Math.abs(x[0]*(y[1]*z[2]-y[2]*z[1])+x[1]*(y[2]*z[0]-y[0]*z[2])+x[2]*(y[0]*z[1]-y[1]*z[0]))/6;
+    }
+    return Object.freeze({vertices:V0,edges,faces,volume,bind,draw});
+  })();
+
   const add = (a,b) => a.map((x,i) => x + b[i]);
   const mul = (a,s) => a.map(x => x * s);
   const mid = (a,b) => mul(add(a,b), .5);
@@ -225,5 +265,5 @@
     });
   }
 
-  return Object.freeze({GENES,V0,hasFullSplit,childTet,splitTet,cellTet,centroid,semanticPoint,cellForPath,collectStructure,addressRecord,bodyPlacement,bodyLayout,bodyDrift,bodyPosition,sampleTet,focusTarget,velocity,axisValue,createTouchDoubleTap,createState});
+  return Object.freeze({GENES,V0,Tetra,hasFullSplit,childTet,splitTet,cellTet,centroid,semanticPoint,cellForPath,collectStructure,addressRecord,bodyPlacement,bodyLayout,bodyDrift,bodyPosition,sampleTet,focusTarget,velocity,axisValue,createTouchDoubleTap,createState});
 });

@@ -3,7 +3,7 @@ name: navigation
 description: "Display-local navigation physiology: Population anatomy determines global site targets while Philosophy locally inspects the same recursive field."
 organism: display
 geometry: tetrahedral
-version: "3.36"
+version: "3.37"
 ---
 
 # NAVIGATION RITUAL — display local
@@ -251,3 +251,7 @@ The square map fills the pocket inside its padding. The disclosed guide uses the
 ## 2026-12-31 · Linked overview
 
 Overview hover shares a transient first-rank address across compass, field and visual constructions. Click inspects the lit rank, dragging rotates. Keep individual body links and resident-qualified hashes for room mates. Preserve the general recursive navigation algebra.
+
+## Shared tetrahedral primitive · 2026-12-31
+
+Field and compass share topology, body placement and orientation. Project the same realized bodies through a compass view, using their palette and corners on Canvas2D. Transfer the atlas without JavaScript pixel readback. The lens, addresses and picking remain independent of backend.

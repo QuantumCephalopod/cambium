@@ -1,7 +1,7 @@
 ---
 name: philosophy
 description: "Local ritual receptor for the first public Philosophy organism: preserve its Inquiry / Continuity / Care / Becoming constitution, translation-independent semantic identity, recursive addressability and explicit root relation to Display."
-version: "1.17"
+version: "1.18"
 role: base
 kind: organism-local-receptor
 ---
@@ -169,3 +169,7 @@ The Description and the mounted body names lend their existing text to the share
 ## 2026-12-31 · Linked overview
 
 The visible description is four parallel recursive constructions from 1024 tetrahedral primitives in total. Inspection focuses one construction. Preserve translated names and the source questions as accessible descriptions. Keep the four media aligned with Inquiry w, Continuity x, Care y and Becoming z. Becoming retains its change of form. Show a site caption only on contact or lens lock. The drop magnifies geometry. This supersedes the visible introduction, persistent body captions and reading lock on Description.
+
+## Shared tetrahedral primitive · 2026-12-31
+
+The four constructions use Display tetrahedra with a single 1024-pose stream across the visible composition. Keep the recursive laws and the local focus, captions and lens. Use instancing where available and a depth-bucketed sprite atlas on Canvas2D.

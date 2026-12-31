@@ -1,7 +1,7 @@
 ---
 name: display
 description: "Visitor-facing Display organism: an oriented membrane whose Population vertex physically addresses autonomous site-holons; repository anatomy is the global mount truth."
-version: "3.77"
+version: "3.78"
 role: base
 kind: organism-local-receptor
 ---
@@ -495,3 +495,7 @@ An actually hidden retained field releases its own full-size scene, preview and 
 ## 2026-12-31 · Linked overview
 
 The linked overview lends its own bodies to the compass. Clear every thumbnail before drawing the current frame. The camera and expanding drop share a destination. Cover the farthest viewport corner before the fold replaces the owner. Preserve reduced motion and unrelated owners.
+
+## Shared tetrahedral primitive · 2026-12-31
+
+Display lends one immutable oriented tetrahedron through SSSDisplayNavigation.Tetra. Share the corner and face stream within a WebGL context. Instance compatible materials with local data. Distinct contexts own their buffers. Site-owned materials and deformations remain local. Keep a Canvas2D route without requiring dedicated graphics.
