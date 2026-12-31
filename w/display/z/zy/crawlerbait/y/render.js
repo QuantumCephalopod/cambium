@@ -274,17 +274,34 @@ function* publicFactsSteps(events){
   }return events;
 }
 function walkGeometry(S){
-  const pts=[pointOf(S.wps[0].a)],wd=[0];let L=0;
-  for(let j=1;j<S.wps.length;j++){const r=route(S.wps[j-1].a,S.wps[j].a);
-    for(let i=1;i<r.length;i++){const q=pts.at(-1),d=Math.hypot(...r[i].map((v,k)=>v-q[k]));if(d<1e-7)continue;L+=d;pts.push(r[i])}wd.push(L)}
-  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(...pts[i].map((v,k)=>v-pts[i-1][k])));
-  Object.assign(S,{pts,cum,wd,L});
+  const pts=[pointOf(S.wps[0].a)],wd=[0],cum=[0],legs=S.legs||[];
+  let L=0;
+  for(let j=1;j<S.wps.length;j++){
+    const a=S.wps[j-1].a,b=S.wps[j].a,leg=legs[j-1];
+    // An address change touches only its two incident routes. Retain the
+    // raw points so distance filtering at the joins still runs in order.
+    if(!leg||leg.a!==a||leg.b!==b)legs[j-1]={a,b,points:route(a,b)};
+    const r=legs[j-1].points;
+    for(let i=1;i<r.length;i++){
+      const q=pts.at(-1),d=Math.hypot(...r[i].map((v,k)=>v-q[k]));
+      if(d<1e-7)continue;
+      L+=d;pts.push(r[i]);cum.push(L);
+    }
+    wd.push(L);
+  }
+  Object.assign(S,{pts,cum,wd,L,legs});
 }
-function syncWalk(o,T){
-  const S=o.S,G=SIM.life.growth,revision=G.index(T);if(S.revision===revision)return;
+function syncWalk(o,T,G=SIM.life.growth){
+  const S=o.S,revision=G.index(T);if(S.revision===revision)return;
   const i=Math.min(o.reached,S.wps.length-1),span=(S.wd[i+1]??S.wd[i])-S.wd[i],u=span>0?(o.dist-S.wd[i])/span:0;
-  for(const w of S.wps)w.a=G.address(w.path,T)||(G.firstAddress?G.firstAddress(w.path):G.histories.get(w.path)?.[0].a)||w.a;
-  walkGeometry(S);o.dist=S.wd[i]+u*((S.wd[i+1]??S.wd[i])-S.wd[i]);o.seg=0;S.revision=revision;
+  let changed=false;
+  for(const w of S.wps){
+    const a=G.address(w.path,T)||(G.firstAddress?G.firstAddress(w.path):G.histories.get(w.path)?.[0].a)||w.a;
+    if(a!==w.a){w.a=a;changed=true}
+  }
+  if(changed)walkGeometry(S);
+  // Retain the original cursor normalization even on a geometry cache hit.
+  o.dist=S.wd[i]+u*((S.wd[i+1]??S.wd[i])-S.wd[i]);o.seg=0;S.revision=revision;
 }
 
 /* Grown Reef. A node yields mass and the first moment of its already bent
@@ -1002,7 +1019,12 @@ function roomWalls(path,history,load=null,bend=NO_REEF_BEND){
     ink:roomInk(form,phase,face,corner),alpha,
   })));
 }
-function buildReefPart(start,t,reef,visits,open){
+function buildReefPart(start,t,reef,visits,open,previous){
+  // Keep the 16 draw batches. Inside each, fold two further generations
+  // into reusable spans. No previous generation's arrays are retained.
+  const blocks=start.path.length===2?new Map():null;
+  const spans=[];
+  let stemSize=0;
   const rooms=new Float32Array((open?Math.min(4,start.node.count):start.node.count)*ROOM_FLOATS),branches=[];
   const stack=[start],min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
   let offset=0,deepest=0;
@@ -1017,6 +1039,22 @@ function buildReefPart(start,t,reef,visits,open){
     const item=stack.pop(),{node,path,center,scale,ink,packet}=item;
     if(!node.count)continue;
     if(open&&path.length===2){open(item);continue}
+    if(blocks&&path.length===4){
+      const seen=visits?.cut?.(t,path),grown=reef?.stamp?.(path,t),old=previous?.blocks?.get(path);
+      let chunk;
+      if(old&&old.count===node.count&&old.seen===seen&&old.grown===grown){
+        chunk={...old,rooms:previous.rooms.subarray(old.roomAt,old.roomAt+old.roomSize),
+          stems:previous.stems.subarray(old.stemAt,old.stemAt+old.stemSize)};
+      }else chunk={...buildReefPart(item,t,reef,visits),token:{}};
+      const {rooms:cells,stems,min:lo,max:hi,token}=chunk;
+      // Preserve DFS order, including all parent links before each child.
+      blocks.set(path,{count:node.count,seen,grown,token,min:lo,max:hi,deepest:chunk.deepest,
+        roomAt:offset,roomSize:cells.length,stemAt:branches.length+stemSize,stemSize:stems.length});
+      rooms.set(cells,offset);offset+=cells.length;
+      spans.push({at:branches.length,stems});stemSize+=stems.length;
+      bound(lo);bound(hi);deepest=Math.max(deepest,chunk.deepest);
+      continue;
+    }
     if(node.value){
       deepest=Math.max(deepest,path.length);
       const position=p=>reefAdd(center,reefMul(p,scale)),tet=V0.map(position);
@@ -1055,7 +1093,14 @@ function buildReefPart(start,t,reef,visits,open){
       }
     }
   }
-  return {path:start.path,rooms:rooms.subarray(0,offset),stems:Float32Array.from(branches),deepest,min,max};
+  const stems=new Float32Array(branches.length+stemSize);
+  let read=0,write=0;
+  for(const span of spans){
+    while(read<span.at)stems[write++]=branches[read++];
+    stems.set(span.stems,write);write+=span.stems.length;
+  }
+  while(read<branches.length)stems[write++]=branches[read++];
+  return {path:start.path,rooms:rooms.subarray(0,offset),stems,deepest,min,max,blocks};
 }
 function buildReefScene(root,t,reef,visits,prior){
   // Batches are cache and frustum boundaries. Their vertices always carry
@@ -1064,7 +1109,7 @@ function buildReefScene(root,t,reef,visits,prior){
   const core=buildReefPart(start,t,reef,visits,item=>{
     const {path,node}=item,seen=visits?.cut?.(t,path),grown=reef?.stamp?.(path,t),previous=prior?.parts.get(path);
     const part=previous?.count===node.count&&previous.seen===seen&&previous.grown===grown
-      ?previous:{...buildReefPart(item,t,reef,visits),count:node.count,seen,grown};
+      ?previous:{...buildReefPart(item,t,reef,visits,null,previous),count:node.count,seen,grown};
     parts.set(path,part);
   });
   parts.set('',core);
@@ -1220,6 +1265,27 @@ function reefBuffer(gl,mesh,path){
   }
   return batch;
 }
+function uploadReefPart(gl,batch,part,key){
+  const data=part[key];
+  if(batch.data===data)return;
+  gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
+  // Compare to the last *drawn* layout. Frustum culling can skip many
+  // generations, and a rewind may relocate unchanged spans.
+  if(!batch.blocks?.size||!part.blocks?.size||data.length>batch.data.length){
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+  }else{
+    const at=key==='rooms'?'roomAt':'stemAt',size=key==='rooms'?'roomSize':'stemSize';
+    let cursor=0;
+    for(const [path,block] of part.blocks){
+      const old=batch.blocks.get(path);
+      if(!block[size]||old?.token!==block.token||old[at]!==block[at])continue;
+      if(cursor<block[at])gl.bufferSubData(gl.ARRAY_BUFFER,cursor*4,data,cursor,block[at]-cursor);
+      cursor=block[at]+block[size];
+    }
+    if(cursor<data.length)gl.bufferSubData(gl.ARRAY_BUFFER,cursor*4,data,cursor,data.length-cursor);
+  }
+  batch.data=data;batch.blocks=part.blocks;
+}
 function drawReefMesh(gl,mesh,parts,key,proj,eye,scale,focus,soft){
   gl.useProgram(mesh.program);
   const [P,E,F,S,B,K]=mesh.uniforms;
@@ -1229,9 +1295,7 @@ function drawReefMesh(gl,mesh,parts,key,proj,eye,scale,focus,soft){
     const data=part[key];
     if(!data.length)continue;
     const batch=reefBuffer(gl,mesh,part.path);
-    if(batch.data!==data){
-      gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);batch.data=data;
-    }
+    uploadReefPart(gl,batch,part,key);
     gl.bindVertexArray(batch.vao);
     gl.drawArraysInstanced(mesh.mode,0,mesh.vertices,data.length/mesh.stride);
   }
@@ -2388,7 +2452,7 @@ function unmount({host,content}={}){
 }
 modules.set(id,Object.freeze({id,shader,render,unmount,canEscape:isReading,escape:()=>{if(!isReading())return false;setReading(false);return true},fieldProjection,prepareFieldProjection,fieldContact,activateFieldPoint,
   // pure witnesses for tests: the walk law, the life built from a projection, and the frame cost of living it
-  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,reefForProjection,reefLimb,foldReef,decodeReef,reefRead,reefWitness,buildReefScene,reefLoadBend,bendReefPoint,blurWeight,KIND,
+  _law:Object.freeze({pointOf,route,buildLife,prepareWalk,syncWalk,uploadReefPart,buildGrowth,createBaitFold,prefixFacts,publicFacts,roomHistory,roomWalls,textLines,lensLayout,screenFrame,beingFrame,bodySize,buildVisits,resolutionCell,hudPlacement,visibleCell,reefForProjection,reefLimb,foldReef,decodeReef,reefRead,reefWitness,buildReefScene,reefLoadBend,bendReefPoint,blurWeight,KIND,
     simulate({projection,at=0,frames=120,dt=1/60,pace=3.2,container='',changeAt=null,nextContainer=''}){
       SIM.life=buildLife(projection);resetTo(at*SIM.life.seconds);SIM.paceLog=SIM.paceCur=pace;SIM.playing=true;SIM.container=container;
       const pxOf=(P,r)=>r*900;let worst=0,sum=0;

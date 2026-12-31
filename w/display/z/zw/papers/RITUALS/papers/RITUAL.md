@@ -1,7 +1,7 @@
 ---
 name: papers
 description: "Local ritual receptor for the public Papers site-holon: preserve its tetrahedral point-population body, source authorship/provenance, recursive inquiry lineage, readable holon metabolism, identity-owned shader/interaction and private-to-public feed boundary."
-version: "3.18"
+version: "3.19"
 role: base
 kind: organism-local-receptor
 ---
@@ -571,3 +571,7 @@ The 2026-10-28 return completed only the then-new bounded overview Source/Holon 
 ## Upright mobile field — 2026-11-09
 
 The Papers owner declares upright physiology, HUD and label spans for the turned carrier. The physiology button wraps within its own field; its existing action, source wording, organisms and camera physiology remain unchanged. Ordinary spans remain available in the wide carrier. These presentation changes do not execute the separate source-runtime freshness operation.
+
+## Self-similar folding · 2026-12-31
+
+Keep only the selected inquiry template resident in the renderer. Camera and presentation changes update uniforms. Rebuild on changed template, lineage, detail or renderer. Retain all spatial occurrences and the transient route. A chamber may skip distant pairs only within a conservative displacement bound. Keep original pair order, exact contact rules and the direct loop outside the supported range.

@@ -1,7 +1,7 @@
 ---
 name: crawlerbait
 description: "Local receptor for the independently rooted Crawlerbait site-holon: preserve exact functional web encounters, opaque phenotype-bearing traffic Beings, a same-type Bait population, bounded private sensing, and deliberate post-Tide publication."
-version: "5.30"
+version: "5.31"
 role: base
 kind: organism-local-receptor
 ---
@@ -364,3 +364,7 @@ At publication, derive a replay index from the complete public source. It carrie
 The witness is macro. Its focused address shares that macro level. Its four constituents are meso and their sixteen constituents are micro. Meta supplies the ground through the background. If the currently drawn material of several Beings shares a realized micro address, entering it focuses that address as a whole. Further contact resolves its constituents. Use the actual walk and occupied field cells to establish membership. A gap or unresolved overlap supplies no new address. Camera navigation and its return preserve the selected instant while paused. A visit accumulated at a place and the material carried by a moving Being retain their respective meanings.
 
 The provenance disclosure of a particular Bait reads the immutable evidence of its canonical address group. Its local encounter rows carry the original timestamp, method, status and source capture references where present. Read that Bait's own rows at the current clock. Changing playback time does not acquire another packet. Keep the complete canonical publication independently available. Verify cold entry, physical contact and actual source transfers in a browser before making a claim about per-view acquisition.
+
+## Self-similar folding · 2026-12-31
+
+Rank-two reef batches can reuse rank-four spans when count and visit and growth stamps agree. Preserve ordered links and bounds. Upload against the last drawn generation, including after skipped draws or rewind. Rebuild moved ranges and allocate on growth. Walk addresses govern reuse of incident legs. Preserve cumulative distance, cursor, every replay time and the existing spatial resolution.

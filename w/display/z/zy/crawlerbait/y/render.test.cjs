@@ -51,6 +51,51 @@ assert(!['Traces','Membrane','Tide'].includes(field.root.children?.w?.noun),'non
 console.log(`PASS · ${projection.routes.length} baits remain exact behind the bounded two-rank Bait frontier`);
 // beings: every being keeps its derived kind, walks only Sierpinski edges between its own recorded baits, and the goo stays inside its splat budget
 const law=moduleRef._law;
+// Dirty spans keep the actual 16-batch painter order and unchanged GPU data,
+// even if a culled batch skips a cut and the next visible cut is a rewind.
+{
+ const genes=N.GENES,at='wwxzw',second='wwyyz';
+ function branch(path,depth){
+   if(!depth)return {count:1,value:{path}};
+   return {count:4**depth,children:Object.fromEntries(genes.map(g=>[g,branch(path+g,depth-1)]))};
+ }
+ const root=branch('',5);
+ const cut=(t,path)=>+(t>=1&&at.startsWith(path)) + +(t>=2&&second.startsWith(path));
+ let visits=0;
+ const history={cut,at(path,t){visits++;return {count:cut(t,path),first:0,sum:[0,0,1,1,1,1]}}};
+ const reef={stamp:(p,t)=>cut(t,p),packet:(p,t)=>({mass:.001*(1+cut(t,p)),centroid:[0,0,0]})};
+ const batches={rooms:{},stems:{}};
+ let sent=0,active;
+ const gl={bindBuffer(){},bufferData(_,data){active.bytes=data.slice();sent+=data.length},
+   bufferSubData(_,offset,data,start,length){active.bytes.set(data.subarray(start,start+length),offset/4);sent+=length}};
+ let prior;
+ for(const t of [0,1,2,1,0,2]){
+   visits=0;
+   const scene=law.buildReefScene(root,t,reef,history,prior);
+   if(prior)assert.equal(visits,t===2&&prior.time===0?8:4);
+   const part=scene.parts.get('ww'),fresh=law.buildReefScene(root,t,reef,history).parts.get('ww');
+   for(const key of ['min','max','deepest','rooms','stems'])assert.deepStrictEqual(part[key],fresh[key]);
+   if(t!==2||prior.time===0)for(const key of ['rooms','stems']){
+     sent=0;active=batches[key];law.uploadReefPart(gl,active,part,key);
+     assert.deepStrictEqual(active.bytes,part[key]);
+     if(prior)assert(sent<part[key].length,'unchanged spans were transferred');
+   }
+   prior={...scene,time:t};
+ }
+ const session=addresses=>law.prepareWalk({wps:addresses.map((a,path)=>({a,path})),g:new Uint8Array(32),b:{k:'w'},tLast:0});
+ const source=['ww','xx','yy','zz','xw'],S=session(source),o={S,reached:1,dist:S.wd[1],seg:0};
+ const G={index:t=>t,address:(path,t)=>t>=2&&path===2?'yyw':source[path]};
+ for(const t of [1,2,3,1]){
+   const old=S.pts,legs=S.legs.slice(),unchanged=S.wps[2].a===G.address(2,t);
+   law.syncWalk(o,t,G);
+   assert.equal(S.pts===old,unchanged);
+   for(const j of [0,3])assert.strictEqual(S.legs[j],legs[j]);
+   const cold=session(source.map((_,i)=>G.address(i,t)));
+   for(const key of ['pts','cum','wd','L'])assert.deepStrictEqual(S[key],cold[key]);
+ }
+ console.log('PASS · reef span uploads, skipped draws and reverse seeks, exact unchanged and incident walk geometry');
+}
+
 assert(law&&typeof law.buildLife==='function','crawlerbait life law missing');
 // Pin the old edge walk independently of the borrowed cell implementation.
 // This bounded recursive oracle describes source order, not the deep executor.

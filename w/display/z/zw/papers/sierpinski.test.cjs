@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'sierpinski.js'),'utf8');
 function load(text=source,field=null,environment={}){
   const context={SSSInterlocutorFields:field?{get:()=>field}:null,console,performance,SSSDisplayType:{rankPx:()=>12},SSSDisplayNavigation:require(process.argv[2]),document:{},SSSWorldView:{orientation:[1,0,0,0]},...environment};
-  vm.runInNewContext(text.replace(/\}\)\(\);\s*$/,`globalThis.test={paperReadingChrome,paperReadingRegion,foldedEdgeGlyphs,bodyDoorPoint,setChamber,openGlobal,hitGlobal,enterOverviewTarget,attachInput,canEscape,escape,updateTransition,collectVisibleBody,edgeMaterial,faceReading,tutorialCandidates,startTutorial,tutorialStep,stopTutorial,cameraZ,draw,ensureBeing,driftBodies,driftOrganisms,flowPoint,holdInTet,random01,collectBody,organismEmber,populationBodies,populationInView,tissueGlyphs,flushTissue,shader,fieldProjection,identityIndex,parentIndex,buildRecords,mergeGenealogyRepair,createRenderer,createFlatRenderer,clipCameraPlane,drawNames,paperLensParts,syncPaperLens,withdrawPaperLens,syncOverviewLens,withdrawOverviewLens,liveOverviewLensPart,drawOverviewForeground,overviewCenterFor,overviewOrientation,overviewBodyProjection,updateOverviewApproach,currentDisplayScale,projectPoint,paperLensReading,paperLensPage,paperLensReady,livePaperLensPart,lensLocal,inLens,drawPaperLens,setLensAPI:L=>globalThis.SSSDisplayLens=L,nameCalls:()=>globalThis.nameCalls||0,setState:s=>state=s,getState:()=>state,setPretext:p=>pretextModule=p,setLens:f=>lensAccess=f};})();`),context);
+  vm.runInNewContext(text.replace(/\}\)\(\);\s*$/,`globalThis.test={paperReadingChrome,paperReadingRegion,foldedEdgeGlyphs,bodyDoorPoint,setChamber,openGlobal,hitGlobal,enterOverviewTarget,attachInput,canEscape,escape,updateTransition,collectVisibleBody,edgeMaterial,faceReading,tutorialCandidates,startTutorial,tutorialStep,stopTutorial,cameraZ,draw,ensureBeing,organismReach,driftBodies,driftOrganisms,flowPoint,holdInTet,random01,collectBody,organismEmber,populationBodies,populationInView,tissueGlyphs,flushTissue,shader,fieldProjection,identityIndex,parentIndex,buildRecords,mergeGenealogyRepair,createRenderer,createFlatRenderer,clipCameraPlane,drawNames,paperLensParts,syncPaperLens,withdrawPaperLens,syncOverviewLens,withdrawOverviewLens,liveOverviewLensPart,drawOverviewForeground,overviewCenterFor,overviewOrientation,overviewBodyProjection,updateOverviewApproach,currentDisplayScale,projectPoint,paperLensReading,paperLensPage,paperLensReady,livePaperLensPart,lensLocal,inLens,drawPaperLens,setLensAPI:L=>globalThis.SSSDisplayLens=L,nameCalls:()=>globalThis.nameCalls||0,setState:s=>state=s,getState:()=>state,setPretext:p=>pretextModule=p,setLens:f=>lensAccess=f};})();`),context);
   return context.test;
 }
 const api=load(),clone=x=>JSON.parse(JSON.stringify(x));
@@ -25,7 +25,19 @@ const reach=(a,b)=>.08+a.size+b.size;
 for(const n of [0,1,2,55,209]){
   const items=Array.from({length:n},(_,i)=>({id:'S.'+i,target:[Math.sin(i)*.2,Math.cos(i*3)*.2,(i%7)*.04],size:.0012*2**(i%7)})),a={bodies:new Map()},b={bodies:new Map()};
   if(n>1){a.bodies.set('S.0',{p:[0,0,0],v:[.1,-.2,.3]});a.bodies.set('S.1',{p:[0,0,0],v:[0,0,0]});b.bodies=new Map([...a.bodies].map(([k,v])=>[k,clone(v)]))}
-  for(let frame=0;frame<120;frame++){const dt=[0,.001,1/60,.05][frame%4];referenceDrift(a,items,dt,reach,3);api.driftBodies(b,items,dt,reach,3);assert.deepEqual([...b.bodies].map(([k,v])=>[k,clone(v)]),[...a.bodies]);}
+  for(let frame=0;frame<120;frame++){const dt=[0,.001,1/60,.05][frame%4];referenceDrift(a,items,dt,reach,3);api.driftBodies(b,items,dt,api.organismReach,3);assert.deepEqual([...b.bodies].map(([k,v])=>[k,clone(v)]),[...a.bodies]);}
+}
+// A chamber may move or be re-sized between ticks. An excluded pair must
+// enter the candidate set before either the new reach or the positions touch.
+{
+  const a={bodies:new Map()},b={bodies:new Map()};
+  const items=Array.from({length:42},(_,i)=>({id:String(i),target:[i,0,0],size:.0012}));
+  for(let tick=0;tick<6;tick++){
+    if(tick===1)for(const sim of [a,b])sim.bodies.get('1').p[0]=.12;
+    if(tick===2)items[1].size=.08;
+    if(tick===4)for(const sim of [a,b])sim.bodies.get('39').p[0]=40;
+    assert.deepEqual(clone(api.driftBodies(b,items,.016,api.organismReach,3)),clone(referenceDrift(a,items,.016,reach,3)));
+  }
 }
 for(const d of [0,1e-10,.079999999,.08,.080000001,1]){
   const items=[{id:'a',target:[0,0,0],size:0},{id:'b',target:[d,0,0],size:0}],a={bodies:new Map()},b={bodies:new Map()};
@@ -75,6 +87,27 @@ renderer.draw(instances,...args);assert.equal(events.filter(x=>x.kind==='upload'
 const allocated=events.filter(x=>x.kind==='allocate').length;renderer.draw(instances,...args,{faces:false});assert.equal(events.filter(x=>x.kind==='allocate').length,allocated);assert.equal(events.filter(x=>x.kind==='upload').length,2);
 const lights=[{center:[1,2,3],size:12,color:[.1,.2,.3,.4],phase:.5}];renderer.drawLights(lights,...args,1,1.5,.7);const upload=events.filter(x=>x.kind==='upload').at(-1);assert.deepEqual(upload.data,[...new Float32Array([1,2,3,18,.1,.2,.3,.4*.7,.5])]);const la=events.filter(x=>x.kind==='allocate').length;renderer.drawLights(lights,...args,2,1.5,.7);assert.equal(events.filter(x=>x.kind==='allocate').length,la);assert.deepEqual(events.filter(x=>x.kind==='depthMask').at(-1).args,[true]);
 console.log('Papers reused instance/light buffer values, single upload and draw-state checks PASS');
+{
+  const selected={identities,parents,inquiryBodies:{},renderer:{V0}};
+  api.setState(selected);
+  const batch=renderer.inquiry('6H.0',.08,.08,720,1,.25);
+  assert.equal(batch.tree.length,4096);assert.equal(batch.embers.length,5460);
+  const initial=events.filter(e=>e.kind==='allocate').slice(-2);
+  assert.equal(initial[0].data.length,4096*8);assert.equal(initial[1].data.length,5460*10);
+  const before=events.length;
+  renderer.draw(batch.tree,...args);
+  renderer.drawLights(batch.embers,...args,1);
+  const next=renderer.inquiry('6H.0',.09,.08,720,2,.75);
+  assert.equal(next,batch);assert.equal(next.embers.params[3],2);
+  assert(!events.slice(before).some(e=>e.kind==='allocate'||e.kind==='upload'));
+  selected.inquiryBodies={};
+  renderer.inquiry('6H.0',.09,.08,720,2,.75);
+  assert.equal(events.slice(before).filter(e=>e.kind==='allocate').length,2);
+  const small=renderer.inquiry('6H.0',.0012,3.2,390,1,.25);
+  assert.equal(small.tree.length,1);assert.equal(small.embers.length,0);
+  assert.equal(small.tree.buffer,initial[0].buffer);
+}
+console.log('Papers resident inquiry geometry, live uniforms and LOD/source invalidation PASS');
 /* Encounter-relative LOD: same source organisms; no off-screen descendant rendering. */
 const lod=load(),liveEntities=new Map(),liveRecords=[];
 for(const [id,world] of [['S.visible',[0,0,0]],['S.offscreen',[500,0,0]]]){

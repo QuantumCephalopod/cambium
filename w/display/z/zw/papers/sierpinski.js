@@ -237,18 +237,58 @@ function flowPoint(entity,now=performance.now()){
  * small mass drawn toward its own flow point and pushed away by every neighbour inside their shared reach, so
  * bodies spread apart by themselves and keep moving. Motion only — nothing gains or loses meaning by where it drifts. */
 const BODY_SPRING=6,BODY_PUSH=12.8,BODY_DRAG=4;
+// A chamber's Verlet list keeps original pair order. Each excluded pair has
+// at least one axis beyond reach + skin. Rebuild before either endpoint can
+// close half the gap, including after container projection or a sudden move.
+// Small groups and unbounded populations can always use the exact direct loop.
+const chamberLists=new WeakMap();
+function chamberNeighbours(items,bodies,reach){
+  const n=items.length;
+  if(n<32||n>1024)return null;
+  const skin=.032;
+  let cache=chamberLists.get(items);
+  if(!cache||cache.rows.length!==n){
+    cache={rows:Array.from({length:n},()=>[]),origin:new Float64Array(4*n)};
+    chamberLists.set(items,cache);
+  }
+  const {origin,rows}=cache;
+  let changed=cache.reach!==reach;
+  for(let i=0;i<n&&!changed;i++){
+    const p=bodies[i].p,k=4*i;
+    changed=items[i].size!==origin[k+3]||Math.abs(p[0]-origin[k])>=skin/2||
+      Math.abs(p[1]-origin[k+1])>=skin/2||Math.abs(p[2]-origin[k+2])>=skin/2;
+  }
+  if(changed){
+    for(let i=0;i<n;i++){
+      const row=rows[i],a=bodies[i].p,k=4*i;
+      row.length=0;origin[k]=a[0];origin[k+1]=a[1];origin[k+2]=a[2];origin[k+3]=items[i].size;
+      for(let j=i+1;j<n;j++){
+        const b=bodies[j].p,R=reach(items[i],items[j])+skin+1e-12;
+        if(Math.abs(a[0]-b[0])<=R&&Math.abs(a[1]-b[1])<=R&&Math.abs(a[2]-b[2])<=R)row.push(j);
+      }
+    }
+    cache.reach=reach;
+  }
+  return rows;
+}
+function organismReach(a,b){return ORGANISM_REACH+a.size+b.size}
 function driftBodies(sim,items,dt,reach,spring=BODY_SPRING){
   const n=items.length,scratch=sim.scratch||(sim.scratch={bodies:[],force:new Float64Array(0)}),bodies=scratch.bodies;
   bodies.length=n;if(scratch.force.length<n*3)scratch.force=new Float64Array(Math.max(n*3,scratch.force.length*2));const force=scratch.force;
   for(let i=0;i<n;i++){const it=items[i];let b=sim.bodies.get(it.id);if(!b){b={p:[...it.target],v:[0,0,0]};sim.bodies.set(it.id,b)}bodies[i]=b;for(let k=0;k<3;k++)force[i*3+k]=(it.target[k]-b.p[k])*spring}
-  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
-    const R=reach(items[i],items[j]),a=bodies[i].p,b=bodies[j].p;let dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2];
-    /* An axis outside the same spherical reach cannot interact; no near pair is omitted. */
-    if(Math.abs(dx)>=R||Math.abs(dy)>=R||Math.abs(dz)>=R)continue;
-    let dist=Math.hypot(dx,dy,dz);if(dist>=R)continue;
-    if(dist<1e-9){const angle=random01(items[i].id,items[j].id)*Math.PI*2;dx=Math.cos(angle);dy=Math.sin(angle);dz=.3;dist=Math.hypot(dx,dy,dz)}
-    const f=BODY_PUSH*(1-dist/R)*R/dist;
-    force[i*3]+=dx*f;force[j*3]-=dx*f;force[i*3+1]+=dy*f;force[j*3+1]-=dy*f;force[i*3+2]+=dz*f;force[j*3+2]-=dz*f;
+  const neighbours=reach===organismReach?chamberNeighbours(items,bodies,reach):null;
+  for(let i=0;i<n;i++){
+    const row=neighbours?.[i];
+    for(let index=row?0:i+1,end=row?row.length:n;index<end;index++){
+      const j=row?row[index]:index;
+      const R=reach(items[i],items[j]),a=bodies[i].p,b=bodies[j].p;let dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2];
+      /* An axis outside the same spherical reach cannot interact; no near pair is omitted. */
+      if(Math.abs(dx)>=R||Math.abs(dy)>=R||Math.abs(dz)>=R)continue;
+      let dist=Math.hypot(dx,dy,dz);if(dist>=R)continue;
+      if(dist<1e-9){const angle=random01(items[i].id,items[j].id)*Math.PI*2;dx=Math.cos(angle);dy=Math.sin(angle);dz=.3;dist=Math.hypot(dx,dy,dz)}
+      const f=BODY_PUSH*(1-dist/R)*R/dist;
+      force[i*3]+=dx*f;force[j*3]-=dx*f;force[i*3+1]+=dy*f;force[j*3+1]-=dy*f;force[i*3+2]+=dz*f;force[j*3+2]-=dz*f;
+    }
   }
   const drag=Math.exp(-BODY_DRAG*dt);
   for(let i=0;i<n;i++){const b=bodies[i];for(let k=0;k<3;k++){b.v[k]=(b.v[k]+force[i*3+k]*dt)*drag;b.p[k]+=b.v[k]*dt}}
@@ -279,7 +319,7 @@ function driftOrganisms(now){
   if(!grouping||grouping.records!==state.records){const chambers=new Map();for(const rec of state.records){const list=chambers.get(rec.locus)||[];list.push({id:rec.id,record:rec,target:rec.world,size:bodyScaleFor(rec),tet:rec.tet});chambers.set(rec.locus,list)}grouping=state.orgGrouping={records:state.records,chambers}}
   for(const items of grouping.chambers.values()){
     for(const item of items)item.target=flowPoint(item.record,now);
-    const bodies=driftBodies(sim,items,dt,(a,b)=>ORGANISM_REACH+a.size+b.size,ORGANISM_SPRING);
+    const bodies=driftBodies(sim,items,dt,organismReach,ORGANISM_SPRING);
     for(let i=0;i<bodies.length;i++){const b=bodies[i];if(items[i].tet&&holdInTet(b,items[i].tet))for(let k=0;k<3;k++)b.v[k]*=.5}
   }
 }
@@ -442,9 +482,17 @@ in vec4 iColor;
 uniform mat4 uProj,uView;
 uniform vec4 uQuat;
 uniform vec3 uTranslate;
+uniform vec4 uInquiry;
 out vec4 vColor;
 vec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.yzw,cross(q.yzw,v)+q.x*v);}
-void main(){vec3 local=iCenter+aPos*iScale;vec3 world=qrot(uQuat,local)+uTranslate;gl_Position=uProj*uView*vec4(world,1.0);vColor=iColor;}`;
+void main(){
+  float scale=iScale*uInquiry.x;
+  vec3 local=iCenter*uInquiry.x+aPos*scale;
+  vec3 world=qrot(uQuat,local)+uTranslate;
+  gl_Position=uProj*uView*vec4(world,1.0);
+  vColor=iColor;
+  if(uInquiry.y>=0.)vColor.a=(.11+min(.30,uInquiry.y*iScale/150.))*uInquiry.z;
+}`;
   const FS=`#version 300 es
 precision highp float;
 in vec4 vColor;
@@ -455,7 +503,8 @@ precision highp float;
 in vec3 iCenter;
 in float iSize;
 in vec4 iColor;
-in float iPhase;
+in vec2 iPhase;
+uniform vec4 uInquiry;
 uniform mat4 uProj,uView;
 uniform vec4 uQuat;
 uniform vec3 uTranslate;
@@ -463,10 +512,15 @@ uniform float uTime;
 out vec4 vColor;
 vec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.yzw,cross(q.yzw,v)+q.x*v);}
 void main(){
-  vec3 world=qrot(uQuat,iCenter)+uTranslate;
+  vec3 world=qrot(uQuat,iCenter*uInquiry.x)+uTranslate;
   gl_Position=uProj*uView*vec4(world,1.0);
-  gl_PointSize=max(1.0,iSize*(.94+.06*sin(uTime*1.25+iPhase)));
+  float size=iSize;
   vColor=iColor;
+  if(uInquiry.y>=0.){
+    size=clamp(iSize+sqrt(max(0.,uInquiry.y*iPhase.y))*.72,6.,42.)*uInquiry.w;
+    vColor.a*=uInquiry.z;
+  }
+  gl_PointSize=max(1.0,size*(.94+.06*sin(uTime*1.25+iPhase.x)));
 }`;
   const LIGHT_FS=`#version 300 es
 precision highp float;
@@ -487,7 +541,7 @@ void main(){
   const p=own('Program',program(gl,VS,FS));
   const loc={
     pos:gl.getAttribLocation(p,'aPos'),center:gl.getAttribLocation(p,'iCenter'),scale:gl.getAttribLocation(p,'iScale'),color:gl.getAttribLocation(p,'iColor'),
-    proj:gl.getUniformLocation(p,'uProj'),view:gl.getUniformLocation(p,'uView'),quat:gl.getUniformLocation(p,'uQuat'),translate:gl.getUniformLocation(p,'uTranslate')
+    inquiry:gl.getUniformLocation(p,'uInquiry'),proj:gl.getUniformLocation(p,'uProj'),view:gl.getUniformLocation(p,'uView'),quat:gl.getUniformLocation(p,'uQuat'),translate:gl.getUniformLocation(p,'uTranslate')
   };
   const triangles=[];for(const f of FACE)for(const i of f)triangles.push(...V0[i]);
   const lines=[];for(const e of EDGE)lines.push(...V0[e[0]],...V0[e[1]]);
@@ -498,7 +552,7 @@ void main(){
     color:gl.getAttribLocation(lightProgram,'iColor'),phase:gl.getAttribLocation(lightProgram,'iPhase'),
     proj:gl.getUniformLocation(lightProgram,'uProj'),view:gl.getUniformLocation(lightProgram,'uView'),
     quat:gl.getUniformLocation(lightProgram,'uQuat'),translate:gl.getUniformLocation(lightProgram,'uTranslate'),
-    time:gl.getUniformLocation(lightProgram,'uTime')
+    inquiry:gl.getUniformLocation(lightProgram,'uInquiry'),time:gl.getUniformLocation(lightProgram,'uTime')
   };
   function geom(data){const vao=own('VertexArray',gl.createVertexArray());gl.bindVertexArray(vao);const b=own('Buffer',gl.createBuffer());gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,12,0);return {vao,count:data.length/3}}
   const tri=geom(triangles),line=geom(lines);
@@ -509,32 +563,74 @@ void main(){
     let i=0;for(const x of instances){instanceData[i++]=x.center[0];instanceData[i++]=x.center[1];instanceData[i++]=x.center[2];instanceData[i++]=x.scale;for(let k=0;k<4;k++)instanceData[i++]=x.color[k]}
     gl.bufferSubData(gl.ARRAY_BUFFER,0,instanceData.subarray(0,length));
   }
-  function bindInstances(geometry){
-    gl.bindVertexArray(geometry.vao);gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);
+  // Only the current inquiry gets resident storage. Metadata, ancestry and
+  // discrete LOD invalidate its template. Screen scale, fades, light size,
+  // translation and rotation remain live uniforms. Never retain a second tree.
+  const transient=new Float32Array([1,-1,1,1]);
+  let resident=null;
+  function inquiry(id,scale,cam,height,dpr,transition){
+    const template=bodyTemplate(id,scale,cam,height,0);
+    if(template.length>BODY_TEMPLATE_NODES)return null;
+    if(!resident)resident={tree:{buffer:own('Buffer',gl.createBuffer()),params:new Float32Array(4)},
+      embers:{buffer:own('Buffer',gl.createBuffer()),params:new Float32Array(4)}};
+    const {tree,embers}=resident;
+    if(resident.template!==template){
+      let leaves=0,lights=0;
+      for(const node of template){
+        if(node.leaf)leaves++;
+        if(node.meta.entity&&node.id!==id)lights++;
+      }
+      const cells=new Float32Array(leaves*8),stars=new Float32Array(lights*10);
+      let i=0,j=0;
+      for(const {leaf,offset,factor,meta,id:child} of template){
+        if(leaf){cells.set(offset,i);cells[i+3]=factor;cells.set(meta.pal,i+4);i+=8}
+        if(meta.entity&&child!==id){
+          stars.set(offset,j);stars[j+3]=6+meta.rank*4;stars.set(meta.color,j+4);
+          stars[j+7]=meta.alpha;stars[j+8]=meta.phase;stars[j+9]=factor;j+=10;
+        }
+      }
+      for(const [batch,data] of [[tree,cells],[embers,stars]]){
+        gl.bindBuffer(gl.ARRAY_BUFFER,batch.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+      }
+      tree.length=leaves;embers.length=lights;resident.template=template;
+    }
+    const px=projectedPixels(scale,cam,height);
+    tree.params.set([scale,px,.3+.7*transition,1]);
+    embers.params.set([scale,px,(.18+.42*transition)*INQUIRY_EMBER_GAIN,dpr]);
+    return resident;
+  }
+  function bindInstances(geometry,buffer){
+    gl.bindVertexArray(geometry.vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     const stride=32;
     gl.enableVertexAttribArray(loc.center);gl.vertexAttribPointer(loc.center,3,gl.FLOAT,false,stride,0);gl.vertexAttribDivisor(loc.center,1);
     gl.enableVertexAttribArray(loc.scale);gl.vertexAttribPointer(loc.scale,1,gl.FLOAT,false,stride,12);gl.vertexAttribDivisor(loc.scale,1);
     gl.enableVertexAttribArray(loc.color);gl.vertexAttribPointer(loc.color,4,gl.FLOAT,false,stride,16);gl.vertexAttribDivisor(loc.color,1);
   }
   function draw(instances,q,translate,proj,view,{faces=true}={}){
-    if(!instances.length)return;uploadInstances(instances);
-    gl.useProgram(p);gl.uniformMatrix4fv(loc.proj,false,proj);gl.uniformMatrix4fv(loc.view,false,view);gl.uniform4fv(loc.quat,new Float32Array(q));gl.uniform3fv(loc.translate,new Float32Array(translate));
+    if(!instances.length)return;
+    const buffer=instances.buffer||instanceBuffer;
+    if(!instances.buffer)uploadInstances(instances);
+    gl.useProgram(p);gl.uniform4fv(loc.inquiry,instances.params||transient);gl.uniformMatrix4fv(loc.proj,false,proj);gl.uniformMatrix4fv(loc.view,false,view);gl.uniform4fv(loc.quat,new Float32Array(q));gl.uniform3fv(loc.translate,new Float32Array(translate));
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);
-    if(faces){gl.depthMask(false);bindInstances(tri);gl.drawArraysInstanced(gl.TRIANGLES,0,tri.count,instances.length)}
-    gl.depthMask(false);bindInstances(line);gl.drawArraysInstanced(gl.LINES,0,line.count,instances.length);gl.depthMask(true);
+    if(faces){gl.depthMask(false);bindInstances(tri,buffer);gl.drawArraysInstanced(gl.TRIANGLES,0,tri.count,instances.length)}
+    gl.depthMask(false);bindInstances(line,buffer);gl.drawArraysInstanced(gl.LINES,0,line.count,instances.length);gl.depthMask(true);
   }
   function drawLights(lights,q,translate,proj,view,time,dpr=1,gain=1){
     if(!lights.length)return;
-    const length=lights.length*9;gl.bindVertexArray(lightVao);gl.bindBuffer(gl.ARRAY_BUFFER,lightBuffer);
-    if(lightData.length<length){lightData=new Float32Array(Math.max(length,lightData.length*2));gl.bufferData(gl.ARRAY_BUFFER,lightData.byteLength,gl.DYNAMIC_DRAW)}
-    let i=0;for(const x of lights){lightData[i++]=x.center[0];lightData[i++]=x.center[1];lightData[i++]=x.center[2];lightData[i++]=x.size*dpr;lightData[i++]=x.color[0];lightData[i++]=x.color[1];lightData[i++]=x.color[2];lightData[i++]=x.color[3]*gain;lightData[i++]=x.phase}
-    gl.bufferSubData(gl.ARRAY_BUFFER,0,lightData.subarray(0,length));
-    const stride=36;
-    for(const [at,size,off] of [[lightLoc.center,3,0],[lightLoc.size,1,12],[lightLoc.color,4,16],[lightLoc.phase,1,32]]){gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,size,gl.FLOAT,false,stride,off)}
-    gl.useProgram(lightProgram);gl.uniformMatrix4fv(lightLoc.proj,false,proj);gl.uniformMatrix4fv(lightLoc.view,false,view);gl.uniform4fv(lightLoc.quat,new Float32Array(q));gl.uniform3fv(lightLoc.translate,new Float32Array(translate));gl.uniform1f(lightLoc.time,time);
+    gl.bindVertexArray(lightVao);gl.bindBuffer(gl.ARRAY_BUFFER,lights.buffer||lightBuffer);
+    if(!lights.buffer){
+      const length=lights.length*9;
+      if(lightData.length<length){lightData=new Float32Array(Math.max(length,lightData.length*2));gl.bufferData(gl.ARRAY_BUFFER,lightData.byteLength,gl.DYNAMIC_DRAW)}
+      let i=0;for(const x of lights){lightData[i++]=x.center[0];lightData[i++]=x.center[1];lightData[i++]=x.center[2];lightData[i++]=x.size*dpr;lightData[i++]=x.color[0];lightData[i++]=x.color[1];lightData[i++]=x.color[2];lightData[i++]=x.color[3]*gain;lightData[i++]=x.phase}
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,lightData.subarray(0,length));
+    }
+    const stride=lights.buffer?40:36;
+    for(const [at,size,off] of [[lightLoc.center,3,0],[lightLoc.size,1,12],[lightLoc.color,4,16],[lightLoc.phase,lights.buffer?2:1,32]]){gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,size,gl.FLOAT,false,stride,off)}
+    gl.useProgram(lightProgram);gl.uniform4fv(lightLoc.inquiry,lights.params||transient);gl.uniformMatrix4fv(lightLoc.proj,false,proj);gl.uniformMatrix4fv(lightLoc.view,false,view);gl.uniform4fv(lightLoc.quat,new Float32Array(q));gl.uniform3fv(lightLoc.translate,new Float32Array(translate));gl.uniform1f(lightLoc.time,time);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.drawArrays(gl.POINTS,0,lights.length);gl.depthMask(true);
   }
-  return {gl,V0,draw,drawLights,dispose(){for(const [kind,object] of resources)gl['delete'+kind](object);resources.length=0}};
+  return {gl,V0,draw,drawLights,inquiry,dispose(){resident=null;for(const [kind,object] of resources)gl['delete'+kind](object);resources.length=0}};
 }
 
 /* Same admitted tetrahedra and lights when a browser cannot provide WebGL.
@@ -715,6 +811,12 @@ function bodyTemplateCache(){
   }
   return c;
 }
+function bodyMetadata(c,id){
+  let meta=c.metadata.get(id);
+  if(!meta){const entity=state.identities.get(id),pal=PALETTE[entity?.gene||'x']||PALETTE.x,rank=rankNumber(entity?.rank),hasMetabolites=inquiryMetabolites(entity).length>0;
+    meta={entity,pal,rank,color:mix3(pal,[1.0,.90,.64],clamp(.40+rank*.035+(hasMetabolites?.08:0),.40,.64)),alpha:clamp(.18+rank*.055+(hasMetabolites?.06:0),.18,.68),phase:random01(id,'organism-ember')*Math.PI*2};c.metadata.set(id,meta)}
+  return meta;
+}
 function bodyTemplate(id,scale,cameraZ,height,depth){
   const c=bodyTemplateCache();let limit=0,s=scale;
   const available=Math.max(0,rankNumber(state.identities.get(id)?.rank)-depth);
@@ -723,9 +825,7 @@ function bodyTemplate(id,scale,cameraZ,height,depth){
   if(t){c.templates.delete(key);c.templates.set(key,t);return t}
   t=[];
   function visit(id,offset,factor,level){
-    let meta=c.metadata.get(id);
-    if(!meta){const entity=state.identities.get(id),pal=PALETTE[entity?.gene||'x']||PALETTE.x,rank=rankNumber(entity?.rank),hasMetabolites=inquiryMetabolites(entity).length>0;
-      meta={entity,pal,rank,color:mix3(pal,[1.0,.90,.64],clamp(.40+rank*.035+(hasMetabolites?.08:0),.40,.64)),alpha:clamp(.18+rank*.055+(hasMetabolites?.06:0),.18,.68),phase:random01(id,'organism-ember')*Math.PI*2};c.metadata.set(id,meta)}
+    const meta=bodyMetadata(c,id);
     const ps=state.parents.get(id)||[],leaf=ps.length!==4||level>=limit;
     t.push({id,offset,factor,level,leaf,meta});
     if(!leaf)for(let i=0;i<4;i++)visit(ps[i],add(offset,mul(N.V0[i],factor*.5)),factor*.5,level+1);
@@ -736,11 +836,16 @@ function bodyTemplate(id,scale,cameraZ,height,depth){
   if(t.length<=BODY_TEMPLATE_NODES){c.templates.set(key,t);c.nodes+=t.length}
   return t;
 }
+function templateEmber(id,center,px,meta,selected){
+  const {rank,color,alpha,phase}=meta;
+  const size=clamp(6+rank*4+Math.sqrt(Math.max(px,0))*.72+(selected?2:0),6,42);
+  return {id,center,size,color:[color[0],color[1],color[2],alpha],phase,kind:meta.rank===0?'source-ember':'organism-ember',rank};
+}
 function collectBody(id,center,scale,cameraZ,height,leaves,lights,depth=0){
   const template=bodyTemplate(id,scale,cameraZ,height,depth);
   for(const node of template){
     const {meta,factor}=node,localScale=scale*factor,px=projectedPixels(localScale,cameraZ,height),at=[center[0]+node.offset[0]*scale,center[1]+node.offset[1]*scale,center[2]+node.offset[2]*scale];
-    if(meta.entity)lights.push({id:node.id,center:at,size:clamp(6+meta.rank*4+Math.sqrt(Math.max(px,0))*.72+(depth+node.level===0?2:0),6,42),color:[meta.color[0],meta.color[1],meta.color[2],meta.alpha],phase:meta.phase,kind:meta.rank===0?'source-ember':'organism-ember',rank:meta.rank});
+    if(meta.entity)lights.push(templateEmber(node.id,at,px,meta,depth+node.level===0));
     if(node.leaf)leaves.push({id:node.id,center:at,scale:localScale,color:[meta.pal[0],meta.pal[1],meta.pal[2],.11+Math.min(.30,px/150)]});
   }
 }
@@ -1357,8 +1462,8 @@ function outerCells(width,alphaBase=CHAMBER_SHELL_ALPHA){
 /* A projected enclosing bound is a conservative witness for every descendant of the body.
  * A body behind/outside the camera is retained in source and simulation, but not expanded
  * into draw geometry until the witness can actually see it. */
-function populationInView(center,scale,width,height,cameraZ,q){
-  const p=qRot(q,center),z=cameraZ-p[2],span=scale*2;
+function populationInView(center,scale,width,height,cameraZ,q,p=qRot(q,center)){
+  const z=cameraZ-p[2],span=scale*2;
   if(z+span<=0)return false; // Even the outer shell lies behind the witness.
   const near=z-span;if(near<=0)return true; // Touches the camera; refuse to over-cull.
   const focal=(height/2)/Math.tan(FOV/2),x=width/2+p[0]*focal/z,y=height/2-p[1]*focal/z;
@@ -1368,13 +1473,13 @@ function populationInView(center,scale,width,height,cameraZ,q){
 /* Resolve background genealogy against its actual camera depth and the shared
  * near/far planes. Descendants outside that frustum stay in source truth and
  * simulation; they earn geometry again as soon as the witness reaches them. */
-function collectVisibleBody(id,center,scale,width,height,cam,q,leaves,lights,depth=0){
+function collectVisibleBody(id,center,scale,width,height,cam,q,leaves,lights,depth=0,cache=bodyTemplateCache()){
   const p=qRot(q,center),z=cam-p[2],radius=scale*2,zoom=state.sharedFrame?.scale||1,fringe=Math.max(0,z)*42/((height/2)/Math.tan(FOV/2));
-  if(z+radius+fringe<=.1/zoom||z-radius-fringe>=20/zoom||!populationInView(center,scale,width,height,cam,q))return;
-  const distance=Math.max(.1/zoom,z),px=projectedPixels(scale,distance,height),entity=state.identities.get(id),parents=state.parents.get(id)||[];
-  if(entity)lights.push(organismEmber(id,center,px,entity,depth===0));
-  if(parents.length===4&&px>=LOD_PX){for(let i=0;i<4;i++)collectVisibleBody(parents[i],add(center,mul(N.V0[i],scale*.5)),scale*.5,width,height,cam,q,leaves,lights,depth+1);}
-  else{const pal=PALETTE[entity?.gene||'x']||PALETTE.x;leaves.push({id,center,scale,color:[...pal,.11+Math.min(.30,px/150)]});}
+  if(z+radius+fringe<=.1/zoom||z-radius-fringe>=20/zoom||!populationInView(center,scale,width,height,cam,q,p))return;
+  const distance=Math.max(.1/zoom,z),px=projectedPixels(scale,distance,height),meta=bodyMetadata(cache,id),parents=state.parents.get(id)||[];
+  if(meta.entity)lights.push(templateEmber(id,center,px,meta,depth===0));
+  if(parents.length===4&&px>=LOD_PX){for(let i=0;i<4;i++)collectVisibleBody(parents[i],add(center,mul(N.V0[i],scale*.5)),scale*.5,width,height,cam,q,leaves,lights,depth+1,cache);}
+  else leaves.push({id,center,scale,color:[...meta.pal,.11+Math.min(.30,px/150)]});
 }
 function populationBodies(width,height,bodyFade=1,lightFade=bodyFade,now=performance.now(),cameraZ=FAR_Z){
   const leaves=[],lights=[],cull=Boolean(state.current)||inquiryFrameFocus().scale!==1||Boolean(state.sharedFrame?.scale!==undefined&&state.sharedFrame.scale!==1),q=overviewOrientation();let considered=0;
@@ -1510,8 +1615,15 @@ function draw(now,frame){
   let metaboliteCount=0,organismEmberCount=0,metabolights=[],translate=[0,0,0];
   if(state.current){
     const displayScale=currentDisplayScale(cam);
-    const tree=[],embers=[];collectBody(state.current.id,[0,0,0],displayScale,cam,rect.height,tree,embers);for(const x of tree)x.color[3]*=.3+.7*state.transition;
-    const structuralEmbers=embers.filter(x=>x.id!==state.current.id);for(const x of structuralEmbers)x.color[3]*=.18+.42*state.transition;
+    const batch=state.renderer.inquiry?.(state.current.id,displayScale,cam,rect.height,d,state.transition);
+    let tree=batch?.tree,structuralEmbers=batch?.embers;
+    if(!batch){
+      tree=[];const embers=[];
+      collectBody(state.current.id,[0,0,0],displayScale,cam,rect.height,tree,embers);
+      for(const x of tree)x.color[3]*=.3+.7*state.transition;
+      structuralEmbers=embers.filter(x=>x.id!==state.current.id);
+      for(const x of structuralEmbers)x.color[3]*=.18+.42*state.transition;
+    }
     translate=currentTranslation();state.renderer.draw(tree,state.localQ,translate,proj,view,{faces:true});
     state.renderer.draw([{center:[0,0,0],scale:displayScale,color:[.88,1,.92,state.being?.14:.82]}],state.localQ,translate,proj,view,{faces:false});
     state.renderer.drawLights(structuralEmbers,state.localQ,translate,proj,view,now*.001,d,INQUIRY_EMBER_GAIN);
