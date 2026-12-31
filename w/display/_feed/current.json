@@ -25,21 +25,18 @@
   },
   "home": {
     "changed_scope": [
+      "y/yw/navigation-physiology.js",
+      "y/yw/navigation-physiology.test.cjs",
       "w/wz/locus-shader.js",
-      "y/yy/display-lens.js",
+      "w/wz/locus-shader.test.cjs",
       "y/yx/world-view.js",
-      "x/display-runtime-v2.js",
-      "y/yz/site-fold.js",
       "RITUALS/display/RITUAL.md",
-      "RITUALS/navigation/RITUAL.md",
-      "RITUALS/site-holon/RITUAL.md",
-      "z/zxw/f33lings -> z/zx/f33lings",
-      "z/zxz/impressum -> z/zz/impressum"
+      "RITUALS/navigation/RITUAL.md"
     ],
     "delivery_state": "STAGING_OUTCOME_DURABLE_CANONICAL_PROMOTION_SEPARATE",
-    "outcome": "Linked overview, contextual captions, motion and addressed focus share the display. Clear each real compass tile before drawing. Grow the lens before fold. Resident trees retained without rewriting their contents."
+    "outcome": "Field and compass reuse body instances. Shared tetrahedron exposes vertices, edges, faces and volume. Geometry uses 13 floats per deformed instance plus one 192-byte stream per context."
   },
-  "observed_at_utc": "2026-12-31T00:04:41.075160Z",
+  "observed_at_utc": "2026-12-31T13:51:51.126044Z",
   "owner": "organism:display",
   "phenotype": {
     "w": {
@@ -79,15 +76,15 @@
       "noun": "Population"
     }
   },
-  "reflected_home_event": "display-philosophy-wxyz-20261231",
+  "reflected_home_event": "display-tetra-primitive-20261231",
   "rituals": [
     {
       "path": "RITUALS/display/RITUAL.md",
-      "sha256": "44f88824b684b0512f6209f724798320b61e078997749a04ac599405c0054538"
+      "sha256": "a9ed7b2904d069f24d826a687839b7692acfb03df2e271cbb1e1a2bc5b1491bb"
     },
     {
       "path": "RITUALS/navigation/RITUAL.md",
-      "sha256": "77c1a83ae345552c64ef416e4da413393f4f07e7727172e605df77fab2780ba6"
+      "sha256": "9f64e2fcf3fc785a4e7bddd711df72cd2b4008f5cb3416c40581adb9983aff37"
     },
     {
       "path": "RITUALS/site-holon/RITUAL.md",
@@ -98,10 +95,10 @@
     "feed": "_feed/current.json",
     "root_history": "_root",
     "stomach_direct": [],
-    "waste_direct_count": 177
+    "waste_direct_count": 178
   },
   "substrate_witness": {
     "kind": "git",
-    "source_revision": "e7ca3432a2f319bbd15ebe18a7bb921c857edf3f"
+    "source_revision": "1f46a4f8f6f610cc0c12f6e763a3b5a5c90715bd"
   }
 }
